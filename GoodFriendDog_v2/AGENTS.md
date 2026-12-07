@@ -215,3 +215,10 @@ credit). Replace them with the team's own photos before the final presentation.
 - Verify: open Serial Monitor at 115200 baud. The board prints Hello, Lucky! once per second.
   This was verified after upload. This board has no programmable onboard LED.
 - Peripheral pins and Node-RED endpoints have not been assigned yet.
+- RGB firmware: ../hardware/GoodFriendDogRgb/GoodFriendDogRgb.ino. Proposed wiring:
+  D10 red, D1 green, D2 blue, each through its own 220 ohm resistor; common cathode to GND.
+  Serial at 115200: i identity, f friend, l lost, x found, c check-in, d colour demo.
+  In lost mode the firmware uses 250 ms on and 250 ms off until Found.
+  The upload was verified on COM11. In the temporary single-channel test, the LED
+  visibly flashed green after the lost command. The channel mapping and actual
+  colours still need confirmation.
