@@ -205,3 +205,13 @@ a haptic click per mode, spring to the nearest mode on release (a flick carries 
 
 Dog photos in `assets/dogs/` are stand-ins from Wikimedia Commons (licences need
 credit). Replace them with the team's own photos before the final presentation.
+
+## Hardware
+
+- Board: Seeed Studio XIAO ESP32C3. The Arduino ESP32 board package 3.3.12 was used.
+- First upload: open ../hardware/GoodFriendDogHello/GoodFriendDogHello.ino in Arduino IDE.
+  Select XIAO_ESP32C3 and the board's USB serial port (COM11 on the test PC).
+  Use a data-capable USB-C cable and connect only the main board for this test.
+- Verify: open Serial Monitor at 115200 baud. The board prints Hello, Lucky! once per second.
+  This was verified after upload. This board has no programmable onboard LED.
+- Peripheral pins and Node-RED endpoints have not been assigned yet.
