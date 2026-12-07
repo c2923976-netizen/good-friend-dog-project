@@ -1,36 +1,69 @@
 // screens/AccountScreen.js — Settings › your account (like Apple Account at the top of Settings).
 // The owner's own details: name, phone, email. They are saved as you type (setProfile).
 // The dog's details are edited on My Dog, not here.
+//
+// HOW YOU GET HERE: Settings tab › tap the account card at the top. That calls
+// navigation.navigate("Account"), which pushes this screen on top of Settings (a "stack").
+// DATA: reads tag.profile (owner name, phone, email) and tag.dogs from the virtual tag
+// (data/tagSimulator.js). Changes them with setProfile(...).
+// KEY IDEAS:
+// - Screen component: a function that returns what to draw.
+// - navigation: an object React Navigation gives every screen; goBack() returns to Settings.
+// - State: `tag` is a copy of the virtual tag kept in this screen; when the tag changes,
+//   we get the new copy and the screen redraws.
+// - Controlled text boxes: each TextInput shows a value from state and reports every keystroke.
+// - StyleSheet: all the looks are at the bottom, copied from Apple's grey Settings style.
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+// Ionicons = a ready-made set of small icons (here the "<" back arrow).
 import { Ionicons } from "@expo/vector-icons";
+// Functions of the virtual tag: read it, listen for changes, save owner details.
 import { getTag, onTagChange, setProfile } from "../data/tagSimulator";
+// PressScale = a touchable wrapper that shrinks a little when pressed (feels like a real button).
 import { PressScale } from "../components/Motion";
+// OwnerAvatar = round picture with the owner's initials.
 import OwnerAvatar from "../components/OwnerAvatar";
 
+// Apple's standard Settings colours, kept in one object so we can reuse them by name (IOS.blue...).
 const IOS = { bg: "#F2F2F7", card: "#FFFFFF", label: "#000000", gray: "#8E8E93", separator: "#C6C6C8", blue: "#007AFF" };
 
 // The editable rows: label, field in tag.profile, keyboard
+// Keeping them in an array means we write the row layout once and repeat it with map (below).
+// `keyboard` picks which phone keyboard opens: normal letters, a number pad, or one with "@".
 const FIELDS = [
   { key: "ownerName", label: "Name", keyboard: "default" },
   { key: "ownerPhone", label: "Phone", keyboard: "phone-pad" },
   { key: "ownerEmail", label: "Email", keyboard: "email-address" },
 ];
 
+// `{ navigation }` takes the navigation object out of the props React Navigation passes in.
 export default function AccountScreen({ navigation }) {
+  // Start with the current state of the virtual tag.
   const [tag, setTag] = useState(getTag());
+  // Once, when the screen appears: ask the tag to call setTag whenever it changes.
+  // So typing a name -> setProfile -> tag changes -> setTag -> this screen redraws with the new name.
   useEffect(() => {
     onTagChange(setTag);
   }, []);
 
+  // LAYOUT, top to bottom:
+  // 1. "< Settings" back link.
+  // 2. Big avatar, the owner's name and "Dog owner · n dogs".
+  // 3. PERSONAL INFORMATION: a white card with one row per field (Name, Phone, Email).
+  // 4. A small grey note under the card.
+  // ScrollView lets the page scroll when the keyboard covers part of it.
+  // keyboardShouldPersistTaps="handled" lets a tap on a button work even while the keyboard is open.
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+      {/* Back link: goBack() removes this screen from the stack and shows Settings again */}
       <PressScale onPress={() => navigation.goBack()} accessibilityLabel="Back to Settings" scaleTo={0.95} style={styles.back}>
         <Ionicons name="chevron-back" size={24} color={IOS.blue} />
         <Text style={styles.backText}>Settings</Text>
       </PressScale>
 
       {/* Big avatar + name, centred like the Apple Account page */}
+      {/* `ownerName || "Your name"` shows "Your name" when the name is empty. */}
+      {/* The ternary picks "dog" for exactly 1 dog, otherwise "dogs". */}
       <View style={styles.head}>
         <OwnerAvatar name={tag.profile.ownerName} size={96} />
         <Text style={styles.name}>{tag.profile.ownerName || "Your name"}</Text>
@@ -38,6 +71,11 @@ export default function AccountScreen({ navigation }) {
       </View>
 
       <Text style={styles.groupTitle}>PERSONAL INFORMATION</Text>
+      {/* The white card. FIELDS.map turns each field into one row (f = the field, i = its position). */}
+      {/* Every row except the last gets a thin line under it (the separator style). */}
+      {/* In the text box: value shows the saved text; onChangeText saves every keystroke. */}
+      {/* `{ [f.key]: t }` builds an object whose key is the field name, e.g. { ownerPhone: "333..." }. */}
+      {/* Email gets autoCapitalize "none" so the phone does not turn the first letter into a capital. */}
       <View style={styles.group}>
         {FIELDS.map((f, i) => (
           <View key={f.key} style={styles.row}>
@@ -62,19 +100,27 @@ export default function AccountScreen({ navigation }) {
   );
 }
 
+// STYLES (Apple Settings look).
 const styles = StyleSheet.create({
+  // Page: light grey background; padding keeps content away from the edges and the status bar.
   page: { flex: 1, backgroundColor: IOS.bg },
   screen: { paddingHorizontal: 16, paddingTop: 50, paddingBottom: 30 },
+  // Back link: arrow and word side by side (row); alignSelf stops it stretching across the page.
   back: { flexDirection: "row", alignItems: "center", marginLeft: -8, alignSelf: "flex-start" },
   backText: { fontSize: 17, color: IOS.blue },
+  // Header: avatar, name and subtitle centred.
   head: { alignItems: "center", gap: 6, marginTop: 10, marginBottom: 26 },
   name: { fontSize: 26, fontWeight: "bold", color: IOS.label, marginTop: 6 },
   sub: { fontSize: 15, color: IOS.gray },
+  // The grouped white card and its rows. overflow "hidden" clips the rows to the rounded corners.
   groupTitle: { fontSize: 13, color: IOS.gray, paddingHorizontal: 16, marginBottom: 6 },
   group: { backgroundColor: IOS.card, borderRadius: 12, overflow: "hidden" },
   row: { paddingLeft: 16 },
   rowInner: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingRight: 16, gap: 12 },
+  // hairlineWidth = the thinnest line the screen can draw.
   separator: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: IOS.separator },
+  // flexShrink: 0 stops the label being squeezed; minWidth: 0 on the input lets long text
+  // scroll inside the box instead of pushing out of the card. outlineStyle "none" hides the web focus ring.
   label: { width: 64, flexShrink: 0, fontSize: 17, color: IOS.label },
   input: { flex: 1, minWidth: 0, width: "100%", fontSize: 17, color: IOS.label, textAlign: "right", paddingVertical: 10, outlineStyle: "none" },
   foot: { fontSize: 13, color: IOS.gray, paddingHorizontal: 16, marginTop: 8 },

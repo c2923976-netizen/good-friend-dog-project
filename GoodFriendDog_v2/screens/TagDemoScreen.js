@@ -1,10 +1,33 @@
 // screens/TagDemoScreen.js — My Dog › Virtual tag: the pretend hardware + a guided demo
 // Shows what the real tag would do (screen text, LED, sound, battery) and runs
 // the app's functions step by step, so the team can demo without the device.
+//
+// WHAT THIS SCREEN SHOWS
+//   A back link and a "Tag demo" title, then: a drawing of the tag (ID, battery, its screen,
+//   light and sound), the guided demo card (step n of 8 + Run), a Map button, a card of
+//   free-test buttons (ACTIONS), and the tag's event LOG.
+//
+// HOW THE USER GETS HERE
+//   My Dog tab › "Tag demo" button at the bottom (navigation.navigate("TagDemo")).
+//   The back link calls navigation.goBack() to return to My Dog.
+//
+// WHAT DATA IT READS / CHANGES
+//   Reads everything from the virtual tag (data/tagSimulator.js). Changes it on purpose,
+//   through the tag's own functions (syncProfile, scanNearbyTag, checkIn, setMode,
+//   someoneTapsLostTag, markFound, setBattery). Other screens see these changes too.
+//
+// KEY IDEAS (plain words)
+//   - Screen component: a function that returns the layout (JSX).
+//   - State (useState): the tag copy, which demo step is next, and the result message.
+//   - Subscribing to the tag: onTagChange(setTag) keeps the drawing of the tag up to date.
+//   - A list of steps, each with a `run` function: data and behaviour kept together.
+//   - StyleSheet: the looks are in `styles` at the bottom.
+
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
 import { FRIENDS } from "../data/mock";
+// Every function of the virtual tag that the demo uses (one per line so it is easy to read)
 import {
   getTag,
   onTagChange,
@@ -23,6 +46,9 @@ import PillButton from "../components/PillButton";
 
 // The guided demo: one step per function of the app.
 // Each step has a title, what happens, and the function that does it.
+// `run` is an arrow function (() => ...): it is only called when Run is pressed. It does the
+// action and RETURNS a short text, which the screen then shows as the result.
+// (The `explain` texts are kept for the presenter; the card shows only the title.)
 const STEPS = [
   {
     title: "1 · Save & Sync the profile",
@@ -33,6 +59,7 @@ const STEPS = [
     title: "2 · Two dogs meet",
     explain: "The phone reads a nearby tag. The server records the interaction; both tags light up green.",
     run: () => {
+      // scanNearbyTag gives back { id, interactionId }; we look the friend up by id to get the name
       const result = scanNearbyTag();
       const friend = FRIENDS.find((f) => f.id === result.id);
       return "Met " + friend.name + " · interaction " + result.interactionId;
@@ -88,22 +115,29 @@ const STEPS = [
   },
 ];
 
+// The screen itself; { navigation } comes from React Navigation
 export default function TagDemoScreen({ navigation }) {
+  // A copy of the virtual tag (kept fresh by onTagChange below)
   const [tag, setTag] = useState(getTag());
   const [step, setStep] = useState(0); // the next step to run
+  // The text under the Run button (the result of the last action)
   const [message, setMessage] = useState("Press Run step to start the demo.");
 
   // When the screen appears: ask the tag to call us at every change (W5S2, E2)
+  // ([] at the end = run this only once, not on every redraw)
   useEffect(() => {
     onTagChange(setTag);
   }, []);
 
+  // Run pressed: do the current step, show its result, then move to the next step.
+  // After the last step it goes back to step 0, so the demo can start over.
   function runStep() {
     const result = STEPS[step].run();
     setMessage(result);
     setStep(step + 1 === STEPS.length ? 0 : step + 1);
   }
 
+  // The step that will run next, and whether the tag is in Lost mode (makes the device red)
   const current = STEPS[step];
   const lost = tag.mode === "lost";
 
@@ -114,6 +148,8 @@ export default function TagDemoScreen({ navigation }) {
         <Text style={styles.title}>Tag demo</Text>
 
         {/* The tag itself */}
+        {/* Orange box (red while lost): tag ID + battery (highlighted under 10%), the tag's
+            screen (TagScreen), a round dot in the LED's colour with its description, and the sound */}
         <View style={lost ? styles.deviceLost : styles.device}>
           <View style={styles.deviceTop}>
             <Text style={styles.deviceId}>{tag.tagId}</Text>
@@ -128,6 +164,7 @@ export default function TagDemoScreen({ navigation }) {
         </View>
 
         {/* Guided demo */}
+        {/* "STEP 2 / 8" (step + 1 because counting starts at 0), the step's title, Run, and the result */}
         <View style={styles.card}>
           <Text style={styles.cardLabel}>STEP {step + 1} / {STEPS.length}</Text>
           <Text style={styles.stepTitle}>{current.title}</Text>
@@ -135,9 +172,13 @@ export default function TagDemoScreen({ navigation }) {
           <Text style={styles.result}>{message}</Text>
         </View>
 
+        {/* Opens the live map, to see what the steps did (e.g. where the lost tag was tapped) */}
         <PillButton title="Map" onPress={() => navigation.navigate("LiveMap")} />
 
         {/* Free testing: one button per function */}
+        {/* Each chip calls one tag function and writes a short message. { a(); b(); } in an
+            arrow function = do two things in one tap. The battery chip is a toggle:
+            if the battery is low it charges to 100, otherwise it drains to 5. */}
         <View style={styles.card}>
           <Text style={styles.cardLabel}>ACTIONS</Text>
           <View style={styles.grid}>
@@ -178,11 +219,15 @@ export default function TagDemoScreen({ navigation }) {
   );
 }
 
+// The looks of this screen (used as style={styles.name} above).
+// (sub, eink and stepText are not used right now; left from earlier versions.)
 const styles = StyleSheet.create({
+  // Page and title
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: theme.space, paddingTop: 44, gap: 12 },
   title: { fontSize: 34, fontWeight: "bold", color: theme.text },
   sub: { fontSize: 15, color: theme.muted },
+  // The drawing of the tag (orange, or red when lost)
   device: { backgroundColor: "#F2893B", borderRadius: 28, padding: 18, gap: 12 },
   deviceLost: { backgroundColor: theme.danger, borderRadius: 28, padding: 18, gap: 12 },
   deviceTop: { flexDirection: "row", justifyContent: "space-between" },
@@ -201,6 +246,7 @@ const styles = StyleSheet.create({
   ledRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   ledText: { color: "#FFFFFF", fontSize: 15, fontWeight: "bold" },
   sound: { color: "#FFFFFF", fontSize: 14 },
+  // White cards: guided demo, actions (chips that wrap onto new lines), log rows
   card: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 10 },
   cardLabel: { fontSize: 12, fontWeight: "bold", color: theme.muted },
   stepTitle: { fontSize: 18, fontWeight: "bold", color: theme.text },

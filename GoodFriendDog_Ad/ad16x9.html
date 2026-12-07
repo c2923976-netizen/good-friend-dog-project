@@ -1,26 +1,67 @@
 <!doctype html>
+<!--
+  GOOD FRIEND DOG - AD FILM (16:9 widescreen version, 1920 x 1080)
+
+  What this is:
+    A later version of the advert, for a normal widescreen video.
+    Unlike ad.html, everything here is PAINTED by JavaScript onto a
+    <canvas> - a blank drawing surface, like a digital sheet of paper.
+
+  Which program runs it:
+    A web browser. Double-click the file to watch; click the picture to replay.
+    It needs the "assets" folder (photos and app screenshots) next to it.
+    A separate helper, record.js, can also open this page automatically
+    and record it into an MP4 video file.
+
+  Key idea - "a frame is a function of time":
+    render(t) draws the complete picture for time t (in seconds).
+    To play, we call render() about 60 times per second with the
+    current time. Because every frame depends ONLY on t, the same code
+    gives the same result when watched live and when recorded.
+
+  Scene timeline (seconds; each scene overlaps the next by 0.5 s
+  because of a cross-fade):
+    1  intro          0.0 - 4.6   Puzzle dogs join -> "Good Friend Dog"
+    2  meetLucky      4.1 - 9.3   Photo of Lucky, slow zoom, "MEET LUCKY"
+    3  tapScene       8.8 - 15.0  Phone: two tags tap, "Lucky met Coco"
+    4  puzzleScene   14.5 - 20.1  Friendship puzzle fills in 4 pieces
+    5  messagesScene 19.6 - 25.6  Two phones showing chat screens
+    6  lostScene     25.1 - 31.5  Red pulsing lost-dog alert
+    7  everydayScene 31.0 - 37.0  Check-ins, my dog, settings screens
+    8  endCard       36.5 - 42.1  Logo, name, "Try the interactive prototype"
+  Total length: about 42 seconds.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Good Friend Dog – Ad (16:9)</title>
 <style>
+  /* Page is dark with no scroll bars; only the canvas is shown. */
   html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
   /* the 1920×1080 canvas, scaled to fit the window */
   canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000; cursor: pointer; }
 </style>
 </head>
 <body>
+<!-- The drawing surface. width/height = its real pixel size (Full HD).
+     It is shrunk on screen to fit the window by fit() in the script. -->
 <canvas id="c" width="1920" height="1080" aria-label="Good Friend Dog advert (click to replay)"></canvas>
 <script>
 // Good Friend Dog — 16:9 advert drawn on a canvas.
 // render(t) draws the frame at t seconds, so the same code plays here and is recorded to MP4 (record.js).
+// W, H = canvas size in pixels. FADE = cross-fade length between scenes (s).
 const W = 1920, H = 1080, FADE = 0.5;
 const canvas = document.getElementById("c");
+// ctx = the "context": the pen/brush object we draw with (ctx.fillRect,
+// ctx.drawImage, ctx.fillText ...). Every drawing command goes through it.
 let ctx = canvas.getContext("2d"); // swapped to a layer during cross-fades
+// The font list: the first one installed on the computer is used.
 const FONT = '"Segoe UI", -apple-system, "SF Pro Display", Inter, sans-serif';
 
 // ---------- assets ----------
+// FILES: a short nickname for every picture, and where the file lives.
+// The scenes refer to pictures by nickname, e.g. IMG.lucky.
 const FILES = {
   lucky: "assets/lucky.jpg", coco: "assets/coco.jpg",
   mydog: "assets/app/mydog.png", tap: "assets/app/tap.png", tap_found: "assets/app/tap_found.png",
@@ -29,8 +70,15 @@ const FILES = {
   settings: "assets/app/settings.png", lost_alert: "assets/app/lost_alert.png",
   friend_lost: "assets/app/friend_lost.png", lost: "assets/app/lost.png",
 };
+// IMG: filled in by loadAll() with the loaded pictures.
 const IMG = {};
+// DARK: app screens with a dark background, so the phone's clock and
+// battery icon are drawn in white instead of black on them.
 const DARK = { tap: true, tap_found: true, lost: true };
+// loadAll(): load every picture in FILES before the film starts.
+// Pictures load in the background, so it returns a "Promise" - a
+// promise of "I will tell you when all are ready" (or fail if one is missing).
+// Why: you cannot draw a picture that has not finished loading.
 function loadAll() {
   return Promise.all(Object.entries(FILES).map(([k, src]) => new Promise((ok, fail) => {
     const im = new Image();
@@ -41,14 +89,25 @@ function loadAll() {
 }
 
 // ---------- helpers ----------
+// Small maths tools used for animation. "p" (progress) always means a
+// number from 0 (not started) to 1 (finished).
+// clamp: keep a number between a and b (default 0 and 1).
+// outCubic: "ease out" - moves fast at first, then slows to a gentle stop.
+// outBack: like ease out, but overshoots a little then settles (bouncy).
+// prog(t, start, len): how far through an animation we are, 0..1, for an
+//   animation that begins at "start" seconds and lasts "len" seconds.
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const outCubic = (p) => 1 - Math.pow(1 - p, 3);
 const outBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const prog = (t, start, len) => clamp((t - start) / len);
 
+// rr: start a rounded-rectangle shape (then call fill/stroke/clip on it).
+// c = context to draw on, x/y = top-left, w/h = size, r = corner radius.
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
 
 // image drawn like CSS object-fit: cover
+// = fill the whole box without stretching; extra parts are cut off.
+// zoom > 1 enlarges it; fx/fy (0..1) choose which part stays in view.
 function cover(c, im, x, y, w, h, zoom = 1, fx = 0.5, fy = 0.5) {
   const s = Math.max(w / im.width, h / im.height) * zoom;
   const dw = im.width * s, dh = im.height * s;
@@ -56,6 +115,11 @@ function cover(c, im, x, y, w, h, zoom = 1, fx = 0.5, fy = 0.5) {
 }
 
 // text that rises in; shrinks to fit maxW
+// Inputs: str = the words, x/y = position, o = options object:
+//   size, weight, color, align, spacing, shadow, maxW,
+//   t = scene time and delay = when to start rising (seconds).
+// ctx.save()/restore() remember and then undo style changes, so one
+// piece of text never changes how the next thing is drawn.
 function text(str, x, y, o) {
   const size = o.size || 40, weight = o.weight || "600", t = o.t, delay = o.delay || 0;
   const p = t === undefined ? 1 : outCubic(prog(t, delay, 0.7));
@@ -75,6 +139,9 @@ function text(str, x, y, o) {
 }
 
 // left-hand copy block used by most scenes: small label, two big lines, a sub line
+// ("copy" = advertising text.) big = list of headline lines.
+// dark = true when the background is dark, so the text is drawn light.
+// Each line rises in a little after the previous one (the delays).
 function copy(t, x, y, label, big, sub, dark, labelColor, maxW = 760) {
   text(label, x, y, { t, delay: 0.15, size: 30, weight: "bold", color: labelColor || "#F2893B", spacing: "5px", maxW });
   big.forEach((line, i) => text(line, x, y + 100 + i * 92, { t, delay: 0.3 + i * 0.15, size: 82, weight: "bold", color: dark ? "#fff" : "#1D1D1F", maxW }));
@@ -82,8 +149,15 @@ function copy(t, x, y, label, big, sub, dark, labelColor, maxW = 760) {
 }
 
 // ---------- the phone: a screenshot inside an iPhone-like frame, pre-drawn once per screen ----------
+// SH/SW = screen height/width (keeps the iPhone 390x844 shape),
+// BEZ = black border (bezel) thickness, M = empty margin so the shadow fits.
 const SH = 860, SW = Math.round(SH * 390 / 844), BEZ = 16, M = 90;
+// PHONES = a "cache": each finished phone picture is kept here.
 const PHONES = {};
+// phone(key): build (once) a phone picture with screenshot IMG[key] inside.
+// Why pre-draw: shadows and rounded clipping are slow; drawing them 60
+// times a second would stutter. So we draw each phone once on a hidden
+// canvas and afterwards just copy that picture. Output: that hidden canvas.
 function phone(key) {
   if (PHONES[key]) return PHONES[key];
   const c = document.createElement("canvas");
@@ -113,6 +187,9 @@ function phone(key) {
   return c;
 }
 // draw a phone centred at (cx, cy); "over" = a second screen fading in on top
+// s = scale (size), rot = tilt in degrees, a = opacity (0..1),
+// overA = how visible the second screen is. translate/rotate/scale move
+// the "pen" so the phone can be drawn around its own centre.
 function drawPhone(key, cx, cy, s = 1, rot = 0, a = 1, over, overA = 0) {
   const c = phone(key);
   ctx.save();
@@ -123,9 +200,15 @@ function drawPhone(key, cx, cy, s = 1, rot = 0, a = 1, over, overA = 0) {
   ctx.restore();
 }
 // slide up + fade in
+// Returns { a: opacity, dy: how far below its final spot (pixels) }.
 function phoneIn(t, delay) { const p = outCubic(prog(t, delay, 0.9)); return { a: p, dy: (1 - p) * 160 }; }
 
 // ---------- the logo, drawn from the same paths as the app's DogLogo ----------
+// Each shape is an SVG "path" string: drawing instructions such as
+// M = move to, H/V = line across/down, Q/C = curves, Z = close the shape.
+// They are designed on a 120 x 120 grid. Each entry = [path, fill colour].
+// LEFT = the cream dog half (with ear, eye, nose), RIGHT = the brown half,
+// CHIN = the small shared chin. new Path2D turns the text into a shape.
 const LEFT = [
   ["M18 36 Q18 26 28 26 H56 V46 C64 42 74 48 74 58 C74 68 64 74 56 70 V94 H28 Q18 94 18 84 Z", "#FFF4E6"],
   ["M21 30 Q32 21 44 30 L37 52 Q25 47 21 30 Z", "#3B2A20"],
@@ -138,12 +221,16 @@ const RIGHT = [
   ["M82.4 62 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0", "#FFF4E6"],
 ].map(([d, f]) => [new Path2D(d), f]);
 const CHIN = new Path2D("M48 94 C48 100 56 104 60 104 C64 104 72 100 72 94 Z");
+// drawHalf: draw one dog half at (cx + dx, cy), scale s, tilted rot degrees.
+// Used in the intro, where dx and rot shrink to 0 as the halves fly together.
 function drawHalf(parts, cx, cy, s, dx, rot) {
   ctx.save();
   ctx.translate(cx + dx, cy); ctx.rotate(rot * Math.PI / 180); ctx.scale(s, s); ctx.translate(-60, -60);
   parts.forEach(([path, fill]) => { ctx.fillStyle = fill; ctx.fill(path); });
   ctx.restore();
 }
+// drawLogo: the full app icon (orange rounded square + both halves + chin),
+// centred at (cx, cy), "size" pixels wide. Used on the end card.
 function drawLogo(cx, cy, size) {
   const s = size / 120;
   ctx.save();
@@ -158,6 +245,10 @@ function drawLogo(cx, cy, size) {
 }
 
 // ---------- backgrounds ----------
+// Each fills the whole canvas. A "gradient" is a smooth blend between
+// colours; "radial" means it spreads out in a circle from a centre point.
+// orangeBg = brand orange (intro, end card). darkBg = black with an
+// optional coloured glow. lightBg = pale with two soft orange blobs.
 function orangeBg() {
   const g = ctx.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, W * 0.62);
   g.addColorStop(0, "#FFC07A"); g.addColorStop(1, "#E8782F");
@@ -177,6 +268,8 @@ function lightBg(warm) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   });
 }
+// rings: 3 circles that keep growing and fading, like a radar ping.
+// "%" (remainder) makes the growth repeat every "every" seconds.
 function rings(cx, cy, t, color, every = 1.3) {
   for (let k = 0; k < 3; k++) {
     const p = ((t + k * every / 3) % every) / every;
@@ -185,6 +278,8 @@ function rings(cx, cy, t, color, every = 1.3) {
     ctx.globalAlpha = 1;
   }
 }
+// pill: a rounded "badge" with text (bg = fill colour, fg = text colour)
+// that pops in with a bounce at "delay" seconds. Its width fits the text.
 function pill(x, y, label, bg, fg, size = 30, t, delay = 0) {
   const p = t === undefined ? 1 : outBack(prog(t, delay, 0.6));
   if (p <= 0) return;
@@ -200,6 +295,8 @@ function pill(x, y, label, bg, fg, size = 30, t, delay = 0) {
 }
 
 // ---------- scenes ----------
+// The timeline: each scene's length (dur, seconds) and the function that
+// draws it. Change a "dur" to make a scene longer or shorter.
 const SCENES = [
   { dur: 4.6, draw: intro },
   { dur: 5.2, draw: meetLucky },
@@ -210,11 +307,16 @@ const SCENES = [
   { dur: 6.0, draw: everydayScene },
   { dur: 5.6, draw: endCard },
 ];
+// Work out when each scene starts. Each next scene starts FADE (0.5 s)
+// before the current one ends, so they can overlap and cross-fade.
+// DURATION = the length of the whole film.
 let acc = 0;
 SCENES.forEach((s, i) => { s.start = acc; acc += s.dur - (i < SCENES.length - 1 ? FADE : 0); });
 const DURATION = acc;
 
 // 1 — the two puzzle dogs meet and become the logo
+// Every scene function gets t = seconds since THAT scene began.
+// Here the halves start 700 px apart, tilted, and meet by ~1.4 s.
 function intro(t) {
   orangeBg();
   const cx = W / 2, cy = 400, s = 3.4;
@@ -247,6 +349,7 @@ function meetLucky(t) {
 }
 
 // 3 — Tap: two tags meet
+// At 2.6 s the rings turn green and the "found" screen fades in on the phone.
 function tapScene(t) {
   darkBg();
   const cx = 1380, cy = 540;
@@ -265,6 +368,8 @@ function puzzleScene(t) {
   drawPhone("result", 560, 540 + pi.dy, 1, -3, pi.a);
   copy(t, 1000, 250, "FRIENDSHIP PUZZLE", ["Every meeting", "adds a piece."], "Four meetings and they are best friends.", false, null, 820);
   // the friend's photo in 4 pieces, one per meeting
+  // (a 2x2 grid of dashed empty slots; Coco's photo is cut into quarters
+  // and each quarter pops in 0.45 s after the previous one)
   const size = 150, gap = 10, x0 = 1000, y0 = 640, im = IMG.coco;
   const side = Math.min(im.width, im.height), sx = (im.width - side) / 2, sy = (im.height - side) / 2;
   for (let k = 0; k < 4; k++) {
@@ -279,6 +384,7 @@ function puzzleScene(t) {
       ctx.restore();
     }
   }
+  // counter "1 / 4" ... "4 / 4" that follows the pieces as they appear
   text(["1 / 4", "2 / 4", "3 / 4", "4 / 4"][clamp(Math.floor((t - 1.2) / 0.45), 0, 3)], 1350, 760, { t, delay: 1.2, size: 64, weight: "bold", color: "#3A1F0B" });
   pill(1350, 800, "Best friends!", "#F2893B", "#fff", 30, t, 3.2);
 }
@@ -293,6 +399,8 @@ function messagesScene(t) {
 }
 
 // 6 — Lost dog alert
+// The background pulses dark red (Math.sin swings smoothly up and down).
+// At 3.4 s the right phone changes to the "friend lost" screen.
 function lostScene(t) {
   const pulse = 0.5 + 0.5 * Math.sin(t * 5);
   darkBg("rgb(" + Math.round(70 + 40 * pulse) + ",12,10)");
@@ -321,6 +429,7 @@ function everydayScene(t) {
 }
 
 // 8 — end card
+// Logo spins and bounces in, then name, slogan, button and credit.
 function endCard(t) {
   orangeBg();
   const p = outBack(prog(t, 0.15, 0.9));
@@ -338,7 +447,13 @@ function endCard(t) {
 }
 
 // ---------- compose a frame ----------
+// layer = a hidden second canvas, used only during cross-fades.
 const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+// render(t): draw the whole film frame for time t (seconds from the start).
+// It finds the scene(s) active at t and calls their draw function with the
+// scene's own local time. In the first 0.5 s of a scene, the new scene is
+// drawn on the hidden layer and laid over the old one, more opaque each
+// frame - that is the cross-fade.
 function render(t) {
   ctx.globalAlpha = 1;
   SCENES.forEach((s, i) => {
@@ -353,10 +468,18 @@ function render(t) {
     } else s.draw(local);
   });
 }
+// layerCtx = the pen for the hidden layer. ctxSwap(c) points the shared
+// "ctx" pen at another canvas, so scene code can draw on either one
+// without being changed.
 const layerCtx = layer.getContext("2d");
 window.ctxSwap = (c) => { ctx = c; };
 
 // ---------- play in the window (click to replay) ----------
+// fit(): shrink the canvas on screen to fit the window, keeping 16:9.
+// (It still draws at full 1920 x 1080 inside.)
+// play(): remember the start time (t0) and begin the frame loop.
+// tick(now): called every screen refresh; draws the frame for the time
+// passed since t0, and stops at the end of the film.
 function fit() { const k = Math.min(innerWidth / W, innerHeight / H); canvas.style.width = W * k + "px"; canvas.style.height = H * k + "px"; }
 addEventListener("resize", fit); fit();
 let t0 = 0, playing = false;
@@ -369,6 +492,10 @@ function tick(now) {
 canvas.addEventListener("click", play);
 
 // ---------- recording (used by record.js): canvas → MP4 with the browser's own encoder ----------
+// recordAd(): called by record.js (not by a person). It films the canvas
+// at 30 frames per second using MediaRecorder (the browser's built-in
+// video recorder), plays the whole ad once, then stores the finished
+// MP4 in window.adBlob. "chunks" collects the video data piece by piece.
 window.recordAd = function () {
   return new Promise((done) => {
     const stream = canvas.captureStream(30);
@@ -388,12 +515,19 @@ window.recordAd = function () {
     requestAnimationFrame(step);
   });
 };
+// readBlob(from, len): hand part of the finished video back to record.js
+// as text (base64), because the recorder outside the page can only read
+// text from it. record.js calls this repeatedly to save the whole file.
 window.readBlob = async function (from, len) {
   const buf = new Uint8Array(await window.adBlob.slice(from, from + len).arrayBuffer());
   let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   return btoa(s);
 };
 
+// Start: load all pictures, then mark the page ready. A person watching
+// gets the film playing. If an automated browser is in control
+// (navigator.webdriver = true, i.e. record.js), just draw the first frame
+// and wait for recordAd() to be called.
 loadAll().then(() => { window.adReady = true; if (!navigator.webdriver) play(); else render(0); });
 </script>
 </body>

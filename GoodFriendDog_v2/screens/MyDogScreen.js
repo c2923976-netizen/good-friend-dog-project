@@ -1,11 +1,45 @@
 // screens/MyDogScreen.js — Tab "My Dog": logo, photo, Normal / Lost switch, info, photos, the tag light, tip
+//
+// WHAT THIS SCREEN SHOWS
+//   The home page of the app. From top to bottom: the logo + title with a gear (Settings),
+//   a search bar (Tips), the dog's photo card, the Normal / Lost switch, an info card
+//   (vaccine, owner, phone) you can edit in place, a strip of photos, the tag card
+//   (which colour the real tag shows), the tip of the day, and two buttons (Live map, Tag demo).
+//
+// HOW THE USER GETS HERE
+//   It is the first tab in the bottom tab bar ("My Dog"). It is the first screen of the
+//   My Dog "stack" (a pile of screens: Settings, Tips, Lost... open on top of it and
+//   "goBack" returns here).
+//
+// WHAT DATA IT READS / CHANGES
+//   Everything comes from the virtual tag (data/tagSimulator.js), a pretend version of the
+//   real hardware. The screen READS it with getTag() and CHANGES it by calling functions
+//   such as setStatus, setTagMode, setProfile and setDogPhoto.
+//
+// KEY IDEAS (plain words)
+//   - Screen component: a function that returns what to draw (JSX, the HTML-like code).
+//   - navigation: an object React Navigation gives every screen; navigation.navigate("Name")
+//     opens another screen.
+//   - State (useState): a value the screen remembers; when it changes, the screen redraws.
+//   - Subscribing to the tag: we keep a copy of the tag in state and ask the tag to call
+//     setTag every time it changes, so the screen always shows the latest values.
+//   - StyleSheet: all the looks (sizes, colours, spacing) are kept at the bottom in `styles`.
+
+// useEffect = run some code after the screen appears; useState = remember a value
 import { useEffect, useState } from "react";
+// The basic building blocks from React Native (boxes, text, pictures, scrolling, text boxes)
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+// LinearGradient = a box whose colour fades from one colour to another
 import { LinearGradient } from "expo-linear-gradient";
+// Ionicons = a ready-made set of small icons (gear, camera, map...)
 import { Ionicons } from "@expo/vector-icons";
+// theme = the app's shared colours and spacing (one place to change the look)
 import { theme } from "../theme";
 import { TAG_MODES } from "../data/mock";
+// The virtual tag: read it (getTag), listen to it (onTagChange) and change it (the set... functions).
+// "setMode as setTagMode" just gives setMode a clearer local name on this screen.
 import { getTag, onTagChange, setMode as setTagMode, setStatus, setProfile, setDogPhoto, activeDog } from "../data/tagSimulator";
+// Our own reusable pieces (components) that this screen is built from
 import { TAG_COLOURS } from "../components/TagScreen";
 import TagModePicker from "../components/TagModePicker";
 import PhotoStrip from "../components/PhotoStrip";
@@ -18,7 +52,13 @@ import { tipOfTheDay } from "../data/explore";
 const MODE_MEANING = { friend: "Meets a friend", identity: "Every day", lost: "Reported lost", checkin: "Park or vet" };
 
 // Normal / Lost, always at hand under the photo. Lost: the tag flashes red with "I AM LOST" and friends are alerted.
+// A small sub-component (a piece of screen with its own function). It gets two "props"
+// (inputs) from the parent: `lost` (true/false) and `onChange` (a function to call when tapped).
+// It does not change anything itself; it just tells the parent "the user picked normal / lost"
+// (data goes down as props, events go up as callbacks).
 function StatusSwitch({ lost, onChange }) {
+  // Two halves side by side. `lost ? A : B` is a ternary: "if lost, use A, otherwise B".
+  // It picks which half is highlighted and which colours the icon and text get.
   return (
     <View style={styles.statusTrack}>
       <PressScale onPress={() => onChange("normal")} accessibilityLabel="Status: normal" scaleTo={0.96} outerStyle={styles.flex} style={[styles.statusItem, lost ? null : styles.statusNormalOn]}>
@@ -33,10 +73,13 @@ function StatusSwitch({ lost, onChange }) {
   );
 }
 
+// Short month names for the tip card's date. getMonth() gives 0..11, so MONTHS[0] = "JAN".
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 // The info rows on My Dog (icon, colour, label, field). All of them are edited here (Edit → Done):
 // the vaccine is saved on the dog, owner and phone on your account (the same as Settings › your account).
+// Keeping the rows in a list means the card is drawn with one .map() instead of copying the
+// same code three times. `key` is the name of the field in the data.
 const INFO = [
   { key: "vaccine", label: "Vaccine", icon: "shield-checkmark-outline", color: "#34A853" },
   { key: "ownerName", label: "Owner", icon: "person-outline", color: "#E8782F" },
@@ -47,6 +90,9 @@ const INFO = [
 const LED_SPEED = { friend: 0, identity: 2400, lost: 500, checkin: 900 };
 
 // The leading picture of a card row + its texts
+// (A helper for a "picture · texts · arrow" row. It is not used on this screen at the
+// moment, but kept so it can be reused.) `small ? <Text/> : null` means: only draw the
+// small line if there is one; null = draw nothing.
 function RowContent({ left, title, sub, small }) {
   return (
     <View style={styles.row}>
@@ -61,12 +107,19 @@ function RowContent({ left, title, sub, small }) {
   );
 }
 
+// The screen itself. "export default" lets App.js import it and put it in the tab bar.
+// { navigation } is given to us by React Navigation, so we can open other screens.
 export default function MyDogScreen({ navigation }) {
   // A copy of the (virtual) tag; it calls setTag at every change
+  // useState(getTag()) starts the copy with the tag's current values.
   const [tag, setTag] = useState(getTag());
+  // useEffect with [] runs once, when the screen first appears. Here we "subscribe":
+  // we hand setTag to the tag, and the tag calls it whenever something changes
+  // (another screen, a timer, a demo button...). Calling setTag redraws this screen.
   useEffect(() => {
     onTagChange(setTag);
   }, []);
+  // Today's date (for the tip card) and today's tip (a new one each day)
   const today = new Date();
   const tip = tipOfTheDay();
 
@@ -74,12 +127,18 @@ export default function MyDogScreen({ navigation }) {
   const [editing, setEditing] = useState(false);
   const dog = activeDog(tag); // the dog chosen in Settings › My dogs
   // the values in the info card: the vaccine is the dog's, owner and phone are the owner's
+  // `...tag.profile` (spread) copies every field of the profile into a new object,
+  // then we add the dog's vaccine next to them.
   const info = { ...tag.profile, vaccine: dog.vaccine };
+  // `editing` = are the text boxes open? `draft` = what the user has typed so far
+  // (kept apart so nothing is saved until Done is pressed).
   const [draft, setDraft] = useState(info);
+  // Edit pressed: start the draft from the saved values and open the text boxes
   function startEditing() {
     setDraft(info);
     setEditing(true);
   }
+  // Done pressed: send the draft to the tag (the "real" data) and close the text boxes
   function saveInfo() {
     // setProfile puts the vaccine on the dog and the owner's name + phone on the account
     setProfile({ vaccine: draft.vaccine, ownerName: draft.ownerName, ownerPhone: draft.ownerPhone });
@@ -87,7 +146,10 @@ export default function MyDogScreen({ navigation }) {
   }
 
   // Normal / Lost: Lost opens the Lost screen (map, strangers' taps, Found)
+  // `lost` is true when the chosen dog is reported lost
   const lost = dog.status === "lost";
+  // Called by the switch. Lost: mark the dog lost (if it is not already) and open the Lost
+  // screen. Normal: only change something if the dog was lost (so tapping Normal twice does nothing).
   function changeStatus(status) {
     if (status === "lost") {
       if (!lost) setStatus("lost");
@@ -101,14 +163,19 @@ export default function MyDogScreen({ navigation }) {
   }
 
   // A new profile photo: the file picker on the web (the photo library on a phone, see pickPhoto)
+  // `async` / `await`: picking a photo takes time (the user is choosing), so we wait for the
+  // answer. If the user cancels, `photo` is empty and we change nothing.
   async function changePhoto() {
     const photo = await pickPhoto();
     if (photo) setDogPhoto(photo);
   }
 
+  // What to draw. ScrollView = the page can scroll up and down when it is taller than the phone.
+  // PopIn (our Motion helper) makes each section fade/pop in; `delay` staggers them one after another.
   return (
     <ScrollView style={styles.screen}>
       <View style={styles.content}>
+        {/* Header: the logo + "My Dog" on the left, the Settings gear on the right */}
         <PopIn style={styles.header}>
           <View style={styles.brand}>
             <DogLogo size={42} />
@@ -129,6 +196,8 @@ export default function MyDogScreen({ navigation }) {
         </PressScale>
 
         {/* Photo card with the name on a dark fade; tap to edit the profile */}
+        {/* The dark fade (LinearGradient) sits over the bottom of the photo so the white name is readable.
+            The age line says "year" for 1 and "years" otherwise (a ternary). */}
         <PopIn delay={80}>
           <PressScale style={styles.photoCard} onPress={() => navigation.navigate("EditProfile")} accessibilityLabel={"Edit " + dog.name + "'s profile"} scaleTo={0.97}>
             <Image source={dog.photo} style={styles.photo} />
@@ -157,6 +226,11 @@ export default function MyDogScreen({ navigation }) {
         </PopIn>
 
         {/* Lucky's key facts, edited right here (Edit → type → Done) */}
+        {/* INFO.map draws one row per item of the INFO list. `i > 0 ? line : null` puts a thin
+            line between rows (not above the first). While editing, each row shows a TextInput;
+            typing makes a NEW draft object ({ ...draft, [row.key]: t } = copy the draft and
+            replace just this one field). Otherwise the row shows the saved value as text.
+            The bottom button says Edit or Done and calls startEditing or saveInfo. */}
         <PopIn delay={120} style={styles.whiteGroup}>
           {INFO.map((row, i) => (
             <View key={row.key}>
@@ -186,6 +260,9 @@ export default function MyDogScreen({ navigation }) {
         </PopIn>
 
         {/* Photos: the owner's gallery of this dog (friends can see it too) */}
+        {/* `dog.gallery || []` = use the gallery, or an empty list if there is none yet.
+            Tapping opens the Gallery screen; we pass only the dog's id (+ the back-link label)
+            as params, and the Gallery screen finds the dog itself. */}
         <PopIn delay={140}>
           <PhotoStrip
             photos={dog.gallery || []}
@@ -197,6 +274,8 @@ export default function MyDogScreen({ navigation }) {
 
         {/* The real tag on the collar: the light it shows now, what each colour means, tap one to set it */}
         <PopIn delay={160} style={styles.tagCard}>
+          {/* Top line: a blinking light in the tag's current colour, "LUCKY'S TAG", and the battery.
+              The battery icon is picked with two ternaries: under 10% empty, under 50% half, else full. */}
           <View style={styles.tagTop}>
             <BlinkLed color={tag.led} speed={LED_SPEED[tag.mode]} size={10} />
             <Text style={styles.tagLabel}>{dog.name.toUpperCase()}'S TAG</Text>
@@ -205,6 +284,8 @@ export default function MyDogScreen({ navigation }) {
           </View>
           {/* The team's TAG design: icons + a TAG bar that opens at the chosen mode (a lost dog's tag stays Lost) */}
           <TagModePicker selected={tag.mode} onSelect={chooseMode} dimOthers={lost} />
+          {/* The current mode's name in its colour + what it means. TAG_MODES.find(...) looks up
+              the mode whose id matches tag.mode, to get its label. */}
           <Text style={styles.modeLine}>
             <Text style={[styles.modeLineName, { color: TAG_COLOURS[tag.mode] }]}>{TAG_MODES.find((m) => m.id === tag.mode).label}</Text>
             {"  " + MODE_MEANING[tag.mode]}
@@ -213,6 +294,7 @@ export default function MyDogScreen({ navigation }) {
         </PopIn>
 
         {/* Daily dog tip with today's date (a new tip every day) */}
+        {/* Tapping it opens Tips with { query: tip.title }, so the Tips screen starts searched for this tip */}
         <PopIn delay={200}>
           <PressScale onPress={() => navigation.navigate("Tips", { query: tip.title })} accessibilityLabel="Open the daily dog tip" scaleTo={0.97} style={styles.tipShadow}>
             <View style={styles.tipCard}>
@@ -247,7 +329,14 @@ export default function MyDogScreen({ navigation }) {
   );
 }
 
+// All the looks of this screen in one place. StyleSheet.create checks them and lets us
+// write style={styles.title} in the JSX above. Numbers are sizes in points (like pixels).
+// flexDirection "row" = children side by side; gap = space between children;
+// flex: 1 = take all the space left over.
+// Note: a few styles below (badge..., mode..., led..., tagScreen, thumb, mapIcon, tagIcon, day...)
+// are left over from earlier designs and are not used by the JSX right now.
 const styles = StyleSheet.create({
+  // Page and header
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: theme.space, paddingTop: 54, gap: 12, paddingBottom: 30 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -257,6 +346,7 @@ const styles = StyleSheet.create({
   headerButtons: { flexDirection: "row", gap: 8 },
   badgeDot: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#FF3B30", alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 2, borderColor: "#F5F5F7" },
   badgeText: { fontSize: 10, fontWeight: "bold", color: "#FFFFFF" },
+  // White cards with rows (the info card and the bottom buttons)
   whiteGroup: { backgroundColor: "#FFFFFF", borderRadius: theme.radius },
   whiteRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 56, paddingHorizontal: 16 },
   whiteText: { flex: 1, fontSize: 17, fontWeight: "600", color: theme.text },
@@ -267,7 +357,9 @@ const styles = StyleSheet.create({
   infoInput: { flex: 1, minWidth: 0, width: "100%", fontSize: 17, color: theme.text, textAlign: "right", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#FFD3A1", outlineStyle: "none" },
   editRow: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   editText: { fontSize: 17, fontWeight: "600", color: "#E8782F" },
+  // the thin grey line between rows (hairlineWidth = the thinnest line the screen can draw)
   line: { height: StyleSheet.hairlineWidth, backgroundColor: "#D1D1D6", marginLeft: 52 },
+  // Search bar: a white pill (borderRadius 999 = fully round ends)
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -280,12 +372,15 @@ const styles = StyleSheet.create({
     borderColor: "#FFD3A1",
   },
   searchText: { flex: 1, fontSize: 15, color: "#B9A08A" },
+  // Tip of the day card (shadow on the outside, the date square on the left)
   tipShadow: { borderRadius: theme.radius, shadowColor: "#50280A", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
   tipCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#FFF4E6", borderRadius: theme.radius, padding: 12, borderWidth: 1, borderColor: "#FFE0B8" },
   tipDate: { width: 58, height: 64, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   tipDay: { fontSize: 26, fontWeight: "bold", color: "#FFFFFF" },
   tipMonth: { fontSize: 11, fontWeight: "bold", color: "#FFE0B8", letterSpacing: 1 },
   tipLabel: { fontSize: 11, fontWeight: "bold", color: "#E8782F", letterSpacing: 0.5, marginBottom: 2 },
+  // Photo card: overflow "hidden" cuts the photo to the rounded corners;
+  // photoFade uses position "absolute" to sit on top of the photo, stuck to its bottom edge
   photoCard: {
     height: 200,
     borderRadius: theme.radiusLarge,
@@ -313,6 +408,7 @@ const styles = StyleSheet.create({
   photoNames: { flexShrink: 1, minWidth: 0, marginRight: 10 },
   vaccinePill: { flexDirection: "row", alignItems: "center", gap: 5, maxWidth: "50%", backgroundColor: "rgba(255,255,255,0.25)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   vaccineText: { flexShrink: 1, fontSize: 12, fontWeight: "bold", color: "#FFFFFF" },
+  // Tag card (top line with light + battery, the mode line, the hint)
   tagCard: { backgroundColor: theme.card, borderRadius: theme.radiusLarge, padding: 14, gap: 10 },
   tagTop: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2 },
   tagLabel: { flex: 1, fontSize: 13, fontWeight: "bold", color: "#8E8E93", letterSpacing: 0.3 },
@@ -337,6 +433,7 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 16, fontWeight: "600", color: "#8E8E93" },
   statusTextNormal: { fontSize: 16, fontWeight: "bold", color: "#248A3D" },
   statusTextLost: { fontSize: 16, fontWeight: "bold", color: "#FFFFFF" },
+  // The round camera button, pinned to the photo's top-right corner
   cameraSpot: { position: "absolute", top: 12, right: 12 },
   camera: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" },
   ledRow: { flexDirection: "row", alignItems: "center", gap: 8 },

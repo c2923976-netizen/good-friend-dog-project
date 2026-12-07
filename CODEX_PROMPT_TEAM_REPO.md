@@ -23,7 +23,8 @@ Steps
 2. In the project folder: `git init -b main`, `git add -A`, then `git status` and list what's staged.
    Check: no node_modules, no zip, no gfd-pages-repo, no "embedded git repository" warning, no file over 50 MB,
    total under ~300 MB. If anything wrong slipped in, fix `.gitignore` (and tell me what you changed).
-3. Commit: `Good Friend Dog: app, ad film, brand pack and docs`.
+3. Commit: `Good Friend Dog: app, ad film, brand pack and docs (with beginner comments)`.
+   Do not change any code or comments — upload the files exactly as they are.
 4. Create the private repo `c2923976-netizen/good-friend-dog-project` (empty: no README / license / .gitignore),
    add it as `origin`, `git push -u origin main`. No force-push. If I need to sign in, stop and let me do it —
    never type a password or token yourself.

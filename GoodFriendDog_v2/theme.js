@@ -1,5 +1,19 @@
 // theme.js — colours and spacing in one place (W6S1, slide 26)
 // Same colours as the canvas design (Apple-inspired: light grey, near black, one blue).
+//
+// What it is for: instead of typing "#F5F5F7" in twenty screens, every screen writes
+// theme.background. If the team wants a new colour later, it is changed here once and the
+// whole app follows. Screens and components bring it in with:
+//   import { theme } from "../theme";
+//
+// Key ideas for beginners:
+// - "export" makes something in this file available to other files (they "import" it).
+// - "const" makes a name that always points to the same thing (here: the theme object).
+// - An object { key: value, ... } is a set of labelled values. theme.primary reads one of them.
+// - Colours are written as hex codes: "#" + red, green, blue in two letters/numbers each
+//   (00 = none, FF = full). "#FFFFFF" is white, "#000000" is black.
+
+// The theme object: colour names (what they are used for) → colour codes
 export const theme = {
   primary: "#0071E3", // blue: main buttons, active choices
   link: "#0066CC", // blue: text links
@@ -19,7 +33,9 @@ export const theme = {
   successBg: "#E8F5EC", // light green icon box
   infoBg: "#E5F0FC", // light blue icon box
   tagScreen: "#EDEBE3", // the e-paper screen of the tag
-  space: 20,
-  radius: 20,
-  radiusLarge: 24,
+  // Sizes (numbers, not colours). In React Native a plain number means "points",
+  // a size that looks the same on every phone screen.
+  space: 20, // the usual gap / padding around things
+  radius: 20, // how round the corners of cards are (borderRadius)
+  radiusLarge: 24, // rounder corners for bigger cards
 };

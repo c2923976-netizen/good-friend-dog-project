@@ -1,13 +1,39 @@
 // screens/SettingsScreen.js — My Dog › Settings, in the style of iOS:
 //   • like Apple's Settings app: large title, profile card at the top, inset grouped lists,
 //     small coloured squircle icons, gray values, chevrons, iOS switches
+//
+// WHAT THIS SCREEN SHOWS
+//   A "Back to My Dog" link and a big "Settings" title, then grouped white cards:
+//   your account, MY DOGS (pick / remove / add a dog), notification switches,
+//   tag ID + tag battery, and two demo buttons that fake incoming notifications.
+//
+// HOW THE USER GETS HERE
+//   My Dog tab › the gear at the top right (navigation.navigate("Settings")).
+//   It is opened on top of My Dog, so navigation.goBack() returns there.
+//
+// WHAT DATA IT READS / CHANGES
+//   Reads the virtual tag (data/tagSimulator.js): owner name, dogs, chosen dog,
+//   notification choices, tag ID, battery. Changes it with setNotify, switchDog,
+//   addDog, removeDog and the two demo functions.
+//
+// KEY IDEAS (plain words)
+//   - Screen component: a function that returns the layout (JSX).
+//   - navigation: lets us go back or open the Account screen.
+//   - State (useState): remembers things like "is the Add a dog form open?".
+//   - Subscribing to the tag: a copy of the tag in state, refreshed by onTagChange.
+//   - StyleSheet: the looks are in `styles` at the bottom.
+
+// useRef = keep a value that survives redraws without causing one (used for the switch animation)
 import { useEffect, useRef, useState } from "react";
+// Animated = React Native's tool for smooth movement (the switch knob sliding)
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+// The virtual tag: read it, listen to it, and the functions this screen can call
 import { getTag, onTagChange, setNotify, friendMeetsLucky, friendGoesLost, switchDog, addDog, removeDog } from "../data/tagSimulator";
 import { PressScale } from "../components/Motion";
 import OwnerAvatar from "../components/OwnerAvatar";
 
+// The colours Apple uses in its own Settings app, kept in one object so they are easy to reuse
 const IOS = {
   bg: "#F2F2F7", // iOS grouped background
   card: "#FFFFFF",
@@ -20,13 +46,20 @@ const IOS = {
 
 // iOS switch, drawn like the system one: a fat 51 × 31 pill, system blue when on,
 // a white knob inside that slides across (Animated, W-lifted rule)
+// Props: value (on/off), onChange (called with the new on/off), label (for screen readers).
 function IosSwitch({ value, onChange, label }) {
+  // x is a moving number: 0 = off, 1 = on. useRef keeps the same Animated.Value across redraws.
   const x = useRef(new Animated.Value(value ? 1 : 0)).current;
+  // Every time `value` changes ([value] at the end), spring x towards 0 or 1.
+  // useNativeDriver: false so the animation also works on the web.
   useEffect(() => {
     Animated.spring(x, { toValue: value ? 1 : 0, friction: 7, tension: 140, useNativeDriver: false }).start();
   }, [value]);
+  // interpolate turns x (0..1) into something we can draw: the knob's position (2..22)
+  // and the track colour (grey..blue), so both move together with x.
   const knobX = x.interpolate({ inputRange: [0, 1], outputRange: [2, 22] });
   const track = x.interpolate({ inputRange: [0, 1], outputRange: ["#E9E9EA", IOS.blue] });
+  // Tapping sends the opposite value (!value) up to the parent; the parent saves it in the tag.
   return (
     <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label}>
       <Animated.View style={[styles.switchTrack, { backgroundColor: track }]}>
@@ -37,7 +70,11 @@ function IosSwitch({ value, onChange, label }) {
 }
 
 // One row of a grouped list: squircle icon · label · value / control · chevron
+// Props: icon + color (the small square), label, value (grey text on the right),
+// right (any extra thing, e.g. a switch), onPress (makes the row tappable), last (no line under it).
 function Row({ icon, color, label, value, right, onPress, last }) {
+  // The look of the row, stored in a variable so we can use it twice below.
+  // `value ? <Text/> : null` = draw the grey value only if there is one; same for the chevron (›).
   const body = (
     <View style={styles.row}>
       <View style={[styles.icon, { backgroundColor: color }]}>
@@ -51,6 +88,7 @@ function Row({ icon, color, label, value, right, onPress, last }) {
       </View>
     </View>
   );
+  // No onPress: a plain row (nothing to tap). Otherwise wrap it in PressScale so it can be tapped.
   if (!onPress) return body;
   return (
     <PressScale onPress={onPress} accessibilityLabel={label} scaleTo={0.99} haptic="select">
@@ -59,11 +97,15 @@ function Row({ icon, color, label, value, right, onPress, last }) {
   );
 }
 
+// The screen itself; { navigation } comes from React Navigation.
 export default function SettingsScreen({ navigation }) {
+  // Subscribe to the virtual tag: a copy in state, and the tag calls setTag on every change
+  // (useEffect with [] = do this once, when the screen appears)
   const [tag, setTag] = useState(getTag());
   useEffect(() => {
     onTagChange(setTag);
   }, []);
+  // true when the battery is under 10% (used for the red empty-battery icon)
   const low = tag.battery < 10;
 
   // My dogs: edit mode (remove) and the inline "Add a dog" form
@@ -71,6 +113,8 @@ export default function SettingsScreen({ navigation }) {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newBreed, setNewBreed] = useState("");
+  // "Add" pressed: ignore it if the name is empty (trim() removes spaces at the ends),
+  // otherwise add the dog to the tag, clear the two boxes and close the form.
   function saveNewDog() {
     if (newName.trim() === "") return;
     addDog(newName.trim(), newBreed.trim());
@@ -79,9 +123,10 @@ export default function SettingsScreen({ navigation }) {
     setAdding(false);
   }
 
+  // The layout: one scrolling page with a back link, the title and several white groups
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.screen}>
-      {/* iOS navigation bar: blue back link */}
+      {/* iOS navigation bar: blue back link (goBack = close this screen, show the one under it) */}
       <PressScale onPress={() => navigation.goBack()} accessibilityLabel="Back to My Dog" scaleTo={0.95} style={styles.back}>
         <Ionicons name="chevron-back" size={24} color={IOS.blue} />
         <Text style={styles.backText}>My Dog</Text>
@@ -89,6 +134,7 @@ export default function SettingsScreen({ navigation }) {
       <Text style={styles.title}>Settings</Text>
 
       {/* Your account (like Apple Account): your own name, phone, email → Account screen */}
+      {/* `ownerName || "Your name"` shows a placeholder when no name has been typed yet */}
       <PressScale onPress={() => navigation.navigate("Account")} accessibilityLabel="Your account" scaleTo={0.99} style={styles.group}>
         <View style={styles.profile}>
           <OwnerAvatar name={tag.profile.ownerName} size={60} />
@@ -104,6 +150,8 @@ export default function SettingsScreen({ navigation }) {
 
       {/* My dogs: tap one to show it in the app (blue tick); Edit → red minus to remove; + Add a dog */}
       <View>
+        {/* Group heading "MY DOGS" + an Edit / Done link (only when there is more than one dog,
+            because the last dog can never be removed) */}
         <View style={styles.groupHead}>
           <Text style={styles.groupTitle}>MY DOGS</Text>
           {tag.dogs.length > 1 ? (
@@ -113,6 +161,10 @@ export default function SettingsScreen({ navigation }) {
           ) : null}
         </View>
         <View style={styles.group}>
+          {/* tag.dogs.map draws one row per dog. `shown` = is this the dog shown in the app?
+              Tapping a row switches to that dog (but does nothing while editing).
+              While editing, a red minus appears on the left to remove the dog.
+              The blue tick is drawn only for the shown dog, and not while editing. */}
           {tag.dogs.map((d) => {
             const shown = d.id === tag.activeDogId;
             return (
@@ -139,6 +191,9 @@ export default function SettingsScreen({ navigation }) {
           })}
 
           {/* Add a dog: name + breed, inline */}
+          {/* `adding ? form : button`: when adding, show the two text boxes with Cancel / Add
+              (Add is faded while the name is empty); otherwise show the "+ Add a dog" row,
+              which opens the form and leaves edit mode. */}
           {adding ? (
             <View style={styles.addForm}>
               <TextInput value={newName} onChangeText={setNewName} placeholder="Name" placeholderTextColor={IOS.gray} style={styles.addInput} accessibilityLabel="New dog's name" />
@@ -162,11 +217,14 @@ export default function SettingsScreen({ navigation }) {
           )}
         </View>
       </View>
+      {/* Notifications: two switches. Each one saves its on/off in the tag with setNotify
+          ("meet" = a dog meets yours, "lost" = a friend's dog is lost). */}
       <View style={styles.group}>
         <Row icon="paw" color="#34C759" label="Dog meets" right={<IosSwitch value={tag.notify.meet} onChange={(on) => setNotify("meet", on)} label="Dog meets notifications" />} />
         <Row icon="alert" color="#FF3B30" label="Lost dogs" right={<IosSwitch value={tag.notify.lost} onChange={(on) => setNotify("lost", on)} label="Lost dog notifications" />} last />
       </View>
 
+      {/* The tag: its ID and battery level (information only, no tapping) */}
       <View style={styles.group}>
         <Row icon="pricetag" color="#FF9500" label="Tag" value={tag.tagId} />
         {/* The level the tag reports (read only; the Tag demo has the low-battery test) */}
@@ -179,6 +237,7 @@ export default function SettingsScreen({ navigation }) {
         />
       </View>
 
+      {/* Demo buttons, so the team can show notifications without a second phone */}
       <View style={styles.group}>
         {/* Demo: another owner taps Lucky's tag → this phone receives the notification */}
         <Row icon="notifications" color="#FF2D55" label="Test notification" onPress={friendMeetsLucky} />
@@ -189,7 +248,11 @@ export default function SettingsScreen({ navigation }) {
   );
 }
 
+// The looks of this screen. StyleSheet.create lets the JSX use style={styles.name}.
+// Note: the app... / getPill / strip / info... styles at the end belong to an old
+// App Store-style card that is no longer drawn on this screen.
 const styles = StyleSheet.create({
+  // Page, back link, title, white groups
   page: { flex: 1, backgroundColor: IOS.bg },
   screen: { paddingHorizontal: 16, paddingTop: 50, paddingBottom: 30, gap: 20 },
   back: { flexDirection: "row", alignItems: "center", marginLeft: -8, alignSelf: "flex-start" },
@@ -201,6 +264,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   name: { fontSize: 22, fontWeight: "600", color: IOS.label },
   sub: { fontSize: 14, color: IOS.gray, marginTop: 2 },
+  // One Row: icon square on the left, the rest (label, value, chevron) on the right with a thin line under it
   row: { flexDirection: "row", alignItems: "center", paddingLeft: 16 },
   icon: { width: 29, height: 29, borderRadius: 7, alignItems: "center", justifyContent: "center", marginRight: 14 },
   rowRight: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingRight: 16 },
@@ -219,6 +283,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
   },
   value: { fontSize: 17, color: IOS.gray },
+  // MY DOGS: heading, dog rows, the "+ Add a dog" row and the add form
   groupHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingHorizontal: 16, marginBottom: 6 },
   groupTitle: { fontSize: 13, color: IOS.gray, letterSpacing: 0.2 },
   groupLink: { fontSize: 15, color: IOS.blue },

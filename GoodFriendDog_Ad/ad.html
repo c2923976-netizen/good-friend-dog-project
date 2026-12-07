@@ -1,10 +1,47 @@
 <!doctype html>
+<!--
+  GOOD FRIEND DOG - AD FILM (first version, tall 9:16 phone format)
+
+  What this is:
+    An early version of the advert, built as a single web page.
+    It plays a ~33 second "film" made of 7 scenes, one after another.
+
+  Which program runs it:
+    Any web browser (Chrome, Edge, Safari...). Just double-click the file.
+    It needs the "assets" folder next to it (dog pictures, photos, logo).
+
+  How it works, in plain English (3 languages in one file):
+    - HTML (the tags like <section>, <img>, <p>) says WHAT is on screen:
+      the text, pictures and boxes of each scene.
+    - CSS (inside <style>) says HOW it looks and moves: colours, sizes,
+      positions, and "animations" (movements the browser plays by itself).
+    - JavaScript (inside <script>) is the "director": it decides WHEN
+      each scene appears, and switches to the next one on a timer.
+
+  Key idea: all 7 scenes sit on top of each other, invisible.
+  The script makes one scene visible at a time by adding the class "on".
+
+  Scene timeline (seconds):
+    1   0-4   Two puzzle-piece dogs fly in and click together -> brand name
+    2   4-8   Photo of Lucky the Shiba Inu, slow zoom
+    3   8-13  Phone screen: two tags tap, friend "Mochi" is added
+    4   13-18 The tag's e-ink screen cycles through 4 modes
+    5   18-23 Lost mode: red badge, friends get alerted
+    6   23-28 Friend list cards with "Schedule a meetup"
+    7   28-33 End card: logo + "Coming to your phone"
+-->
 <html lang="en">
 <head>
+<!-- Text encoding, so symbols like · and ✓ display correctly -->
 <meta charset="utf-8">
+<!-- Makes the page behave properly on phones (no tiny zoomed-out view) -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Good Friend Dog – Ad</title>
 <style>
+  /* ---------- CSS: the look and the movement of the film ---------- */
+
+  /* Colour "variables": named colours we can reuse with var(--name).
+     Changing one here changes it everywhere it is used. */
   :root {
     --orange: #F2893B;
     --orange-light: #FFE0B8;
@@ -13,18 +50,34 @@
     --ink: #1D1D1F;
     --muted: #6E6E73;
   }
+  /* box-sizing: border-box = a box's width includes its padding and border,
+     which makes sizes much easier to predict. "*" means "every element". */
   * { box-sizing: border-box; }
+  /* Whole page: dark background, no scroll bars (overflow: hidden). */
   html, body { margin: 0; height: 100%; background: #111; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif; overflow: hidden; }
 
   /* 9:16 stage, scaled to fit the window (see fit() in the script) */
+  /* The stage is a fixed 405 x 720 box (9:16, like a phone video),
+     centred in the window. Everything in the film is drawn inside it. */
   #stage { position: absolute; left: 50%; top: 50%; width: 405px; height: 720px; margin: -360px 0 0 -202.5px; overflow: hidden; background: #000; border-radius: 18px; }
+  /* Every scene fills the whole stage, stacked on top of each other.
+     opacity: 0 = invisible. The transition makes scenes fade in/out
+     over 0.6 seconds instead of cutting hard. Flex centres the content. */
   .scene { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 36px; }
+  /* The scene with class "on" (set by the script) becomes visible. */
   .scene.on { opacity: 1; }
+  /* Animations in hidden scenes are paused, and only run in the visible
+     scene - so each scene's movement starts when the viewer sees it. */
   .scene * { animation-play-state: paused; }
   .scene.on * { animation-play-state: running; }
 
+  /* Shared text styles: .big = headline, .sub = smaller line under it. */
   .big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin: 0; }
   .sub { font-size: 17px; margin: 12px 0 0; line-height: 1.4; }
+  /* "rise" = text starts invisible and slightly low, then slides up and
+     fades in. .r1 ... .r5 add a delay so lines appear one after another.
+     @keyframes describes the movement from its start ("from") to end ("to").
+     cubic-bezier(...) is the speed curve: fast start, soft landing. */
   .rise { opacity: 0; animation: rise .8s cubic-bezier(.2,.8,.2,1) forwards; }
   .r1 { animation-delay: .3s; } .r2 { animation-delay: .7s; } .r3 { animation-delay: 1.1s; } .r4 { animation-delay: 1.6s; } .r5 { animation-delay: 2.2s; }
   @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
@@ -33,26 +86,36 @@
   #s1 { background: radial-gradient(circle at 50% 40%, #FFC07A, #E8782F 70%); color: #fff; }
   .puzzle { position: relative; width: 220px; height: 190px; }
   .puzzle img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* The left dog (.pl) flies in from the left, the right dog (.pr) from
+     the right. They overshoot a little at 70%, then settle together. */
   .pl { animation: inLeft 1.4s cubic-bezier(.3,1.5,.5,1) .2s both; }
   .pr { animation: inRight 1.4s cubic-bezier(.3,1.5,.5,1) .2s both; }
   @keyframes inLeft { from { transform: translateX(-260px) rotate(-25deg); } 70% { transform: translateX(-14px) rotate(-6deg); } to { transform: none; } }
   @keyframes inRight { from { transform: translateX(260px) rotate(25deg); } 70% { transform: translateX(14px) rotate(6deg); } to { transform: none; } }
+  /* .click = a white ring that bursts outward at 1.45 s, the exact moment
+     the two puzzle pieces lock together, like a visual "click". */
   .click { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 3px solid #fff; opacity: 0; animation: burst .7s ease-out 1.45s forwards; }
   @keyframes burst { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(5); } }
   .brand { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin-top: 18px; text-shadow: 0 4px 18px rgba(120,50,0,.35); }
 
   /* Scene 2 — photo with slow zoom */
+  /* "Ken Burns" effect: the photo slowly zooms out over 6 s so a still
+     picture feels alive. .shade darkens the bottom so white text is readable. */
   .photo-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: kenburns 6s ease-out both; }
   @keyframes kenburns { from { transform: scale(1.25); } to { transform: scale(1.02); } }
   .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.78) 0%, rgba(0,0,0,.1) 55%, rgba(0,0,0,0) 100%); }
   .bottom-text { position: absolute; left: 32px; right: 32px; bottom: 70px; color: #fff; text-align: left; }
 
   /* Phone mockup */
+  /* A black rounded box that looks like a phone; .screen is its display. */
   .phone { position: relative; width: 250px; height: 500px; border-radius: 40px; background: #000; padding: 10px; box-shadow: 0 30px 60px rgba(0,0,0,.5), 0 0 0 2px #333 inset; }
   .screen { position: relative; width: 100%; height: 100%; border-radius: 31px; overflow: hidden; }
 
   /* Scene 3 — Tap */
   #s3 { background: linear-gradient(180deg, #1D1D1F, #000); color: #fff; }
+  /* Order of events in scene 3: rings pulse like a radar (searching),
+     at 2.2 s the two mini dogs join, at 2.6 s the orb glows green (success),
+     at 2.9 s the "Mochi - Friend added" card pops up. */
   #s3 .screen { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .rings { position: relative; width: 190px; height: 190px; display: flex; align-items: center; justify-content: center; }
   .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #FFB46B; opacity: 0; animation: ring 2s ease-out infinite; }
@@ -75,12 +138,17 @@
 
   /* Scene 4 — the tag talks */
   #s4 { background: radial-gradient(circle at 50% 30%, #2C2C2E, #000 70%); color: #fff; }
+  /* .tag = the orange dog tag. .eink = its grey e-ink text screen
+     (monospace font to look like a small device display).
+     .led = the coloured light; the script changes its colour per mode. */
   .tag { width: 250px; border-radius: 26px; background: linear-gradient(160deg, #FFC07A, #E8782F); padding: 18px; box-shadow: 0 24px 50px rgba(232,120,47,.35); }
   .eink { background: #EDEBE3; color: #1C1C1E; border-radius: 12px; padding: 16px 12px; font-family: "Consolas", "Courier New", monospace; font-size: 15px; font-weight: 700; min-height: 64px; display: flex; align-items: center; justify-content: center; }
   .ledrow { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; color: #3A1F0B; font-weight: 700; font-size: 14px; }
   .led { width: 14px; height: 14px; border-radius: 50%; background: #34C759; box-shadow: 0 0 14px currentColor; }
 
   /* Scene 5 — Lost */
+  /* The red "LOST MODE" badge blinks. steps(1) makes it switch on/off
+     sharply instead of fading. Friend photos (.alerts) pop in one by one. */
   #s5 { color: #fff; }
   .lostbadge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,59,48,.9); padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 13px; letter-spacing: .05em; animation: blink .6s steps(1) infinite; }
   @keyframes blink { 50% { opacity: .35; } }
@@ -89,6 +157,8 @@
   .alerts img:nth-child(1) { animation-delay: 1.4s; } .alerts img:nth-child(2) { animation-delay: 1.7s; } .alerts img:nth-child(3) { animation-delay: 2s; }
 
   /* Scene 6 — Meet up again */
+  /* Three friend cards slide in from the right (.c1, .c2, .c3 are
+     staggered by 0.3 s), then a green "sent" confirmation pops up. */
   #s6 { background: #F5F5F7; color: var(--ink); }
   .cards { width: 300px; margin-top: 22px; }
   .card { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; border-radius: 18px; margin-bottom: 10px; text-align: left; box-shadow: 0 10px 24px rgba(80,40,10,.12); opacity: 0; animation: slideIn .7s cubic-bezier(.2,.8,.2,1) forwards; }
@@ -103,20 +173,29 @@
   .sent { display: inline-block; margin-top: 8px; background: #E8F5EC; color: #1E7A35; font-weight: 700; font-size: 14px; padding: 10px 14px; border-radius: 12px; opacity: 0; animation: pop .6s cubic-bezier(.3,1.6,.5,1) 2.4s forwards; }
 
   /* Scene 7 — end card */
+  /* Logo bounces in; .cta is the white "call to action" button shape. */
   #s7 { background: radial-gradient(circle at 50% 35%, #FFC07A, #E8782F 75%); color: #fff; }
   .logo { width: 150px; height: 150px; filter: drop-shadow(0 18px 30px rgba(120,50,0,.4)); animation: bounceIn 1s cubic-bezier(.3,1.6,.5,1) both; }
   @keyframes bounceIn { from { transform: scale(.3) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
   .cta { display: inline-block; margin-top: 22px; background: #fff; color: #B4530F; font-weight: 800; padding: 14px 26px; border-radius: 999px; box-shadow: 0 12px 26px rgba(120,50,0,.3); }
 
   /* Controls under the stage */
+  /* #bar = thin progress line at the bottom; its inner <i> grows in width.
+     #replay = button hidden (display: none) until the film ends. */
   #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.15); }
   #bar i { display: block; height: 100%; width: 0; background: #fff; }
   #replay { position: absolute; right: 14px; top: 14px; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.85); color: #1D1D1F; cursor: pointer; display: none; z-index: 5; }
 
+  /* Accessibility: if the viewer has asked their computer for "reduced
+     motion", animations finish almost instantly instead of moving. */
   @media (prefers-reduced-motion: reduce) { .scene * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 </style>
 </head>
 <body>
+<!-- HTML: the content. #stage is the "screen" of the film.
+     Each <section class="scene"> below is one scene. The id (s1..s7) is how
+     the script finds it. "rise r1/r2..." on text = fade up, in that order.
+     alt="" on decorative pictures tells screen readers to skip them. -->
 <div id="stage" aria-label="Good Friend Dog advert">
 
   <!-- 1 · 0–4 s: two dogs meet like puzzle pieces -->
@@ -197,12 +276,17 @@
     <span class="cta rise r4">Coming to your phone</span>
   </section>
 
+  <!-- Replay button (appears at the end) and the progress bar -->
   <button id="replay" type="button">↻ Replay</button>
   <div id="bar"><i></i></div>
 </div>
 
 <script>
+// ---------- JavaScript: the "director" that runs the film ----------
+// It shows scenes in order using timers (setTimeout = "do this after X ms").
+
 // Timeline: each scene and how long it stays on screen (milliseconds)
+// 1000 ms = 1 second. To make a scene longer, raise its number here.
 const SCENES = [
   { id: "s1", ms: 4000 },
   { id: "s2", ms: 4000 },
@@ -212,9 +296,12 @@ const SCENES = [
   { id: "s6", ms: 5000 },
   { id: "s7", ms: 5000 },
 ];
+// TOTAL = all scene lengths added up (33000 ms). Used for the progress bar
+// and to know when to show the Replay button.
 const TOTAL = SCENES.reduce((sum, s) => sum + s.ms, 0);
 
 // Tag modes shown in scene 4
+// Each mode = text on the e-ink screen, LED colour, and label under it.
 const MODES = [
   { text: "I HAVE MET MY FRIEND!!! HAPPY!!!", color: "#34C759", label: "Friend mode" },
   { text: "VACCINE VALID UNTIL 2027", color: "#0A84FF", label: "Identity mode" },
@@ -222,12 +309,20 @@ const MODES = [
   { text: "CHECKED IN 09:41", color: "#FF9F0A", label: "Check-in mode" },
 ];
 
+// Grab page elements we will change later.
 const bar = document.querySelector("#bar i");
 const replay = document.getElementById("replay");
+// timers = list of every pending timer, so Replay can cancel them all.
 let timers = [];
+// start = the moment playback began (used by the progress bar).
 let start = 0;
 
 // Restart the CSS animations of a scene by re-inserting its children
+// Why: a CSS animation only plays once. Without this, a scene seen a second
+// time (after Replay) would appear already finished.
+// Trick: turn animation off, force the browser to re-measure the element
+// (reading offsetWidth does that), then turn it back on = starts fresh.
+// Input: el = the scene element. Output: nothing (changes the page).
 function restart(el) {
   el.querySelectorAll("*").forEach((child) => {
     child.style.animation = "none";
@@ -236,6 +331,9 @@ function restart(el) {
   });
 }
 
+// show(index): make scene number "index" (0 = first) the visible one.
+// Hides all scenes, restarts the chosen one's animations, adds "on".
+// Scene 4 also starts the tag-mode slideshow.
 function show(index) {
   document.querySelectorAll(".scene").forEach((s) => s.classList.remove("on"));
   const scene = document.getElementById(SCENES[index].id);
@@ -244,6 +342,9 @@ function show(index) {
   if (SCENES[index].id === "s4") cycleModes();
 }
 
+// cycleModes(): in scene 4, change the tag every 1 second (first change
+// at 0.8 s) through the 4 MODES: new text, LED colour and label.
+// The timers are saved in "timers" so Replay can stop them.
 function cycleModes() {
   const eink = document.getElementById("eink");
   const led = document.getElementById("led");
@@ -258,6 +359,12 @@ function cycleModes() {
   });
 }
 
+// play(): start (or restart) the whole film.
+// 1. Cancel any old timers and hide Replay.
+// 2. For each scene, schedule show(i) at its start time ("at" adds up
+//    the lengths: 0, 4000, 8000, 13000 ...).
+// 3. Schedule the Replay button for the very end.
+// 4. Start the progress bar.
 function play() {
   timers.forEach(clearTimeout);
   timers = [];
@@ -272,6 +379,10 @@ function play() {
   requestAnimationFrame(progress);
 }
 
+// progress(now): update the progress bar width (0% to 100%).
+// requestAnimationFrame asks the browser to call this again on the next
+// screen refresh (~60 times a second) until the film is over.
+// Input: now = current time in ms, given by the browser.
 function progress(now) {
   const t = Math.min((now - start) / TOTAL, 1);
   bar.style.width = (t * 100) + "%";
@@ -279,12 +390,17 @@ function progress(now) {
 }
 
 // Scale the 9:16 stage to fit the window
+// k = how much to enlarge/shrink: the smaller of "width fits" and
+// "height fits", times 0.96 to leave a small margin. The film is designed
+// at 405 x 720 and simply scaled, so it looks the same on every screen.
 function fit() {
   const stage = document.getElementById("stage");
   const k = Math.min(window.innerWidth / 405, window.innerHeight / 720) * 0.96;
   stage.style.transform = "scale(" + k + ")";
 }
 
+// Wire it up: clicking Replay runs play(); resizing the window re-fits.
+// Then fit once and start the film as soon as the page loads.
 replay.addEventListener("click", play);
 window.addEventListener("resize", fit);
 fit();

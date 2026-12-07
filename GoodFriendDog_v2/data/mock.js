@@ -1,8 +1,23 @@
 // data/mock.js — Good Friend Dog (Group 3): the data contract as mock data (W5S2)
 // Same field names will be used later in Node-RED (CTCP).
 // Photos: stand-in pictures from Wikimedia Commons, loaded with require (W4S2, E1).
+//
+// What this file is for: "mock" data means pretend data. There is no server yet, so the app's
+// starting facts (our dog, our friends' dogs, the tag modes, the check-ins) are written here
+// by hand. The "data contract" is the list of field names (name, breed, tagId...): the real
+// server must use the same names later, so the screens keep working.
+// Where it is used: mostly by data/tagSimulator.js, which copies this data into the live `tag`
+// object. Some screens import a few constants directly (e.g. TAG_MODES).
+//
+// Key ideas for beginners:
+// - "export const" makes a fixed value that other files can import by name:
+//     import { myDog, FRIENDS } from "./mock";
+// - Objects { ... } group facts about one thing; arrays [ ... ] are lists of things.
+// - require("../assets/...") loads a picture file into the app. "../" means "go up one folder".
+// - Names in CAPITALS (FRIENDS, TAG_MODES) are a habit for fixed lists that never change.
 
 // The owner's own dog (tab My Dog)
+// Only the starting values: the live dog (after edits) is in tag.dogs in tagSimulator.js
 export const myDog = {
   id: 1,
   name: "Lucky",
@@ -17,8 +32,8 @@ export const myDog = {
   lastSeen: "Piazza L. da Vinci, 09:30",
   lastCheckIn: "Parco Sempione",
   fur: "#FFB46B", // card colour
-  photo: require("../assets/dogs/lucky.jpg"),
-  photoRunning: require("../assets/dogs/lucky-running.jpg"),
+  photo: require("../assets/dogs/lucky.jpg"), // the main photo
+  photoRunning: require("../assets/dogs/lucky-running.jpg"), // a second photo used on some screens
   // Photos: the owner's gallery of this dog, newest first; friends can browse it (screens/GalleryScreen.js)
   gallery: [
     { id: 101, photo: require("../assets/gallery/lucky-park.jpg"), date: "2 Dec" },
@@ -30,6 +45,8 @@ export const myDog = {
 };
 
 // The four modes of the tag: a colour each (green, blue, red, yellow). Only Lost shows words.
+// Each mode: id (used in code), label (shown to people), screen (words on the tag),
+// led (the light's colour code), ledText (how the light blinks, in words)
 export const TAG_MODES = [
   { id: "friend", label: "Friend", screen: "", led: "#5E9450", ledText: "Solid 3 s" },
   { id: "identity", label: "Identity", screen: "", led: "#6672C0", ledText: "Slow pulse" },
@@ -42,6 +59,8 @@ export const TAG_MODES = [
 export const SYNC_RESULT = "synced"; // "synced" | "failed"
 
 // Friends: dogs met with the tag
+// A list of dog objects. Screens find one by id, e.g. FRIENDS.find((f) => f.id === 2) → Mochi.
+// Ids 2, 3, 4 match the keys used in tagSimulator.js (meets, chats, lastMet...).
 export const FRIENDS = [
   {
     id: 2,
@@ -112,10 +131,14 @@ export const LAST_INTERACTION = {
 
 // Check-in log (tab Check-ins)
 // Walks keep the photos taken on the walk; a vet visit links to the clinic's page (to book)
+// WALK_PHOTOS has no export: it is only used inside this file (STAND_IN_PHOTOS shares it outside)
 const WALK_PHOTOS = [require("../assets/dogs/lucky-running.jpg"), require("../assets/dogs/lucky.jpg")];
 export const STAND_IN_PHOTOS = WALK_PHOTOS; // "Add photo" in the demo picks one of these
+// The web address opened by "Book appointment" (a Google Maps search for the clinic)
 export const VET_URL = "https://www.google.com/maps/search/?api=1&query=Clinica+Veterinaria+Citt%C3%A0+Studi+Milano";
 
+// The starting check-ins, newest first. type is "walk" or "vet"; sub is the small grey line under the place.
+// Walks have a list of photos; the vet visit has a url instead.
 export const CHECKINS = [
   { id: 1, type: "walk", place: "Parco Sempione", sub: "Walk with Mochi · 28 Nov, 09:41", photos: [WALK_PHOTOS[0], require("../assets/dogs/mochi.jpg")] },
   { id: 2, type: "vet", place: "Clinica Veterinaria Città Studi", sub: "Vet check-up · 20 Nov, 15:00", url: VET_URL },

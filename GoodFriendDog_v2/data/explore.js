@@ -2,8 +2,18 @@
 //   PLACES  pins for the live map (dog parks, vets, a lost dog alert), with quick filters
 //   TIPS    short dog tips: one "Tip of the day" on My Dog, all of them in the Tips screen
 // In W7 these lists will come from Node-RED; the field names stay the same.
+//
+// What this file is for: fixed content for the "explore" parts of the app. The live map
+// (screens/LiveMapScreen.web.js) uses MAP_FILTERS and PLACES; My Dog shows tipOfTheDay();
+// the Tips screen (screens/TipsScreen.js) uses TIPS and TIP_TOPICS.
+//
+// Key ideas for beginners:
+// - "export" lets other files import these lists and the function by name.
+// - Each list is an array of objects. Every object has an `id`, so React can tell the items
+//   apart when it draws a list (FlatList / map need a unique key per item).
 
 // Map filters: the round quick buttons under the map
+// id matches a place's `type` (or "friend" for friends' dogs); icon is an Ionicons name
 export const MAP_FILTERS = [
   { id: "friend", label: "Friends", icon: "people" },
   { id: "park", label: "Dog parks", icon: "leaf" },
@@ -12,6 +22,8 @@ export const MAP_FILTERS = [
 ];
 
 // Places around Parco Sempione (Milan), near Lucky's walk
+// Each place: type (park | vet | alert, used by the filters), lat/lng (GPS position of the pin),
+// text (shown on the pin's card) and action (the button label on that card)
 export const PLACES = [
   {
     id: "p1",
@@ -52,6 +64,8 @@ export const PLACES = [
 ];
 
 // Short dog tips (Tips screen + the daily tip). tags help the search.
+// topic must be one of TIP_TOPICS (below), so the topic chips can filter the tips.
+// tags: extra search words, not shown on screen.
 export const TIPS = [
   { id: 1, topic: "Lost dogs", title: "How to help a lost dog", body: "Stay calm and crouch sideways; don't chase. Offer water, then tap the tag with your phone: the owner gets your position at once.", tags: "lost found stray rescue help tag" },
   { id: 2, topic: "Lost dogs", title: "If your own dog runs away", body: "Turn on Lost mode right away: the tag flashes red and shows your message, and friends' tags nearby get an alert.", tags: "lost runaway escape alert" },
@@ -64,11 +78,16 @@ export const TIPS = [
   { id: 9, topic: "Health", title: "How to help an injured puppy", body: "Keep it warm and still, cover it with a jacket, and call a vet before moving it. Don't give human food or medicine.", tags: "injured puppy rescue vet emergency" },
 ];
 
+// The topic chips on the Tips screen, in order. "All" means "no filter: show every tip".
 export const TIP_TOPICS = ["All", "Walks", "Friends", "Health", "Lost dogs"];
 
 // The tip of the day: the same for the whole day, a new one tomorrow (Date, W3)
+// In: nothing. Out: one tip object from TIPS.
 export function tipOfTheDay() {
   const now = new Date();
+  // getTime() is milliseconds since 1 Jan 1970; 86400000 ms = one day.
+  // Dividing and rounding down gives a day number that goes up by 1 every day.
   const dayNumber = Math.floor(now.getTime() / 86400000);
+  // % (remainder) wraps the day number round the list: 0, 1, ... 8, then 0 again
   return TIPS[dayNumber % TIPS.length];
 }
