@@ -1,6 +1,7 @@
-// screens/ChatScreen.js — Messages › one chat with another dog's owner, like a Messenger conversation.
-// Params: id (the friend). Meetings appear in the middle of the chat; my bubbles are orange on the
-// right, theirs grey on the left next to their dog's photo. Type a message or tap a quick reply.
+// screens/ChatScreen.js — Messages › one chat with another dog's owner, like an iPhone Messages conversation.
+// Params: id (the friend). Meetings appear in the middle of the chat as small grey notes; my bubbles are
+// orange (the app's tint) on the right with white text, theirs light grey on the left next to their dog's photo.
+// Type a message or tap a quick reply.
 //
 // HOW YOU GET HERE: Messages tab › tap a chat row, or "Message <owner>" on Dog result /
 // a friend's page. They call navigation.navigate(... "Chat", { id }) so this screen knows WHICH friend.
@@ -13,20 +14,26 @@
 //   only the id and look the friend up in one data source (FRIENDS.find).
 // - State: `tag` (the virtual tag) and `text` (what is typed in the box right now).
 // - useRef: a "ref" is a handle to a real on-screen element, used here to scroll the list.
-// - StyleSheet: looks at the bottom, modelled on Facebook Messenger.
+// - Pressable with a style function ({ pressed }) => ...: small buttons fade (opacity 0.6) while
+//   the finger is on them, like iOS buttons.
+// - StyleSheet: looks at the bottom, modelled on Apple's Messages app (iOS style, Dec 2026).
 import { useEffect, useRef, useState } from "react";
 // KeyboardAvoidingView pushes the content up when the phone keyboard opens, so the box stays visible.
 // Platform tells us which system we run on ("ios", "android" or "web").
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { theme } from "../theme";
 import { FRIENDS } from "../data/mock";
 import { getTag, onTagChange, openChat, sendMessage } from "../data/tagSimulator";
-import { PressScale } from "../components/Motion";
+// buzz = a short vibration on the phone (nothing on the web).
+import { buzz } from "../components/Haptics";
 
-// The brand orange, used for my bubbles and the icons.
-const ORANGE = "#F2893B";
 // Ready-made answers shown as chips above the text box (one tap sends them).
 const QUICK = ["👋 Hi!", "🐾 Walk soon?", "📍 Parco Sempione?", "❤️ Thanks"];
+
+// A small helper for the style of tappable icons: 60 % visible while pressed (the iOS fade).
+// It gets { pressed } from Pressable and returns a list of styles.
+const fade = (style) => ({ pressed }) => [style, { opacity: pressed ? 0.6 : 1 }];
 
 // route = info about how this screen was opened (incl. params); navigation = move between screens.
 export default function ChatScreen({ route, navigation }) {
@@ -60,18 +67,30 @@ export default function ChatScreen({ route, navigation }) {
     setText("");
   }
 
+  // true when the box is empty (then the button sends a paw instead of the text).
+  const empty = text.trim() === "";
+
   // LAYOUT, top to bottom:
-  // 1. Header: back arrow, friend's photo, owner + dog name, paw button.
-  // 2. The messages (scrollable): an intro card, then every message.
-  // 3. Footer: a row of quick replies, then the text box and the send button.
+  // 1. Header (light grey bar): blue "‹" back, friend's photo, owner + dog name, orange paw button.
+  // 2. The messages (scrollable, white): an intro at the top, then every message.
+  // 3. Footer (light grey bar): a row of quick replies, then the rounded text box and the round send button.
   // behavior "padding" is only needed on iPhone; on other systems we pass undefined (= nothing).
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       {/* Header: back · photo · owner and dog · paw opens the dog's page */}
       <View style={styles.header}>
-        <PressScale onPress={() => navigation.goBack()} accessibilityLabel="Back to chats" scaleTo={0.85} style={styles.headerIcon}>
-          <Ionicons name="chevron-back" size={28} color={ORANGE} />
-        </PressScale>
+        {/* The back chevron is iOS blue (theme.link), like every iPhone back button */}
+        <Pressable
+          onPress={() => {
+            buzz("light");
+            navigation.goBack();
+          }}
+          accessibilityLabel="Back to chats"
+          hitSlop={8}
+          style={fade(styles.headerIcon)}
+        >
+          <Ionicons name="chevron-back" size={28} color={theme.link} />
+        </Pressable>
         <Image source={friend.photo} style={styles.headerPhoto} />
         {/* numberOfLines={1} cuts long text with "…" so the header stays one line high */}
         <View style={styles.flex}>
@@ -82,14 +101,17 @@ export default function ChatScreen({ route, navigation }) {
         </View>
         {/* Paw: jump to the Friends tab and open this dog's page. "screen" + "params" say which
             screen inside that tab; initial: false keeps the Friends list under it, so Back works. */}
-        <PressScale
-          onPress={() => navigation.navigate("Friends", { screen: "FriendDetail", params: { id: friend.id }, initial: false })}
+        <Pressable
+          onPress={() => {
+            buzz("light");
+            navigation.navigate("Friends", { screen: "FriendDetail", params: { id: friend.id }, initial: false });
+          }}
           accessibilityLabel={"Open " + friend.name}
-          scaleTo={0.85}
-          style={styles.headerIcon}
+          hitSlop={8}
+          style={fade(styles.headerIcon)}
         >
-          <Ionicons name="paw" size={24} color={ORANGE} />
-        </PressScale>
+          <Ionicons name="paw" size={24} color={theme.tint} />
+        </Pressable>
       </View>
 
       {/* The messages, newest at the bottom (scrolls down by itself) */}
@@ -101,7 +123,7 @@ export default function ChatScreen({ route, navigation }) {
         contentContainerStyle={styles.messages}
         onContentSizeChange={() => scroll.current && scroll.current.scrollToEnd({ animated: true })}
       >
-        {/* Intro card at the very top of the chat: big photo + who this is */}
+        {/* Intro at the very top of the chat: big round photo + who this is */}
         <View style={styles.intro}>
           <Image source={friend.photo} style={styles.introPhoto} />
           <Text style={styles.introName}>{friend.ownerName}</Text>
@@ -109,11 +131,11 @@ export default function ChatScreen({ route, navigation }) {
         </View>
 
         {/* One item per message (m). There are 3 kinds, by m.from:
-            "event" = a meeting note in the middle, "me" = my orange bubble on the right,
-            "them" = their grey bubble on the left with their dog's photo.
+            "event" = a meeting note in the middle (small grey text, like iOS date labels),
+            "me" = my orange bubble on the right, "them" = their grey bubble on the left with their dog's photo.
             key={m.id} gives React a unique name for each item so it can track the list. */}
         {chat.map((m) => {
-          // A meeting ("Lucky met X"): centred note with its time.
+          // A meeting ("Lucky met X"): centred grey note with its time.
           if (m.from === "event") {
             return (
               <View key={m.id} style={styles.event}>
@@ -141,9 +163,17 @@ export default function ChatScreen({ route, navigation }) {
         {/* A sideways-scrolling row of chips; each one sends its text straight away */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow} keyboardShouldPersistTaps="handled">
           {QUICK.map((q) => (
-            <PressScale key={q} onPress={() => send(q)} accessibilityLabel={"Send " + q} scaleTo={0.9} style={styles.quick}>
+            <Pressable
+              key={q}
+              onPress={() => {
+                buzz("light");
+                send(q);
+              }}
+              accessibilityLabel={"Send " + q}
+              style={fade(styles.quick)}
+            >
               <Text style={styles.quickText}>{q}</Text>
-            </PressScale>
+            </Pressable>
           ))}
         </ScrollView>
         {/* Text box: value = what is in state; onChangeText = save each keystroke in state.
@@ -152,30 +182,40 @@ export default function ChatScreen({ route, navigation }) {
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="Aa"
-            placeholderTextColor="#8E8E93"
+            placeholder="Message"
+            placeholderTextColor={theme.muted}
             style={styles.input}
             onSubmitEditing={() => send(text)}
             returnKeyType="send"
             accessibilityLabel="Message"
           />
-          {/* Empty box: send a paw, like Messenger's thumbs-up */}
-          {/* Both the action and the icon use a ternary: empty box -> paw, otherwise -> send arrow */}
-          <PressScale onPress={() => send(text.trim() === "" ? "🐾" : text)} accessibilityLabel="Send" scaleTo={0.85} style={styles.sendButton}>
-            {text.trim() === "" ? <Text style={styles.paw}>🐾</Text> : <Ionicons name="send" size={22} color={ORANGE} />}
-          </PressScale>
+          {/* Empty box: send a paw (our version of a "like"). Something typed: the round orange
+              send button with a white arrow pointing up, like iPhone Messages. */}
+          {/* Both the action and the look use a ternary: empty box -> paw, otherwise -> arrow in a circle */}
+          <Pressable
+            onPress={() => {
+              buzz("light");
+              send(empty ? "🐾" : text);
+            }}
+            accessibilityLabel="Send"
+            hitSlop={6}
+            style={fade(empty ? styles.pawButton : styles.sendButton)}
+          >
+            {empty ? <Text style={styles.paw}>🐾</Text> : <Ionicons name="arrow-up" size={20} color="#FFFFFF" />}
+          </Pressable>
         </View>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-// STYLES (Messenger-like look).
+// STYLES (iPhone Messages look).
 const styles = StyleSheet.create({
   // Whole page white; flex: 1 = fill the space left over (used by the message list).
-  page: { flex: 1, backgroundColor: "#FFFFFF" },
+  page: { flex: 1, backgroundColor: theme.card },
   flex: { flex: 1 },
-  // Header bar: items in a row, a thin grey line under it. paddingTop leaves room for the status bar.
+  // Header bar: items in a row, light grey (#F9F9F9, the iOS bar colour) with a hairline under it.
+  // paddingTop leaves room for the status bar.
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -184,40 +224,45 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     paddingHorizontal: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#DADDE1",
-    backgroundColor: "#FFFFFF",
+    borderBottomColor: theme.separator,
+    backgroundColor: "#F9F9F9",
   },
   headerIcon: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  headerPhoto: { width: 38, height: 38, borderRadius: 19 },
-  headerName: { fontSize: 17, fontWeight: "bold", color: "#050505" },
-  headerSub: { fontSize: 13, color: "#65676B" },
-  // The message list and the intro card. borderRadius = half the width makes a circle photo.
-  messages: { padding: 12, gap: 4 },
-  intro: { alignItems: "center", gap: 4, paddingVertical: 18 },
+  headerPhoto: { width: 36, height: 36, borderRadius: 18 },
+  headerName: { fontSize: 17, fontWeight: "600", color: theme.text },
+  headerSub: { fontSize: 13, color: theme.muted },
+  // The message list and the intro. borderRadius = half the width makes a circle photo.
+  messages: { paddingHorizontal: 12, paddingVertical: 12, gap: 4 },
+  intro: { alignItems: "center", gap: 2, paddingVertical: 18 },
   introPhoto: { width: 76, height: 76, borderRadius: 38 },
-  introName: { fontSize: 19, fontWeight: "bold", color: "#050505", marginTop: 6 },
-  introSub: { fontSize: 13, color: "#65676B" },
-  // Meeting notes: a centred peach "pill" (borderRadius 999 = fully rounded ends).
-  event: { alignItems: "center", marginVertical: 10, gap: 2 },
-  eventText: { fontSize: 13, fontWeight: "600", color: "#B4530F", backgroundColor: "#FFF4E6", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, overflow: "hidden" },
-  eventTime: { fontSize: 11, color: "#8E8E93" },
+  introName: { fontSize: 20, fontWeight: "600", color: theme.text, marginTop: 8 },
+  introSub: { fontSize: 13, color: theme.muted, textAlign: "center" },
+  // Meeting notes: small centred grey text (12 pt), like the date / time labels in iPhone Messages.
+  event: { alignItems: "center", marginVertical: 10, gap: 1 },
+  eventText: { fontSize: 12, fontWeight: "600", color: theme.muted, textAlign: "center" },
+  eventTime: { fontSize: 12, color: theme.muted },
   // One message line. lineMine pushes my bubbles to the right (justifyContent: "flex-end").
   // Bubbles are at most 75% wide so long messages wrap instead of filling the screen.
+  // Corner radius 18 = the round iMessage bubble.
   line: { flexDirection: "row", alignItems: "flex-end", gap: 6 },
   lineMine: { justifyContent: "flex-end" },
   small: { width: 28, height: 28, borderRadius: 14 },
-  mine: { backgroundColor: ORANGE, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, maxWidth: "75%" },
-  mineText: { fontSize: 16, color: "#FFFFFF" },
-  theirs: { backgroundColor: "#F0F0F0", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, maxWidth: "75%" },
-  theirsText: { fontSize: 16, color: "#050505" },
-  // Footer: quick-reply chips, then the rounded grey text box and the send button.
-  // paddingBottom keeps it clear of the iPhone home bar.
-  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#DADDE1", paddingBottom: 26, backgroundColor: "#FFFFFF" },
+  mine: { backgroundColor: theme.tint, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7, maxWidth: "75%" },
+  mineText: { fontSize: 17, color: "#FFFFFF" },
+  theirs: { backgroundColor: "#E9E9EB", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7, maxWidth: "75%" },
+  theirsText: { fontSize: 17, color: theme.text },
+  // Footer: the iOS input bar — light grey (#F9F9F9) with a hairline on top. Inside: quick-reply chips,
+  // then the rounded text box and the send button. paddingBottom keeps it clear of the iPhone home bar.
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.separator, paddingBottom: 26, backgroundColor: "#F9F9F9" },
   quickRow: { gap: 6, paddingHorizontal: 12, paddingTop: 8 },
-  quick: { borderRadius: 999, borderWidth: 1, borderColor: "#FFD3A1", backgroundColor: "#FFF4E6", paddingHorizontal: 12, height: 32, justifyContent: "center" },
-  quickText: { fontSize: 14, fontWeight: "600", color: "#B4530F" },
+  // Quick-reply chip: a white capsule with a hairline border and orange text.
+  quick: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.separator, backgroundColor: theme.card, paddingHorizontal: 12, height: 32, justifyContent: "center" },
+  quickText: { fontSize: 15, color: theme.tint },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: 8 },
-  input: { flex: 1, height: 38, borderRadius: 19, backgroundColor: "#F0F0F2", paddingHorizontal: 14, fontSize: 16, color: "#050505", outlineStyle: "none" },
-  sendButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  // The text box: white, corner radius 18, a hairline border. outlineStyle "none" hides the web focus ring.
+  input: { flex: 1, height: 36, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.separator, backgroundColor: theme.card, paddingHorizontal: 14, fontSize: 17, color: theme.text, outlineStyle: "none" },
+  // Send button: an orange circle (32 pt, borderRadius = half). The paw version has no circle.
+  sendButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  pawButton: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   paw: { fontSize: 24 },
 });

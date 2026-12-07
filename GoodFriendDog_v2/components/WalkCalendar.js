@@ -28,7 +28,9 @@ function walkedOnDemoDay(daysAgo) {
   return daysAgo <= 6 || (daysAgo * 7 + 3) % 10 < 7 || daysAgo % 6 === 1; // the last week: every day
 }
 
-export default function WalkCalendar({ walkedToday }) {
+// Props: walkedToday (true if a walk check-in was made today), demo (true = fill the past days with the demo
+// pattern; a newly added dog has no history yet, so it gets demo = false and an empty calendar).
+export default function WalkCalendar({ walkedToday, demo = true }) {
   const today = new Date();
   // the list of the last 35 days, oldest first: { date, walked, isToday }
   // (Building a brand-new local list inside the component is fine; the "never push" rule is about state.)
@@ -38,7 +40,7 @@ export default function WalkCalendar({ walkedToday }) {
     // The date `ago` days before today. Date fixes "day -3" itself, rolling back into the previous month.
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ago);
     // Today uses the real prop; older days use the demo pattern.
-    days.push({ key: ago, date: date, walked: ago === 0 ? walkedToday : walkedOnDemoDay(ago), isToday: ago === 0 });
+    days.push({ key: ago, date: date, walked: ago === 0 ? walkedToday : demo && walkedOnDemoDay(ago), isToday: ago === 0 });
   }
 
   // Empty cells before the first day so that columns are Monday..Sunday
@@ -54,7 +56,7 @@ export default function WalkCalendar({ walkedToday }) {
   let streak = 0;
   for (let i = days.length - (walkedToday ? 1 : 2); i >= 0 && days[i].walked; i--) streak++;
   // Total = the demo days before + the walked days in this grid (filter keeps only the walked ones).
-  const total = WALKS_BEFORE + days.filter((d) => d.walked).length;
+  const total = (demo ? WALKS_BEFORE : 0) + days.filter((d) => d.walked).length;
 
   // Top: the label, the total and the streak badge. Below: one grid with the weekday letters,
   // the blank cells, then one cell per day. Each day cell gets several styles in a list:

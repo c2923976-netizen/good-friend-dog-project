@@ -14,14 +14,13 @@
 // - useRef: a box that keeps a value between redraws WITHOUT redrawing when it changes.
 //   Good for things the screen does not show: the last alert id seen, and the hide timer.
 import { useEffect, useRef, useState } from "react";
-import { Animated, Image, StyleSheet, Text, View } from "react-native";
+import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
 // The virtual tag: getTag() reads its data now; onTagChange(fn) calls fn every time the tag changes.
 import { getTag, onTagChange } from "../data/tagSimulator";
 // The list of friend dogs, to find the photo of the dog in the alert.
 import { FRIENDS } from "../data/mock";
 import { DogLogo } from "./Brand";
-// PressScale = a button that shrinks a little when pressed (see Motion.js).
-import { PressScale } from "./Motion";
+// buzz = a short vibration on the phone (nothing on the web).
 import { buzz } from "./Haptics";
 
 // Draws the banner (or nothing, when there is no alert).
@@ -67,34 +66,40 @@ export default function AlertBanner({ onOpen }) {
   const friend = FRIENDS.find((f) => f.id === alert.friendId);
 
   // The banner: an Animated.View moved up/down by `y` (translateY = vertical shift),
-  // holding a pressable card with the app name, the dog photo, a title and text.
+  // holding a pressable card like an iOS notification: the small app icon on the left,
+  // then a bold title with "now" on the right, and the message under it. The friend's photo sits on the right.
+  // While pressed the card fades a little (opacity 0.8), like tapping a real iPhone notification.
   // The title turns red for "lost" alerts (ternary adds styles.titleLost, or null = nothing extra).
   return (
     <Animated.View style={[styles.wrap, { transform: [{ translateY: y }] }]}>
-      <PressScale
-        scaleTo={0.97}
+      <Pressable
         accessibilityLabel={"Notification: " + alert.title}
+        onPressIn={() => buzz("light")}
         onPress={() => {
           hide();
           onOpen(alert);
         }}
-        style={styles.card}
+        style={({ pressed }) => [styles.card, { opacity: pressed ? 0.8 : 1 }]}
       >
-        <View style={styles.top}>
-          <DogLogo size={20} />
-          <Text style={styles.app}>GOOD FRIEND DOG</Text>
-          <Text style={styles.time}>now</Text>
+        {/* The app icon: our logo in a small rounded square (iOS app icons are rounded squares) */}
+        <View style={styles.icon}>
+          <DogLogo size={38} />
         </View>
-        <View style={styles.body}>
-          <Image source={friend.photo} style={styles.photo} />
-          <View style={styles.info}>
-            <Text style={[styles.title, alert.kind === "lost" ? styles.titleLost : null]}>{alert.title}</Text>
-            <Text style={styles.text} numberOfLines={2}>
-              {alert.text}
+        <View style={styles.info}>
+          {/* Title line: bold title on the left, "now" in grey on the right */}
+          <View style={styles.top}>
+            <Text style={[styles.title, alert.kind === "lost" ? styles.titleLost : null]} numberOfLines={1}>
+              {alert.title}
             </Text>
+            <Text style={styles.time}>now</Text>
           </View>
+          <Text style={styles.text} numberOfLines={2}>
+            {alert.text}
+          </Text>
         </View>
-      </PressScale>
+        {/* The friend's photo, small, on the right (like a photo attached to an iOS notification) */}
+        <Image source={friend.photo} style={styles.photo} />
+      </Pressable>
     </Animated.View>
   );
 }
@@ -102,26 +107,35 @@ export default function AlertBanner({ onOpen }) {
 // StyleSheet.create: the looks of each piece (like CSS on a web page).
 const styles = StyleSheet.create({
   // position "absolute" + zIndex 50: float above every screen instead of taking a place in the layout.
-  wrap: { position: "absolute", top: 48, left: 10, right: 10, zIndex: 50 },
-  // The white rounded card with a soft shadow (shadow* = shadow colour, strength, blur and offset).
+  wrap: { position: "absolute", top: 48, left: 8, right: 8, zIndex: 50 },
+  // The iOS notification card: white at 95 % (0.95 = very slightly see-through), corner radius 22,
+  // and a soft shadow (real iOS banners have one, so they stand out from the screen behind).
+  // shadow* = shadow colour, strength, blur and offset.
   card: {
-    backgroundColor: "rgba(250,250,250,0.97)",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "rgba(255,255,255,0.95)",
     borderRadius: 22,
-    padding: 12,
-    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     shadowColor: "#000000",
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
   },
-  // Top line: logo, app name, "now". flexDirection "row" = place children side by side.
-  top: { flexDirection: "row", alignItems: "center", gap: 6 },
-  app: { flex: 1, fontSize: 12, fontWeight: "600", color: "#6E6E73", letterSpacing: 0.3 },
-  time: { fontSize: 12, color: "#8E8E93" },
-  body: { flexDirection: "row", gap: 10, alignItems: "center" },
-  photo: { width: 40, height: 40, borderRadius: 10 },
+  // The app icon: a rounded square (radius 9) that clips the logo inside it
+  icon: { width: 38, height: 38, borderRadius: 9, overflow: "hidden" },
+  // The text column takes the free space between the icon and the photo
   info: { flex: 1 },
-  title: { fontSize: 15, fontWeight: "bold", color: "#1D1D1F" },
-  titleLost: { color: "#D70015" },
-  text: { fontSize: 13, color: "#3A3A3C" },
+  // Title line: title and "now" side by side (flexDirection "row")
+  top: { flexDirection: "row", alignItems: "center", gap: 6 },
+  // Bold 15 pt title (flex 1 so a long title is cut with "..." instead of pushing "now" away)
+  title: { flex: 1, fontSize: 15, fontWeight: "600", color: "#000000" },
+  titleLost: { color: "#FF3B30" }, // iOS system red for a lost dog
+  time: { fontSize: 13, color: "#8A8A8E" },
+  // The message: 15 pt, black, at most 2 lines
+  text: { fontSize: 15, color: "#000000", marginTop: 1 },
+  // The friend's photo on the right: a small rounded square
+  photo: { width: 36, height: 36, borderRadius: 8 },
 });

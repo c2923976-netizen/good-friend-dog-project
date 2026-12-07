@@ -40,6 +40,8 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 // React "hooks": useState = remember a value, useEffect = run code when the component appears
 import { useEffect, useState } from "react";
+// StyleSheet.hairlineWidth = the thinnest line the screen can draw (used for the tab bar's top line)
+import { StyleSheet } from "react-native";
 // The virtual dog tag: getTag() reads it now, onTagChange() asks to be told about every change
 import { getTag, onTagChange } from "./data/tagSimulator";
 // The phone's top bar (clock, battery): lets us choose dark or light text
@@ -94,9 +96,20 @@ const FriendsStack = createNativeStackNavigator();
 const TapStack = createNativeStackNavigator();
 const MessagesStack = createNativeStackNavigator();
 
-// The look of the tab bar: almost-white background (0.95 = slightly see-through)
-// and a very faint line on top. rgba = red, green, blue, opacity (0 to 1).
-const TAB_BAR = { backgroundColor: "rgba(255,255,255,0.95)", borderTopColor: "rgba(0,0,0,0.06)" };
+// The look of the tab bar: the standard iOS tab bar (Dec 2026, team request).
+// - backgroundColor "#F9F9F9": Apple's almost-white bar colour
+// - a hairline on top (StyleSheet.hairlineWidth = the thinnest line the screen can draw) in the
+//   iOS separator grey "#C6C6C8"
+// - no shadow (elevation 0 on Android, shadowOpacity 0 on iPhone / web), no rounded or floating bar
+const TAB_BAR = {
+  backgroundColor: "#F9F9F9",
+  borderTopWidth: StyleSheet.hairlineWidth,
+  borderTopColor: "#C6C6C8",
+  elevation: 0,
+  shadowOpacity: 0,
+};
+// The words under the tab icons: 10 pt, medium weight (500), like iOS
+const TAB_LABEL = { fontSize: 10, fontWeight: "500" };
 
 // The screens draw their own big titles and back buttons,
 // so the stacks hide their header: headerShown: false (W6S1, E4)
@@ -224,8 +237,10 @@ export default function App() {
       <Tab.Navigator
         screenOptions={({ route }) => ({
           headerShown: false,
+          // Chosen tab: the app's orange tint; other tabs: iOS grey
           tabBarActiveTintColor: "#E8782F",
-          tabBarInactiveTintColor: "#8E8E93",
+          tabBarInactiveTintColor: "#999999",
+          tabBarLabelStyle: TAB_LABEL,
           // Inside a chat the tab bar hides, like Messenger (more room for the messages)
           tabBarStyle: getFocusedRouteNameFromRoute(route) === "Chat" ? { display: "none" } : TAB_BAR,
           // The icon: a function that gets the colour, size and whether this tab is selected.

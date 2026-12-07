@@ -12,9 +12,11 @@
 // - State: `tag` (live copy of the virtual tag) and `openId` (which photo is open big, or null).
 // - map over the photos array to draw the grid; ternaries and && to show/hide parts.
 // - The big viewer is drawn ON TOP of the grid (position "absolute"), not as a new screen.
-// - StyleSheet: looks at the bottom; the grid uses flexWrap to make rows of 3.
+// - Grid cells squeeze a little when tapped (PressScale). The viewer's white icon buttons are Pressables
+//   that fade (opacity 0.6) while pressed, like iOS buttons; ViewerButton below draws one of them.
+// - StyleSheet: looks at the bottom (iOS style, Dec 2026); the grid uses flexWrap to make rows of 3.
 import { useEffect, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../theme";
 import { FRIENDS } from "../data/mock";
@@ -22,8 +24,28 @@ import { getTag, onTagChange, dogGallery, addGalleryPhoto, removeGalleryPhoto, t
 import BackButton from "../components/BackButton";
 import PillButton from "../components/PillButton";
 import { PopIn, PressScale } from "../components/Motion";
+// buzz = a short vibration on the phone (nothing on the web), used by the viewer's buttons.
+import { buzz } from "../components/Haptics";
 // pickPhoto opens the photo picker (browser file picker on the web, photo library on the phone).
 import pickPhoto from "../components/pickPhoto";
+
+// One round-touch icon button of the black photo viewer (close, previous, like, remove, next).
+// Props: onPress (what the tap does), accessibilityLabel (what a screen reader says), children (the icon).
+// A light tap on the phone, and the icon fades to 60 % while the finger is on it (the iOS highlight).
+function ViewerButton({ onPress, accessibilityLabel, children }) {
+  return (
+    <Pressable
+      onPress={() => {
+        buzz("light");
+        onPress();
+      }}
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => [styles.viewerButton, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      {children}
+    </Pressable>
+  );
+}
 
 export default function GalleryScreen({ route, navigation }) {
   // Live copy of the virtual tag: a new photo or like redraws the screen.
@@ -84,7 +106,7 @@ export default function GalleryScreen({ route, navigation }) {
         <View style={styles.grid}>
           {mine ? (
             <PressScale outerStyle={styles.cell} onPress={addPhoto} accessibilityLabel="Add a photo" scaleTo={0.94} style={styles.addTile}>
-              <Ionicons name="camera" size={28} color="#E8782F" />
+              <Ionicons name="camera" size={28} color={theme.tint} />
               <Text style={styles.addText}>Add</Text>
             </PressScale>
           ) : null}
@@ -108,9 +130,9 @@ export default function GalleryScreen({ route, navigation }) {
           {/* Top bar: close (sets openId back to null), the date, and an empty box of the same
               size on the right so the date stays exactly in the middle */}
           <View style={styles.viewerBar}>
-            <PressScale onPress={() => setOpenId(null)} accessibilityLabel="Close photo" scaleTo={0.85} style={styles.viewerButton}>
+            <ViewerButton onPress={() => setOpenId(null)} accessibilityLabel="Close photo">
               <Ionicons name="close" size={26} color="#FFFFFF" />
-            </PressScale>
+            </ViewerButton>
             <Text style={styles.viewerDate}>{open.date}</Text>
             <View style={styles.viewerButton} />
           </View>
@@ -122,26 +144,26 @@ export default function GalleryScreen({ route, navigation }) {
               Trash: only on my own dog's photos. */}
           <View style={styles.viewerBar}>
             {index > 0 ? (
-              <PressScale onPress={() => setOpenId(photos[index - 1].id)} accessibilityLabel="Previous photo" scaleTo={0.85} style={styles.viewerButton}>
+              <ViewerButton onPress={() => setOpenId(photos[index - 1].id)} accessibilityLabel="Previous photo">
                 <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
-              </PressScale>
+              </ViewerButton>
             ) : (
               <View style={styles.viewerButton} />
             )}
             <View style={styles.viewerMiddle}>
-              <PressScale onPress={() => toggleLike(open.id)} accessibilityLabel={tag.likes[open.id] ? "Unlike" : "Like"} scaleTo={0.8} style={styles.viewerButton}>
+              <ViewerButton onPress={() => toggleLike(open.id)} accessibilityLabel={tag.likes[open.id] ? "Unlike" : "Like"}>
                 <Ionicons name={tag.likes[open.id] ? "heart" : "heart-outline"} size={28} color={tag.likes[open.id] ? "#FF375F" : "#FFFFFF"} />
-              </PressScale>
+              </ViewerButton>
               {mine ? (
-                <PressScale onPress={removeOpen} accessibilityLabel="Remove this photo" scaleTo={0.85} style={styles.viewerButton}>
+                <ViewerButton onPress={removeOpen} accessibilityLabel="Remove this photo">
                   <Ionicons name="trash-outline" size={25} color="#FFFFFF" />
-                </PressScale>
+                </ViewerButton>
               ) : null}
             </View>
             {index < photos.length - 1 ? (
-              <PressScale onPress={() => setOpenId(photos[index + 1].id)} accessibilityLabel="Next photo" scaleTo={0.85} style={styles.viewerButton}>
+              <ViewerButton onPress={() => setOpenId(photos[index + 1].id)} accessibilityLabel="Next photo">
                 <Ionicons name="chevron-forward" size={26} color="#FFFFFF" />
-              </PressScale>
+              </ViewerButton>
             ) : (
               <View style={styles.viewerButton} />
             )}
@@ -165,19 +187,21 @@ const styles = StyleSheet.create({
   // The negative margin cancels the outer padding of the edge cells so the grid lines up with the title.
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -3 },
   cell: { width: "33.333%", aspectRatio: 1, padding: 3 },
-  tile: { flex: 1, borderRadius: 12, overflow: "hidden", backgroundColor: theme.line },
+  // Small rounded corners (6) and a grey placeholder colour while a photo loads, like the iOS Photos grid.
+  tile: { flex: 1, borderRadius: 6, overflow: "hidden", backgroundColor: theme.line },
   photo: { width: "100%", height: "100%" },
   // The little heart is pinned to the tile's bottom-right corner.
   tileHeart: { position: "absolute", right: 6, bottom: 6 },
-  // "Add" tile: dashed orange border on peach.
-  addTile: { flex: 1, borderRadius: 12, borderWidth: 2, borderStyle: "dashed", borderColor: "#FFC48A", backgroundColor: "#FFF4E6", alignItems: "center", justifyContent: "center", gap: 2 },
-  addText: { fontSize: 14, fontWeight: "bold", color: "#B4530F" },
-  // The viewer: "absolute" with left/right/top/bottom 0 = cover the whole screen in black.
+  // "Add" tile: a flat light-orange square (iOS "tinted" look) with an orange camera and label.
+  addTile: { flex: 1, borderRadius: 6, backgroundColor: theme.tintLight, alignItems: "center", justifyContent: "center", gap: 2 },
+  addText: { fontSize: 15, fontWeight: "600", color: theme.tint },
+  // The viewer (black, like the iOS Photos viewer, with white icons):
+  // "absolute" with left/right/top/bottom 0 = cover the whole screen in black.
   // viewerPhoto has flex: 1 so the photo takes all the height between the two bars.
   viewer: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#000000", paddingTop: 50, paddingBottom: 24 },
   viewerBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
   viewerMiddle: { flexDirection: "row", gap: 18 },
   viewerButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  viewerDate: { fontSize: 15, fontWeight: "600", color: "#F5F5F7" },
+  viewerDate: { fontSize: 17, fontWeight: "600", color: "#FFFFFF" },
   viewerPhoto: { flex: 1, width: "100%", marginVertical: 10 },
 });

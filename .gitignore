@@ -21,11 +21,13 @@ GoodFriendDog_v2_backup_before_glass/
 
 # personal / machine settings and secrets
 .claude/settings.local.json
-.env
-.env.*
+.env*
 *.key
 *.pem
 *.p12
+# Wi-Fi name/password for the board (each person keeps their own copy, never uploaded)
+secrets.h
+arduino_secrets.h
 
 # system junk
 .DS_Store

@@ -2,6 +2,10 @@
 // Enter / edit the profile and photo, link the tag ID, Save & Sync (flowchart, Tab 1).
 // Normal / Lost is the switch on My Dog (feedback: it was too hidden here).
 //
+// LOOK (iOS, Dec 2026): like editing a contact on an iPhone — a blue "‹ My Dog" back link,
+// a big round photo in the middle with a blue "Edit" link under it, then one white grouped list
+// with the label on the left and the text box on the right of each row.
+//
 // HOW YOU GET HERE: My Dog tab › tap the dog's photo. That calls navigation.navigate("EditProfile"),
 // which pushes this screen on the My Dog stack. "< My Dog" goes back.
 // DATA: starts the text boxes with the active dog's name, breed, age and tag ID (getMyDog()).
@@ -12,33 +16,40 @@
 // - State: one useState per text box, plus `sync` (is the profile saved?) and `tag`.
 // - Controlled inputs: the box shows the state value; typing updates the state.
 // - async / await: wait for the photo picker to finish before using the photo.
+// - Pressable style function: style={({ pressed }) => ...} fades the photo / links while pressed (iOS).
 // - StyleSheet: looks at the bottom, using theme.js colours.
 import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../theme";
 import { syncProfile, getMyDog, getTag, onTagChange, activeDog, setDogPhoto } from "../data/tagSimulator";
 import BackButton from "../components/BackButton";
 import PillButton from "../components/PillButton";
-import { PressScale } from "../components/Motion";
+// buzz = a short vibration on the phone (nothing on the web)
+import { buzz } from "../components/Haptics";
 // pickPhoto opens the photo picker. There are two versions (pickPhoto.web.js for the browser,
 // pickPhoto.js for the phone); the bundler picks the right one automatically.
 import pickPhoto from "../components/pickPhoto";
 
 // One field: a label and a controlled TextInput (W5S2, E1)
+// iOS form row: black label on the left, the text box on the right (right-aligned text).
 // Props: label (the name shown and the placeholder), value (current text),
 // onChangeText (function called on each keystroke), last (true = no line under this row).
 function Field({ label, value, onChangeText, last }) {
+  // The outer View has paddingLeft 16 and the inner one draws the line, so the hairline
+  // starts 16 points from the left edge, like iOS lists.
   return (
-    <View style={last ? styles.fieldLast : styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={label}
-        style={styles.input}
-        accessibilityLabel={label}
-      />
+    <View style={styles.field}>
+      <View style={[styles.fieldInner, last ? null : styles.separator]}>
+        <Text style={styles.fieldLabel}>{label}</Text>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={label}
+          placeholderTextColor="#C7C7CC"
+          style={styles.input}
+          accessibilityLabel={label}
+        />
+      </View>
     </View>
   );
 }
@@ -90,33 +101,34 @@ export default function EditProfileScreen({ navigation }) {
 
   // LAYOUT, top to bottom:
   // 1. "< My Dog" back button.
-  // 2. Header: round photo with a camera badge, the name, and a green/red dot with Normal/Lost.
-  // 3. White card with four fields: Name, Breed, Age, Tag ID.
+  // 2. Header, centred: round photo, a blue "Edit" link, the name, and a green/red dot with Normal/Lost.
+  // 3. White grouped list with four rows: Name, Breed, Age, Tag ID.
   // 4. "Save & Sync" button.
   // 5. One status line: Unsaved / ✓ Synced / Sync failed (+ Retry).
   return (
-    <ScrollView style={styles.screen}>
+    <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
       <View style={styles.content}>
         <BackButton label="My Dog" onPress={() => navigation.goBack()} />
 
         <View style={styles.header}>
-          {/* Tap the photo to change it (camera badge) */}
-          <PressScale onPress={changePhoto} accessibilityLabel="Change photo" scaleTo={0.92}>
+          {/* Tap the photo (or "Edit" under it) to change it. It fades a little while pressed. */}
+          <Pressable onPress={changePhoto} onPressIn={() => buzz("light")} accessibilityLabel="Change photo" style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
             <Image source={activeDog(tag).photo} style={styles.avatar} />
-            <View style={styles.cameraBadge}>
-              <Ionicons name="camera" size={14} color="#FFFFFF" />
-            </View>
-          </PressScale>
+          </Pressable>
+          {/* The blue iOS "Edit" link under the photo (same action as tapping the photo) */}
+          <Pressable onPress={changePhoto} onPressIn={() => buzz("light")} accessibilityLabel="Edit photo" style={({ pressed }) => ({ opacity: pressed ? 0.3 : 1 })} hitSlop={8}>
+            <Text style={styles.editPhoto}>Edit</Text>
+          </Pressable>
           {/* Name updates live while typing; "My dog" if the box is empty. Dot is red when lost. */}
-          <View style={styles.headerInfo}>
-            <Text style={styles.title}>{name === "" ? "My dog" : name}</Text>
-            <View style={styles.statusRow}>
-              <View style={lost ? styles.dotRed : styles.dotGreen} />
-              <Text style={styles.statusText}>{lost ? "Lost" : "Normal"}</Text>
-            </View>
+          <Text style={styles.title}>{name === "" ? "My dog" : name}</Text>
+          <View style={styles.statusRow}>
+            <View style={lost ? styles.dotRed : styles.dotGreen} />
+            <Text style={styles.statusText}>{lost ? "Lost" : "Normal"}</Text>
           </View>
         </View>
 
+        {/* Section header (13 pt grey capitals, iOS) above the white group */}
+        <Text style={styles.groupTitle}>DOG PROFILE</Text>
         {/* The four fields. change(setName) gives each box its own "save + mark unsaved" function. */}
         <View style={styles.card}>
           <Field label="Name" value={name} onChangeText={change(setName)} />
@@ -125,7 +137,9 @@ export default function EditProfileScreen({ navigation }) {
           <Field label="Tag ID" value={tagId} onChangeText={change(setTagId)} last />
         </View>
 
-        <PillButton title="Save & Sync" onPress={saveAndSync} />
+        <View style={styles.button}>
+          <PillButton title="Save & Sync" onPress={saveAndSync} />
+        </View>
 
         {/* Sync status in one short line: unsaved / synced / failed (+ retry) */}
         {/* Two ternaries in a row: if dirty -> "Unsaved", else if failed -> "Sync failed",
@@ -135,7 +149,7 @@ export default function EditProfileScreen({ navigation }) {
             {sync === "dirty" ? "Unsaved" : failed ? "Sync failed" : "✓ Synced"}
           </Text>
           {failed ? (
-            <Pressable onPress={saveAndSync} accessibilityLabel="Try again">
+            <Pressable onPress={saveAndSync} accessibilityLabel="Try again" style={({ pressed }) => ({ opacity: pressed ? 0.3 : 1 })}>
               <Text style={styles.retry}>Retry</Text>
             </Pressable>
           ) : null}
@@ -148,50 +162,38 @@ export default function EditProfileScreen({ navigation }) {
 // STYLES.
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  content: { padding: theme.space, paddingTop: 44, gap: 10 },
-  // Header: photo on the left, name and status on the right.
-  header: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatar: { width: 64, height: 64, borderRadius: 32 },
-  // The small orange camera circle, pinned ("absolute") to the photo's bottom-right corner.
-  cameraBadge: { position: "absolute", right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: "#E8782F", borderWidth: 2, borderColor: theme.background, alignItems: "center", justifyContent: "center" },
-  headerInfo: { flex: 1 },
-  title: { fontSize: 34, fontWeight: "bold", color: theme.text },
+  content: { padding: theme.space, paddingTop: 44, paddingBottom: 30, gap: 8 },
+  // Header: photo, Edit link, name and status, all centred (like editing a contact on iOS).
+  header: { alignItems: "center", gap: 4, marginTop: 4, marginBottom: 18 },
+  avatar: { width: 100, height: 100, borderRadius: 50 },
+  // The blue "Edit" text link (theme.link = iOS blue, only for links)
+  editPhoto: { fontSize: 15, color: theme.link, paddingVertical: 4 },
+  title: { fontSize: 26, fontWeight: "bold", color: theme.text, marginTop: 4 },
   // Normal / Lost line: a small round dot (8x8 with radius 4) and the word.
-  statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   dotGreen: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.successLight },
   dotRed: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.dangerLight },
   statusText: { fontSize: 13, color: theme.muted },
-  // The white card and its rows. `field` has a line under it; `fieldLast` (the final row) does not.
-  card: { backgroundColor: theme.card, borderRadius: theme.radius },
-  field: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 46,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.line,
-  },
-  fieldLast: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46, paddingHorizontal: 16 },
-  fieldLabel: { flexShrink: 0, fontSize: 15, color: theme.muted },
-  input: { flex: 1, minWidth: 0, width: "100%", fontSize: 17, color: theme.text, textAlign: "right", padding: 8 }, // minWidth 0: long text stays in the card
-  // statusCard ... stepFail: left over from an older step-by-step sync display; not used now.
-  statusCard: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 10 },
-  hint: { fontSize: 14, color: theme.text },
-  hintMuted: { fontSize: 14, color: theme.muted },
-  tagText: { backgroundColor: theme.tagScreen, fontSize: 13 },
-  steps: { flexDirection: "row", gap: 6 },
-  step: { flex: 1, gap: 6 },
-  barGrey: { height: 5, borderRadius: 3, backgroundColor: theme.line },
-  barGreen: { height: 5, borderRadius: 3, backgroundColor: theme.successLight },
-  barRed: { height: 5, borderRadius: 3, backgroundColor: theme.dangerLight },
-  stepOn: { fontSize: 12, fontWeight: "bold", color: theme.text },
-  stepOff: { fontSize: 12, color: theme.muted },
-  stepFail: { fontSize: 12, fontWeight: "bold", color: theme.danger },
-  // Sync status line: orange = unsaved, green = synced, red = failed (+ bold Retry link).
+  // Section header above the group: 13 pt, grey, capitals, lined up with the row text
+  groupTitle: { fontSize: 13, color: theme.muted, paddingHorizontal: 16, marginBottom: -2 },
+  // The white group (radius 12, no shadow). overflow "hidden" keeps the rows inside the round corners.
+  card: { backgroundColor: theme.card, borderRadius: theme.radius, overflow: "hidden" },
+  // One row: paddingLeft 16 on the outside, so the hairline (on the inside part) is inset 16 like iOS.
+  field: { paddingLeft: 16 },
+  fieldInner: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingRight: 16 },
+  // hairlineWidth = the thinnest line the screen can draw, in the iOS separator grey.
+  separator: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.separator },
+  // Label: black 17 pt with a fixed width, so all the text boxes start in the same place.
+  // flexShrink: 0 stops it being squeezed by long text.
+  fieldLabel: { width: 72, flexShrink: 0, fontSize: 17, color: theme.text },
+  // minWidth 0: long text stays in the card. outlineStyle "none" hides the web focus ring.
+  input: { flex: 1, minWidth: 0, width: "100%", fontSize: 17, color: theme.text, textAlign: "right", paddingVertical: 10, outlineStyle: "none" },
+  // A little space between the list and the Save & Sync button
+  button: { marginTop: 16 },
+  // Sync status line: orange (the tint) = unsaved, green = synced, red = failed (+ blue Retry link).
   syncRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10 },
-  syncDirty: { fontSize: 14, color: "#C93400" },
+  syncDirty: { fontSize: 14, color: theme.tint },
   syncOk: { fontSize: 14, color: theme.success },
   syncFail: { fontSize: 14, color: theme.danger },
-  retry: { fontSize: 14, fontWeight: "bold", color: theme.danger, padding: 8 },
+  retry: { fontSize: 14, color: theme.link, padding: 8 },
 });

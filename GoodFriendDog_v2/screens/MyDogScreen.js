@@ -35,21 +35,17 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 // theme = the app's shared colours and spacing (one place to change the look)
 import { theme } from "../theme";
-import { TAG_MODES } from "../data/mock";
 // The virtual tag: read it (getTag), listen to it (onTagChange) and change it (the set... functions).
 // "setMode as setTagMode" just gives setMode a clearer local name on this screen.
 import { getTag, onTagChange, setMode as setTagMode, setStatus, setProfile, setDogPhoto, activeDog } from "../data/tagSimulator";
 // Our own reusable pieces (components) that this screen is built from
-import { TAG_COLOURS } from "../components/TagScreen";
 import TagModePicker from "../components/TagModePicker";
+import OwnerAvatar from "../components/OwnerAvatar";
 import PhotoStrip from "../components/PhotoStrip";
 import pickPhoto from "../components/pickPhoto";
 import { DogLogo } from "../components/Brand";
 import { BlinkLed, PopIn, PressScale } from "../components/Motion";
 import { tipOfTheDay } from "../data/explore";
-
-// What each colour on the tag means (when the tag shows it by itself). Tapping one sends it to the tag now.
-const MODE_MEANING = { friend: "Meets a friend", identity: "Every day", lost: "Reported lost", checkin: "Park or vet" };
 
 // Normal / Lost, always at hand under the photo. Lost: the tag flashes red with "I AM LOST" and friends are alerted.
 // A small sub-component (a piece of screen with its own function). It gets two "props"
@@ -184,14 +180,14 @@ export default function MyDogScreen({ navigation }) {
           <View style={styles.headerButtons}>
             {/* Settings: a gear (messages have their own tab) */}
             <PressScale onPress={() => navigation.navigate("Settings")} accessibilityLabel="Settings" scaleTo={0.85} style={styles.gear}>
-              <Ionicons name="settings-outline" size={24} color="#3A3A3C" />
+              <Ionicons name="settings-outline" size={25} color={theme.tint} />
             </PressScale>
           </View>
         </PopIn>
 
         {/* Search bar: opens the Tips screen */}
         <PressScale onPress={() => navigation.navigate("Tips")} accessibilityLabel="Search dog tips" scaleTo={0.98} style={styles.searchBar}>
-          <Ionicons name="search" size={18} color="#B4530F" />
+          <Ionicons name="search" size={17} color={theme.muted} />
           <Text style={styles.searchText}>Search tips</Text>
         </PressScale>
 
@@ -236,7 +232,12 @@ export default function MyDogScreen({ navigation }) {
             <View key={row.key}>
               {i > 0 ? <View style={styles.line} /> : null}
               <View style={styles.whiteRow}>
-                <Ionicons name={row.icon} size={22} color={row.color} />
+                {/* The Owner row shows the owner's own picture (the same one as in Settings); the others an icon */}
+                {row.key === "ownerName" ? (
+                  <OwnerAvatar name={tag.profile.ownerName} photo={tag.profile.ownerPhoto} size={24} />
+                ) : (
+                  <Ionicons name={row.icon} size={22} color={row.color} />
+                )}
                 <Text style={styles.infoLabel}>{row.label}</Text>
                 {editing ? (
                   <TextInput
@@ -282,15 +283,10 @@ export default function MyDogScreen({ navigation }) {
             <Ionicons name={tag.battery < 10 ? "battery-dead" : tag.battery < 50 ? "battery-half" : "battery-full"} size={18} color={tag.battery < 10 ? "#D2604F" : "#8E8E93"} />
             <Text style={styles.tagBattery}>{tag.battery}%</Text>
           </View>
-          {/* The team's TAG design: icons + a TAG bar that opens at the chosen mode (a lost dog's tag stays Lost) */}
+          {/* The team's TAG design: the modes are pages of a book; the open page is the big card with the
+              mode's name and what it means (a lost dog's tag stays Lost) */}
           <TagModePicker selected={tag.mode} onSelect={chooseMode} dimOthers={lost} />
-          {/* The current mode's name in its colour + what it means. TAG_MODES.find(...) looks up
-              the mode whose id matches tag.mode, to get its label. */}
-          <Text style={styles.modeLine}>
-            <Text style={[styles.modeLineName, { color: TAG_COLOURS[tag.mode] }]}>{TAG_MODES.find((m) => m.id === tag.mode).label}</Text>
-            {"  " + MODE_MEANING[tag.mode]}
-          </Text>
-          <Text style={styles.tagHint}>Tap a mode to set the light on the tag</Text>
+          <Text style={styles.tagHint}>Swipe or tap to set the light on the tag</Text>
         </PopIn>
 
         {/* Daily dog tip with today's date (a new tip every day) */}
@@ -342,39 +338,29 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   title: { fontSize: 34, fontWeight: "bold", color: theme.text },
-  gear: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  gear: { width: 40, height: 40, alignItems: "center", justifyContent: "center" }, // iOS: a plain tint-coloured icon, no circle
   headerButtons: { flexDirection: "row", gap: 8 },
   badgeDot: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#FF3B30", alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 2, borderColor: "#F5F5F7" },
   badgeText: { fontSize: 10, fontWeight: "bold", color: "#FFFFFF" },
   // White cards with rows (the info card and the bottom buttons)
   whiteGroup: { backgroundColor: "#FFFFFF", borderRadius: theme.radius },
-  whiteRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 56, paddingHorizontal: 16 },
-  whiteText: { flex: 1, fontSize: 17, fontWeight: "600", color: theme.text },
+  whiteRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 48, paddingHorizontal: 16 },
+  whiteText: { flex: 1, fontSize: 17, color: theme.text },
   redText: { color: "#FF3B30" },
   // the label keeps its size; the value / text box takes the rest and never grows past the card (minWidth 0)
-  infoLabel: { flexShrink: 0, width: 78, fontSize: 17, fontWeight: "600", color: theme.text },
+  infoLabel: { flexShrink: 0, width: 78, fontSize: 17, color: theme.text },
   infoValue: { flex: 1, minWidth: 0, fontSize: 17, color: "#8E8E93", textAlign: "right" },
-  infoInput: { flex: 1, minWidth: 0, width: "100%", fontSize: 17, color: theme.text, textAlign: "right", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#FFD3A1", outlineStyle: "none" },
-  editRow: { minHeight: 48, alignItems: "center", justifyContent: "center" },
-  editText: { fontSize: 17, fontWeight: "600", color: "#E8782F" },
+  infoInput: { flex: 1, minWidth: 0, width: "100%", fontSize: 17, color: theme.text, textAlign: "right", paddingVertical: 6, outlineStyle: "none" },
+  editRow: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  editText: { fontSize: 17, color: theme.tint },
   // the thin grey line between rows (hairlineWidth = the thinnest line the screen can draw)
-  line: { height: StyleSheet.hairlineWidth, backgroundColor: "#D1D1D6", marginLeft: 52 },
-  // Search bar: a white pill (borderRadius 999 = fully round ends)
-  searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    height: 44,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 2,
-    borderColor: "#FFD3A1",
-  },
-  searchText: { flex: 1, fontSize: 15, color: "#B9A08A" },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginLeft: 52 },
+  // Search bar: the iOS search field (light grey, corner radius 10, 36 tall)
+  searchBar: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, borderRadius: 10, paddingHorizontal: 8, backgroundColor: theme.fill },
+  searchText: { flex: 1, fontSize: 17, color: theme.muted },
   // Tip of the day card (shadow on the outside, the date square on the left)
-  tipShadow: { borderRadius: theme.radius, shadowColor: "#50280A", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
-  tipCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#FFF4E6", borderRadius: theme.radius, padding: 12, borderWidth: 1, borderColor: "#FFE0B8" },
+  tipShadow: { borderRadius: theme.radius },
+  tipCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.card, borderRadius: theme.radius, padding: 12 },
   tipDate: { width: 58, height: 64, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   tipDay: { fontSize: 26, fontWeight: "bold", color: "#FFFFFF" },
   tipMonth: { fontSize: 11, fontWeight: "bold", color: "#FFE0B8", letterSpacing: 1 },
@@ -383,13 +369,9 @@ const styles = StyleSheet.create({
   // photoFade uses position "absolute" to sit on top of the photo, stuck to its bottom edge
   photoCard: {
     height: 200,
-    borderRadius: theme.radiusLarge,
+    borderRadius: theme.radius,
     overflow: "hidden",
     backgroundColor: theme.line,
-    shadowColor: "#50280A",
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 10 },
   },
   photo: { width: "100%", height: "100%" },
   photoFade: {
@@ -409,12 +391,10 @@ const styles = StyleSheet.create({
   vaccinePill: { flexDirection: "row", alignItems: "center", gap: 5, maxWidth: "50%", backgroundColor: "rgba(255,255,255,0.25)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   vaccineText: { flexShrink: 1, fontSize: 12, fontWeight: "bold", color: "#FFFFFF" },
   // Tag card (top line with light + battery, the mode line, the hint)
-  tagCard: { backgroundColor: theme.card, borderRadius: theme.radiusLarge, padding: 14, gap: 10 },
+  tagCard: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 12, gap: 10 },
   tagTop: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2 },
-  tagLabel: { flex: 1, fontSize: 13, fontWeight: "bold", color: "#8E8E93", letterSpacing: 0.3 },
+  tagLabel: { flex: 1, fontSize: 13, color: theme.muted },
   tagBattery: { fontSize: 13, fontWeight: "600", color: "#8E8E93" },
-  modeLine: { fontSize: 15, color: theme.muted, textAlign: "center" },
-  modeLineName: { fontWeight: "bold" },
   tagHint: { fontSize: 12, color: "#8E8E93", textAlign: "center" },
   // the four colours, two a row
   modeGrid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
@@ -425,14 +405,15 @@ const styles = StyleSheet.create({
   modeName: { fontSize: 15, fontWeight: "bold", color: "#F5F5F7" },
   modeMeaning: { fontSize: 12, color: theme.darkMuted, marginTop: 1 },
   flex: { flex: 1 },
-  // Normal / Lost switch: white track, the chosen side green-white (Normal) or red (Lost)
-  statusTrack: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 999, backgroundColor: "#FFFFFF" },
-  statusItem: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, height: 44, borderRadius: 999 },
-  statusNormalOn: { backgroundColor: "#E8F5EC" },
+  // Normal / Lost switch, drawn like a large iOS segmented control: grey track (radius 9),
+  // the chosen side is a white thumb with a soft shadow (Normal) or solid system red (Lost)
+  statusTrack: { flexDirection: "row", padding: 2, borderRadius: 9, backgroundColor: "#E3E3E8" },
+  statusItem: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 36, borderRadius: 7 },
+  statusNormalOn: { backgroundColor: "#FFFFFF", shadowColor: "#000000", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
   statusLostOn: { backgroundColor: "#FF3B30" },
-  statusText: { fontSize: 16, fontWeight: "600", color: "#8E8E93" },
-  statusTextNormal: { fontSize: 16, fontWeight: "bold", color: "#248A3D" },
-  statusTextLost: { fontSize: 16, fontWeight: "bold", color: "#FFFFFF" },
+  statusText: { fontSize: 15, fontWeight: "500", color: "#3C3C43" },
+  statusTextNormal: { fontSize: 15, fontWeight: "600", color: "#248A3D" },
+  statusTextLost: { fontSize: 15, fontWeight: "600", color: "#FFFFFF" },
   // The round camera button, pinned to the photo's top-right corner
   cameraSpot: { position: "absolute", top: 12, right: 12 },
   camera: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" },

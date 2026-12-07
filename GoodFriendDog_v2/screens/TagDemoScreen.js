@@ -22,6 +22,10 @@
 //   - Subscribing to the tag: onTagChange(setTag) keeps the drawing of the tag up to date.
 //   - A list of steps, each with a `run` function: data and behaviour kept together.
 //   - StyleSheet: the looks are in `styles` at the bottom.
+//
+// iOS STYLE (Dec 2026, team request): grey grouped page, small grey UPPERCASE headers above white
+// groups (radius 12, no shadows), list rows 44 pt tall with hairline separators, and the brand orange
+// (theme.tint) as the one accent: the tag drawing, the Run button and the tinted action capsules.
 
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -39,10 +43,13 @@ import {
   markFound,
   setBattery,
   getMyDog,
+  activeDog,
 } from "../data/tagSimulator";
 import BackButton from "../components/BackButton";
 import TagScreen from "../components/TagScreen";
 import PillButton from "../components/PillButton";
+// buzz = a small vibration on the phone (does nothing on the web).
+import { buzz } from "../components/Haptics";
 
 // The guided demo: one step per function of the app.
 // Each step has a title, what happens, and the function that does it.
@@ -140,6 +147,22 @@ export default function TagDemoScreen({ navigation }) {
   // The step that will run next, and whether the tag is in Lost mode (makes the device red)
   const current = STEPS[step];
   const lost = tag.mode === "lost";
+  // The name of the dog chosen now (Settings › MY DOGS). The step titles say "Lucky", the first
+  // demo dog; replace("Lucky", name) swaps in the real name when the title is drawn.
+  const dogName = activeDog(tag).name;
+
+  // ACTIONS: the free-test buttons, as a list of { label, run } (data and behaviour kept together, like STEPS).
+  // Each `run` calls one tag function and writes a short message. { a(); b(); } in an
+  // arrow function = do two things in one tap. The battery button is a toggle:
+  // if the battery is low it charges to 100, otherwise it drains to 5.
+  const ACTIONS = [
+    { label: "Meet a dog", run: () => setMessage("Met dog: " + scanNearbyTag().interactionId) },
+    { label: "Vet check-in", run: () => { checkIn("Clinica Veterinaria Città Studi", "vet"); setMessage("Vet check-in saved"); } },
+    { label: "Lost mode", run: () => { setMode("lost"); setMessage("Lost mode on"); } },
+    { label: "Stranger taps", run: () => { someoneTapsLostTag(); setMessage("Stranger tap received"); } },
+    { label: "Found", run: () => { markFound(); setMessage("Found"); } },
+    { label: tag.battery < 10 ? "Charge" : "Drain battery", run: () => setBattery(tag.battery < 10 ? 100 : 5) },
+  ];
 
   return (
     <ScrollView style={styles.screen}>
@@ -148,7 +171,7 @@ export default function TagDemoScreen({ navigation }) {
         <Text style={styles.title}>Tag demo</Text>
 
         {/* The tag itself */}
-        {/* Orange box (red while lost): tag ID + battery (highlighted under 10%), the tag's
+        {/* Flat orange box (red while lost): tag ID + battery (highlighted under 10%), the tag's
             screen (TagScreen), a round dot in the LED's colour with its description, and the sound */}
         <View style={lost ? styles.deviceLost : styles.device}>
           <View style={styles.deviceTop}>
@@ -164,53 +187,49 @@ export default function TagDemoScreen({ navigation }) {
         </View>
 
         {/* Guided demo */}
-        {/* "STEP 2 / 8" (step + 1 because counting starts at 0), the step's title, Run, and the result */}
+        {/* Header "STEP 2 / 8" (step + 1 because counting starts at 0) above a white group with
+            the step's title (with the chosen dog's name), Run, and the result */}
+        <Text style={styles.sectionHeader}>STEP {step + 1} / {STEPS.length}</Text>
         <View style={styles.card}>
-          <Text style={styles.cardLabel}>STEP {step + 1} / {STEPS.length}</Text>
-          <Text style={styles.stepTitle}>{current.title}</Text>
-         <PillButton title="Run" onPress={runStep} />
+          <Text style={styles.stepTitle}>{current.title.replace("Lucky", dogName)}</Text>
+          <PillButton title="Run" onPress={runStep} />
           <Text style={styles.result}>{message}</Text>
         </View>
 
         {/* Opens the live map, to see what the steps did (e.g. where the lost tag was tapped) */}
         <PillButton title="Map" onPress={() => navigation.navigate("LiveMap")} />
 
-        {/* Free testing: one button per function */}
-        {/* Each chip calls one tag function and writes a short message. { a(); b(); } in an
-            arrow function = do two things in one tap. The battery chip is a toggle:
-            if the battery is low it charges to 100, otherwise it drains to 5. */}
-        <View style={styles.card}>
-          <Text style={styles.cardLabel}>ACTIONS</Text>
-          <View style={styles.grid}>
-            <Pressable style={styles.chip} onPress={() => setMessage("Met dog: " + scanNearbyTag().interactionId)}>
-              <Text style={styles.chipText}>Meet a dog</Text>
+        {/* Free testing: one tinted capsule button per function (the ACTIONS list above).
+            map draws one Pressable per action; key = a unique name React needs for list items.
+            While the finger is on a capsule it fades to 60 % (the iOS small-button highlight). */}
+        <Text style={styles.sectionHeader}>ACTIONS</Text>
+        <View style={[styles.card, styles.grid]}>
+          {ACTIONS.map((action) => (
+            <Pressable
+              key={action.label}
+              style={({ pressed }) => [styles.chip, { opacity: pressed ? 0.6 : 1 }]}
+              onPress={() => {
+                buzz("light");
+                action.run();
+              }}
+              accessibilityLabel={action.label}
+            >
+              <Text style={styles.chipText}>{action.label}</Text>
             </Pressable>
-            <Pressable style={styles.chip} onPress={() => { checkIn("Clinica Veterinaria Città Studi", "vet"); setMessage("Vet check-in saved"); }}>
-              <Text style={styles.chipText}>Vet check-in</Text>
-            </Pressable>
-            <Pressable style={styles.chip} onPress={() => { setMode("lost"); setMessage("Lost mode on"); }}>
-              <Text style={styles.chipText}>Lost mode</Text>
-            </Pressable>
-            <Pressable style={styles.chip} onPress={() => { someoneTapsLostTag(); setMessage("Stranger tap received"); }}>
-              <Text style={styles.chipText}>Stranger taps</Text>
-            </Pressable>
-            <Pressable style={styles.chip} onPress={() => { markFound(); setMessage("Found"); }}>
-              <Text style={styles.chipText}>Found</Text>
-            </Pressable>
-            <Pressable style={styles.chip} onPress={() => setBattery(tag.battery < 10 ? 100 : 5)}>
-              <Text style={styles.chipText}>{tag.battery < 10 ? "Charge" : "Drain battery"}</Text>
-            </Pressable>
-          </View>
+          ))}
         </View>
 
-        {/* What the tag reported (newest first) */}
-        <View style={styles.card}>
-          <Text style={styles.cardLabel}>LOG</Text>
-          {/* map draws the list (a short list inside a ScrollView, so no FlatList) */}
-          {tag.log.map((item) => (
+        {/* What the tag reported (newest first), as an iOS list: one row per event, hairline lines between */}
+        <Text style={styles.sectionHeader}>LOG</Text>
+        <View style={styles.listCard}>
+          {/* map draws the list (a short list inside a ScrollView, so no FlatList).
+              index = the row's position; the last row (index = length - 1) gets no line under it. */}
+          {tag.log.map((item, index) => (
             <View key={String(item.id)} style={styles.logRow}>
-              <Text style={styles.logTime}>{item.time}</Text>
-              <Text style={styles.logText}>{item.text}</Text>
+              <View style={[styles.logInner, index === tag.log.length - 1 ? null : styles.line]}>
+                <Text style={styles.logTime}>{item.time}</Text>
+                <Text style={styles.logText}>{item.text}</Text>
+              </View>
             </View>
           ))}
         </View>
@@ -220,42 +239,37 @@ export default function TagDemoScreen({ navigation }) {
 }
 
 // The looks of this screen (used as style={styles.name} above).
-// (sub, eink and stepText are not used right now; left from earlier versions.)
 const styles = StyleSheet.create({
-  // Page and title
+  // Page and large title (paddingTop 50 = the same top space as the other screens)
   screen: { flex: 1, backgroundColor: theme.background },
-  content: { padding: theme.space, paddingTop: 44, gap: 12 },
+  content: { padding: theme.space, paddingTop: 50, paddingBottom: 30, gap: 12 },
   title: { fontSize: 34, fontWeight: "bold", color: theme.text },
-  sub: { fontSize: 15, color: theme.muted },
-  // The drawing of the tag (orange, or red when lost)
-  device: { backgroundColor: "#F2893B", borderRadius: 28, padding: 18, gap: 12 },
-  deviceLost: { backgroundColor: theme.danger, borderRadius: 28, padding: 18, gap: 12 },
+  // The drawing of the tag: a flat orange box (theme.tint), or red when lost. No gradient, no shadow.
+  device: { backgroundColor: theme.tint, borderRadius: 24, padding: 18, gap: 12 },
+  deviceLost: { backgroundColor: theme.danger, borderRadius: 24, padding: 18, gap: 12 },
   deviceTop: { flexDirection: "row", justifyContent: "space-between" },
-  deviceId: { color: "#FFFFFF", fontWeight: "bold", fontSize: 14 },
-  battery: { color: "#FFFFFF", fontSize: 14 },
-  batteryLow: { color: "#FFFFFF", fontSize: 14, fontWeight: "bold", backgroundColor: "#00000055", paddingHorizontal: 6, borderRadius: 6 },
-  eink: {
-    backgroundColor: theme.tagScreen,
-    color: "#1C1C1E",
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
+  deviceId: { color: "#FFFFFF", fontWeight: "600", fontSize: 15 },
+  battery: { color: "#FFFFFF", fontSize: 15 },
+  batteryLow: { color: "#FFFFFF", fontSize: 15, fontWeight: "600", backgroundColor: "#00000055", paddingHorizontal: 6, borderRadius: 6 },
   ledRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  ledText: { color: "#FFFFFF", fontSize: 15, fontWeight: "bold" },
-  sound: { color: "#FFFFFF", fontSize: 14 },
-  // White cards: guided demo, actions (chips that wrap onto new lines), log rows
-  card: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 10 },
-  cardLabel: { fontSize: 12, fontWeight: "bold", color: theme.muted },
-  stepTitle: { fontSize: 18, fontWeight: "bold", color: theme.text },
-  stepText: { fontSize: 15, color: theme.muted },
-  result: { fontSize: 14, color: theme.success, textAlign: "center" },
+  ledText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  sound: { color: "#FFFFFF", fontSize: 15 },
+  // iOS section header: small grey UPPERCASE text above a group, lined up with the text inside it (16 in).
+  sectionHeader: { fontSize: 13, color: theme.muted, marginTop: 10, marginBottom: -6, paddingLeft: 16 },
+  // White groups: guided demo and actions (with padding inside)
+  card: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 12 },
+  stepTitle: { fontSize: 17, fontWeight: "600", color: theme.text },
+  result: { fontSize: 15, color: theme.success, textAlign: "center" },
+  // Actions: tinted capsules (light orange background, orange text) that wrap onto new lines
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { backgroundColor: theme.background, borderRadius: 999, paddingHorizontal: 14, height: 40, justifyContent: "center" },
-  chipText: { fontSize: 14, fontWeight: "bold", color: theme.text },
-  logRow: { flexDirection: "row", gap: 10, paddingVertical: 4 },
-  logTime: { fontSize: 13, color: theme.muted, width: 44 },
-  logText: { flex: 1, fontSize: 13, color: theme.text },
+  chip: { backgroundColor: theme.tintLight, borderRadius: 999, paddingHorizontal: 14, height: 36, justifyContent: "center" },
+  chipText: { fontSize: 15, fontWeight: "600", color: theme.tint },
+  // The log list: a white group with no inside padding; each row brings its own (iOS list cell)
+  listCard: { backgroundColor: theme.card, borderRadius: theme.radius, overflow: "hidden" },
+  // Row: 16 in from the left; the hairline is drawn on the inner box so it starts at the text (iOS inset)
+  logRow: { paddingLeft: 16 },
+  logInner: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingVertical: 10, paddingRight: 16 },
+  line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.separator },
+  logTime: { fontSize: 15, color: theme.muted, width: 48 },
+  logText: { flex: 1, fontSize: 15, color: theme.text },
 });

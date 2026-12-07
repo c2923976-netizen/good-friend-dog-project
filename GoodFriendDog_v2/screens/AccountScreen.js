@@ -12,20 +12,26 @@
 // - State: `tag` is a copy of the virtual tag kept in this screen; when the tag changes,
 //   we get the new copy and the screen redraws.
 // - Controlled text boxes: each TextInput shows a value from state and reports every keystroke.
+// - Pressable style function: style={({ pressed }) => ...} fades the photo / "Edit" link while pressed (iOS).
 // - StyleSheet: all the looks are at the bottom, copied from Apple's grey Settings style.
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-// Ionicons = a ready-made set of small icons (here the "<" back arrow).
-import { Ionicons } from "@expo/vector-icons";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 // Functions of the virtual tag: read it, listen for changes, save owner details.
 import { getTag, onTagChange, setProfile } from "../data/tagSimulator";
-// PressScale = a touchable wrapper that shrinks a little when pressed (feels like a real button).
-import { PressScale } from "../components/Motion";
+// BackButton = the iOS "‹ Settings" link (chevron + word) used on every pushed screen.
+import BackButton from "../components/BackButton";
+// buzz = a short vibration on the phone (nothing on the web).
+import { buzz } from "../components/Haptics";
 // OwnerAvatar = round picture with the owner's initials.
 import OwnerAvatar from "../components/OwnerAvatar";
+// pickPhoto = opens the photo library (iPhone) or the file picker (web) and returns the chosen picture.
+import pickPhoto from "../components/pickPhoto";
+// The app's shared iOS colours (theme.js).
+import { theme } from "../theme";
 
 // Apple's standard Settings colours, kept in one object so we can reuse them by name (IOS.blue...).
-const IOS = { bg: "#F2F2F7", card: "#FFFFFF", label: "#000000", gray: "#8E8E93", separator: "#C6C6C8", blue: "#007AFF" };
+// They come from theme.js, so this screen matches the rest of the app.
+const IOS = { bg: theme.background, card: theme.card, label: theme.text, gray: theme.muted, separator: theme.separator, blue: theme.link };
 
 // The editable rows: label, field in tag.profile, keyboard
 // Keeping them in an array means we write the row layout once and repeat it with map (below).
@@ -46,6 +52,13 @@ export default function AccountScreen({ navigation }) {
     onTagChange(setTag);
   }, []);
 
+  // Choose a new photo of yourself. pickPhoto() waits for the user ("await") and gives back the picture,
+  // or null if they cancelled. Only a real picture is saved.
+  async function choosePhoto() {
+    const photo = await pickPhoto();
+    if (photo) setProfile({ ownerPhoto: photo });
+  }
+
   // LAYOUT, top to bottom:
   // 1. "< Settings" back link.
   // 2. Big avatar, the owner's name and "Dog owner · n dogs".
@@ -55,17 +68,24 @@ export default function AccountScreen({ navigation }) {
   // keyboardShouldPersistTaps="handled" lets a tap on a button work even while the keyboard is open.
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-      {/* Back link: goBack() removes this screen from the stack and shows Settings again */}
-      <PressScale onPress={() => navigation.goBack()} accessibilityLabel="Back to Settings" scaleTo={0.95} style={styles.back}>
-        <Ionicons name="chevron-back" size={24} color={IOS.blue} />
-        <Text style={styles.backText}>Settings</Text>
-      </PressScale>
+      {/* Back link: goBack() removes this screen from the stack and shows Settings again.
+          BackButton tells screen readers "Back to Settings". */}
+      <BackButton label="Settings" onPress={() => navigation.goBack()} />
 
       {/* Big avatar + name, centred like the Apple Account page */}
       {/* `ownerName || "Your name"` shows "Your name" when the name is empty. */}
       {/* The ternary picks "dog" for exactly 1 dog, otherwise "dogs". */}
+      {/* Tap the picture (or "Edit") to choose your photo: pickPhoto opens the photo library on the iPhone
+          (the file picker on the web) and setProfile saves it in tag.profile.ownerPhoto. Every OwnerAvatar
+          in the app reads that same field, so they all change at once. */}
+      {/* Both fade a little while pressed (opacity), like iOS, instead of shrinking. */}
       <View style={styles.head}>
-        <OwnerAvatar name={tag.profile.ownerName} size={96} />
+        <Pressable onPress={choosePhoto} onPressIn={() => buzz("light")} accessibilityLabel="Choose your photo" style={({ pressed }) => [styles.avatarBox, { opacity: pressed ? 0.6 : 1 }]}>
+          <OwnerAvatar name={tag.profile.ownerName} photo={tag.profile.ownerPhoto} size={96} />
+        </Pressable>
+        <Pressable onPress={choosePhoto} onPressIn={() => buzz("light")} accessibilityLabel="Edit your photo" style={({ pressed }) => ({ opacity: pressed ? 0.3 : 1 })} hitSlop={8}>
+          <Text style={styles.editPhoto}>{tag.profile.ownerPhoto ? "Edit" : "Add Photo"}</Text>
+        </Pressable>
         <Text style={styles.name}>{tag.profile.ownerName || "Your name"}</Text>
         <Text style={styles.sub}>Dog owner · {tag.dogs.length} {tag.dogs.length === 1 ? "dog" : "dogs"}</Text>
       </View>
@@ -105,16 +125,18 @@ const styles = StyleSheet.create({
   // Page: light grey background; padding keeps content away from the edges and the status bar.
   page: { flex: 1, backgroundColor: IOS.bg },
   screen: { paddingHorizontal: 16, paddingTop: 50, paddingBottom: 30 },
-  // Back link: arrow and word side by side (row); alignSelf stops it stretching across the page.
-  back: { flexDirection: "row", alignItems: "center", marginLeft: -8, alignSelf: "flex-start" },
-  backText: { fontSize: 17, color: IOS.blue },
   // Header: avatar, name and subtitle centred.
   head: { alignItems: "center", gap: 6, marginTop: 10, marginBottom: 26 },
+  avatarBox: { borderRadius: 48 },
+  // "Edit" / "Add Photo": a blue iOS text link
+  editPhoto: { fontSize: 15, color: IOS.blue, paddingVertical: 2 },
   name: { fontSize: 26, fontWeight: "bold", color: IOS.label, marginTop: 6 },
   sub: { fontSize: 15, color: IOS.gray },
   // The grouped white card and its rows. overflow "hidden" clips the rows to the rounded corners.
+  // Section header: 13 pt grey capitals (iOS).
   groupTitle: { fontSize: 13, color: IOS.gray, paddingHorizontal: 16, marginBottom: 6 },
   group: { backgroundColor: IOS.card, borderRadius: 12, overflow: "hidden" },
+  // paddingLeft 16 on the row (not the inner part) makes the separator line start 16 from the left, like iOS.
   row: { paddingLeft: 16 },
   rowInner: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingRight: 16, gap: 12 },
   // hairlineWidth = the thinnest line the screen can draw.

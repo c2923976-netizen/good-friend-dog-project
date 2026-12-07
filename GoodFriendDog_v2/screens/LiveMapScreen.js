@@ -32,6 +32,9 @@ export default function LiveMapScreen({ navigation }) {
     onTagChange(setTag);
   }, []);
 
+  // Only the friends of the dog on show (each dog has its own friends)
+  const spots = FRIEND_SPOTS.filter((s) => (tag.meets[s.id] || 0) > 0);
+
   // LAYOUT, top to bottom:
   // 1. "< My Dog" back button and the "Live location" title.
   // 2. White card: dog name (+ "LOST"), latitude, longitude, metres walked today.
@@ -57,16 +60,18 @@ export default function LiveMapScreen({ navigation }) {
 
         {/* One row per friend spot. find looks up the friend's name by id;
             `last` is true only for the final row (no separator line under it). */}
+        {spots.length === 0 ? null : (
         <View style={styles.card}>
-          {FRIEND_SPOTS.map((spot, i) => (
+          {spots.map((spot, i) => (
             <InfoRow
               key={spot.id}
               label={FRIENDS.find((f) => f.id === spot.id).name}
               value={spot.lat.toFixed(4) + ", " + spot.lng.toFixed(4)}
-              last={i === FRIEND_SPOTS.length - 1}
+              last={i === spots.length - 1}
             />
           ))}
         </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -82,6 +87,6 @@ const styles = StyleSheet.create({
   // White rounded cards that hold the InfoRows.
   card: { backgroundColor: theme.card, borderRadius: theme.radius },
   // Orange pill button (borderRadius 999 = fully rounded ends), text centred.
-  button: { height: 50, borderRadius: 999, backgroundColor: "#F2893B", justifyContent: "center", alignItems: "center" },
-  buttonText: { color: "#3A1F0B", fontSize: 17, fontWeight: "bold" },
+  button: { height: 50, borderRadius: 14, backgroundColor: theme.tint, justifyContent: "center", alignItems: "center" }, // iOS filled button
+  buttonText: { color: "#FFFFFF", fontSize: 17, fontWeight: "600" },
 });

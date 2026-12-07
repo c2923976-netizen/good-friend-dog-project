@@ -5,6 +5,8 @@
 //   a red "is lost" card (only if that dog is lost), Message and Plan a walk buttons,
 //   the walk planner (when open), the friend's photos, the Friendship Puzzle,
 //   the OWNER's contact details, and the last walk together.
+//   iOS style (Dec 2026): grey page, white groups with rounded corners, orange (theme.tint) icons and
+//   buttons, like a contact card in the iPhone's Contacts app.
 //
 // HOW THE USER GETS HERE
 //   Friends tab › tap a dog in the list. The list opens this screen with
@@ -12,7 +14,7 @@
 //   we read it here as route.params.id and look the friend up ourselves.
 //
 // WHAT DATA IT READS / CHANGES
-//   Reads the friend from FRIENDS and walks from CHECKINS (data/mock.js), and the virtual tag
+//   Reads the friend from FRIENDS (data/mock.js), and from the virtual tag the dog on show's walks,
 //   (data/tagSimulator.js) for meetings, photos and the lost alert. Changes the tag with
 //   meetFriend (Meet again) and friendFound (Found). Plan a walk opens the email app.
 //
@@ -22,14 +24,17 @@
 //   - navigation: open other screens (chat, map, gallery, check-ins) or go back.
 //   - State (useState): the tag copy and the walk planner's choices.
 //   - Subscribing to the tag: onTagChange(setTag) keeps the puzzle and lost card up to date.
+//   - Pressable with a style function ({ pressed }) => ...: buttons fade (opacity 0.6) and rows turn
+//     light grey while the finger is on them, like on an iPhone.
 //   - StyleSheet: the looks are in `styles` at the bottom.
 
 import { useEffect, useState } from "react";
-import { Image, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
-import { FRIENDS, CHECKINS } from "../data/mock";
+import { FRIENDS } from "../data/mock";
 import { getTag, onTagChange, meetFriend, friendFound, activeDog, dogGallery } from "../data/tagSimulator";
-import { PressScale } from "../components/Motion";
+// buzz = a short vibration on the phone (nothing on the web).
+import { buzz } from "../components/Haptics";
 import PhotoStrip from "../components/PhotoStrip";
 
 // Quick picks for "Plan a walk"
@@ -41,15 +46,24 @@ const WALK_PLACES = ["Parco Sempione", "Parco Lambro", "Giardini Montanelli"];
 // Props: label ("Day"), options (the list of choices), value (the one picked now),
 // onPick (called with the tapped choice). options.map draws one chip per choice;
 // `value === o ? on : off` picks the orange style for the chosen chip.
+// iOS look: plain capsules — the chosen one is orange with white text, the others light grey with black text.
 function Chips({ label, options, value, onPick }) {
   return (
     <View style={styles.chipBlock}>
       <Text style={styles.chipLabel}>{label}</Text>
       <View style={styles.chipRow}>
         {options.map((o) => (
-          <PressScale key={o} onPress={() => onPick(o)} accessibilityLabel={label + " " + o} scaleTo={0.92} style={value === o ? styles.chipOn : styles.chip}>
+          <Pressable
+            key={o}
+            onPress={() => {
+              buzz("select");
+              onPick(o);
+            }}
+            accessibilityLabel={label + " " + o}
+            style={({ pressed }) => [value === o ? styles.chipOn : styles.chip, { opacity: pressed ? 0.6 : 1 }]}
+          >
             <Text style={value === o ? styles.chipTextOn : styles.chipText}>{o}</Text>
-          </PressScale>
+          </Pressable>
         ))}
       </View>
     </View>
@@ -59,23 +73,27 @@ function Chips({ label, options, value, onPick }) {
 import BackButton from "../components/BackButton";
 import InfoRow from "../components/InfoRow";
 import PuzzleBoard from "../components/PuzzleBoard";
-import RoundButton from "../components/RoundButton";
 import PillButton from "../components/PillButton";
-import FurCard from "../components/FurCard";
 import { PopIn } from "../components/Motion";
-import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 
-// One round gradient action button (squeezes when tapped) with a label under it
-// Props: icon (Ionicons name), label (text under it), onPress (what the tap does)
+// One action button, like the buttons at the top of an iPhone contact card:
+// a light-orange tile with rounded corners (radius 12), an orange icon and a small orange label inside.
+// Props: icon (Ionicons name), label (text under the icon), onPress (what the tap does)
+// While pressed it fades to 60 % (the iOS highlight) and the phone gives a light tap.
 function Action({ icon, label, onPress }) {
   return (
-    <View style={styles.action}>
-      <RoundButton size={54} onPress={onPress} accessibilityLabel={label}>
-        <Ionicons name={icon} size={24} color="#3A1F0B" />
-      </RoundButton>
+    <Pressable
+      onPress={() => {
+        buzz("light");
+        onPress();
+      }}
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <Ionicons name={icon} size={22} color={theme.tint} />
       <Text style={styles.actionLabel}>{label}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -91,8 +109,9 @@ export default function FriendDetailScreen({ route, navigation }) {
     onTagChange(setTag);
   }, []);
 
-  // The last walk with this friend: the check-ins whose text has the friend's name (filter, W5S2)
-  const walks = CHECKINS.filter((c) => c.type === "walk" && c.sub.includes(friend.name));
+  // The last walk with this friend: the dog on show's check-ins whose text has the friend's name (filter, W5S2).
+  // tag.checkins belongs to the dog on show, so switching dog changes this card too.
+  const walks = tag.checkins.filter((c) => c.type === "walk" && c.sub.includes(friend.name));
   // Open this dog's chat. The chat lives in another tab, so we go to the "Messages" tab and
   // tell it which inner screen to show ("Chat") with which params ({ id }).
   // initial: false keeps the Messages list underneath, so Back from the chat goes to the list.
@@ -118,11 +137,8 @@ export default function FriendDetailScreen({ route, navigation }) {
   // The layout: one scrolling page, photo on top, then the content column
   return (
     <ScrollView style={styles.screen}>
-      {/* Hero photo fading into the page (a gradient from see-through to the page colour sits on its bottom) */}
-      <View>
-        <Image source={friend.photo} style={styles.hero} />
-        <LinearGradient colors={["rgba(245,245,247,0)", "#F5F5F7"]} style={styles.heroFade} />
-      </View>
+      {/* Hero photo across the full width at the top (a plain photo, no fade: iOS style) */}
+      <Image source={friend.photo} style={styles.hero} />
       <View style={styles.content}>
         <BackButton label="Friends" onPress={() => navigation.goBack()} />
 
@@ -130,7 +146,7 @@ export default function FriendDetailScreen({ route, navigation }) {
           <Text style={styles.title}>{friend.name}</Text>
           {/* the friend is the dog; the owner is who you message */}
           <Text style={styles.sub}>
-            {friend.breed} · {activeDog(tag).name}'s friend since {friend.friendsSince}
+            {friend.breed} · {(tag.meets[friend.id] || 0) > 0 ? activeDog(tag).name + "'s friend since " + friend.friendsSince : "Not met by " + activeDog(tag).name + " yet"}
           </Text>
         </PopIn>
 
@@ -145,21 +161,36 @@ export default function FriendDetailScreen({ route, navigation }) {
             </View>
             <Text style={styles.lostText}>Last seen near Parco Sempione</Text>
             <View style={styles.lostButtons}>
-              <PressScale onPress={() => navigation.navigate("My Dog", { screen: "LiveMap", initial: false })} accessibilityLabel="Open the map" scaleTo={0.94} style={styles.lostButton}>
-                <Ionicons name="map" size={16} color="#D70015" />
+              {/* Two small white capsule buttons; they fade while pressed */}
+              <Pressable
+                onPress={() => {
+                  buzz("light");
+                  navigation.navigate("My Dog", { screen: "LiveMap", initial: false });
+                }}
+                accessibilityLabel="Open the map"
+                style={({ pressed }) => [styles.lostButton, { opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Ionicons name="map" size={16} color={theme.danger} />
                 <Text style={styles.lostButtonText}>Map</Text>
-              </PressScale>
-              <PressScale onPress={friendFound} accessibilityLabel={friend.name + " is found"} scaleTo={0.94} style={styles.lostButton}>
-                <Ionicons name="checkmark" size={16} color="#D70015" />
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  buzz("light");
+                  friendFound();
+                }}
+                accessibilityLabel={friend.name + " is found"}
+                style={({ pressed }) => [styles.lostButton, { opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Ionicons name="checkmark" size={16} color={theme.danger} />
                 <Text style={styles.lostButtonText}>Found</Text>
-              </PressScale>
+              </Pressable>
             </View>
           </PopIn>
         ) : null}
 
         {/* Message: this dog's chat in the Messages tab; Plan a walk: an email to the owner */}
         <PopIn delay={80} style={styles.actions}>
-          <Action icon="chatbubble-ellipses" label="Message" onPress={openChat} />
+          <Action icon="chatbubble" label="Message" onPress={openChat} />
           <Action icon="walk" label="Plan a walk" onPress={() => setPlanning(!planning)} />
         </PopIn>
 
@@ -186,7 +217,7 @@ export default function FriendDetailScreen({ route, navigation }) {
         {/* Friendship Puzzle: one piece per meeting */}
         {/* tag.meets[friend.id] = how many times the dogs met; "Meet again" adds one (demo) */}
         <View style={styles.funCard}>
-          <PuzzleBoard photo={friend.photo} name={friend.name} pieces={tag.meets[friend.id]} size={44} />
+          <PuzzleBoard photo={friend.photo} name={friend.name} pieces={tag.meets[friend.id] || 0} size={44} />
           <PillButton title="Meet again" kind="light" onPress={() => meetFriend(friend.id)} />
         </View>
 
@@ -198,21 +229,27 @@ export default function FriendDetailScreen({ route, navigation }) {
           <InfoRow label="Email" value={friend.ownerEmail} valueColor={theme.link} last />
         </View>
 
-        {/* Last walk card: nothing if they never walked together; otherwise the first walk in
-            the list (walks[0], the newest). Tapping it opens the Check-ins tab. */}
+        {/* Last walk: nothing if they never walked together; otherwise the first walk in
+            the list (walks[0], the newest). It is one white iOS row (green icon, text, "›");
+            tapping it opens the Check-ins tab. The row turns grey while pressed. */}
         {walks.length === 0 ? null : (
-          <FurCard fur={friend.fur} photo={friend.photo} onPress={() => navigation.navigate("Check-ins")} accessibilityLabel="Open check-ins">
-            <View style={styles.walkRow}>
-              <View style={styles.walkIcon}>
-                <Ionicons name="paw" size={22} color="#FFFFFF" />
-              </View>
-              <View style={styles.walkInfo}>
-                <Text style={styles.walkLabel}>Last walk</Text>
-                <Text style={styles.walkPlace}>{walks[0].place}</Text>
-              </View>
-              <Text style={styles.arrow}>›</Text>
+          <Pressable
+            onPress={() => {
+              buzz("light");
+              navigation.navigate("Check-ins");
+            }}
+            accessibilityLabel="Open check-ins"
+            style={({ pressed }) => [styles.walkRow, pressed ? styles.rowPressed : null]}
+          >
+            <View style={styles.walkIcon}>
+              <Ionicons name="paw" size={18} color="#FFFFFF" />
             </View>
-          </FurCard>
+            <View style={styles.walkInfo}>
+              <Text style={styles.walkLabel}>Last walk</Text>
+              <Text style={styles.walkPlace}>{walks[0].place}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.chevron} />
+          </Pressable>
         )}
       </View>
     </ScrollView>
@@ -221,58 +258,55 @@ export default function FriendDetailScreen({ route, navigation }) {
 
 // The looks of this screen (used as style={styles.name} above)
 const styles = StyleSheet.create({
-  // Page, top photo and its fade (position "absolute" lays the fade over the photo's bottom)
+  // Page (iOS grouped grey) and the top photo
   screen: { flex: 1, backgroundColor: theme.background },
   hero: { width: "100%", height: 300 },
-  heroFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 90 },
   content: { padding: theme.space, gap: 14 },
+  // Large title: 34 pt bold, left aligned (iOS)
   title: { fontSize: 34, fontWeight: "bold", color: theme.text },
   sub: { fontSize: 15, color: theme.muted, marginTop: 4 },
-  // Message / Plan a walk buttons side by side
-  actions: { flexDirection: "row" },
-  action: { flex: 1, alignItems: "center", gap: 8 },
-  actionLabel: { fontSize: 13, fontWeight: "bold", color: "#B4530F" },
-  card: { backgroundColor: theme.card, borderRadius: theme.radius },
+  // Message / Plan a walk tiles side by side (flex: 1 = equal widths, gap = space between)
+  actions: { flexDirection: "row", gap: 10 },
+  action: { flex: 1, height: 58, borderRadius: theme.radius, backgroundColor: theme.tintLight, alignItems: "center", justifyContent: "center", gap: 3 },
+  actionLabel: { fontSize: 12, fontWeight: "500", color: theme.tint },
+  // White group (radius 12, no shadow) and the grey 13 pt uppercase header above it
+  card: { backgroundColor: theme.card, borderRadius: theme.radius, overflow: "hidden" },
   groupTitle: { fontSize: 13, color: theme.muted, letterSpacing: 0.2, marginBottom: -8, marginLeft: 16 },
-  funCard: {
-    backgroundColor: theme.card,
-    borderRadius: theme.radius,
-    padding: 16,
-    gap: 10,
-    shadowColor: "#50280A",
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-  },
-  // Last walk card
-  walkRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  // Friendship Puzzle card: white, rounded, flat (no shadow)
+  funCard: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 10 },
+  // Last walk row: a white group with one row (min 44 tall); rowPressed = the iOS grey highlight
+  walkRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: theme.card, borderRadius: theme.radius },
+  rowPressed: { backgroundColor: "#E5E5EA" },
+  // The small green rounded square behind the paw (like an iOS Settings icon)
   walkIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: "#34A853",
+    width: 30,
+    height: 30,
+    borderRadius: 7,
+    backgroundColor: theme.successLight,
     justifyContent: "center",
     alignItems: "center",
   },
   walkInfo: { flex: 1 },
   walkLabel: { fontSize: 13, color: theme.muted },
-  walkPlace: { fontSize: 17, fontWeight: "bold", color: theme.text },
-  arrow: { fontSize: 28, color: "#AEAEB2" },
+  walkPlace: { fontSize: 17, color: theme.text },
   // Red "is lost" card and its white buttons
-  lostCard: { backgroundColor: "#FF3B30", borderRadius: theme.radius, padding: 16, gap: 6 },
+  lostCard: { backgroundColor: theme.danger, borderRadius: theme.radius, padding: 16, gap: 6 },
   lostTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-  lostTitle: { fontSize: 19, fontWeight: "bold", color: "#FFFFFF" },
+  lostTitle: { fontSize: 17, fontWeight: "600", color: "#FFFFFF" },
   lostText: { fontSize: 15, color: "#FFE5E3" },
   lostButtons: { flexDirection: "row", gap: 8, marginTop: 6 },
   lostButton: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 14, height: 34 },
-  lostButtonText: { fontSize: 14, fontWeight: "bold", color: "#D70015" },
+  lostButtonText: { fontSize: 15, fontWeight: "600", color: theme.danger },
   // Walk planner card and its chips (flexWrap lets chips continue on the next line)
-  planCard: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 12 },
+  planCard: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 14 },
   chipBlock: { gap: 6 },
-  chipLabel: { fontSize: 13, fontWeight: "600", color: theme.muted },
+  // Small grey label above each row of chips, shown in CAPITALS like an iOS section header
+  // (textTransform only changes how it looks; the label itself stays "Day", "Time", "Place").
+  chipLabel: { fontSize: 13, color: theme.muted, textTransform: "uppercase" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: "#FFF4E6", borderWidth: 1, borderColor: "#FFD3A1", justifyContent: "center" },
-  chipOn: { height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: "#F2893B", borderWidth: 1, borderColor: "#F2893B", justifyContent: "center" },
-  chipText: { fontSize: 14, fontWeight: "600", color: "#B4530F" },
-  chipTextOn: { fontSize: 14, fontWeight: "bold", color: "#FFFFFF" },
+  // Capsules: unpicked = iOS grey fill with black text; picked = orange with white text
+  chip: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: theme.fill, justifyContent: "center" },
+  chipOn: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: theme.tint, justifyContent: "center" },
+  chipText: { fontSize: 15, color: theme.text },
+  chipTextOn: { fontSize: 15, fontWeight: "600", color: "#FFFFFF" },
 });

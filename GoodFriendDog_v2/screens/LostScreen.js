@@ -4,7 +4,7 @@
 // red radar pulse, where it was last seen, who was alerted, the latest stranger tap, and buttons.
 // HOW YOU GET HERE: My Dog › switch Normal / Lost to "Lost". That marks the dog lost and calls
 // navigation.navigate("Lost"), which pushes this screen on the My Dog stack.
-// DATA: reads the active dog and tag.lostTaps (stranger taps) from the virtual tag, and FRIENDS
+// DATA: reads the active dog, tag.lostTaps (stranger taps) and that dog's friends (myFriends) from the virtual tag
 // (who gets the alert). Changes: someoneTapsLostTag() (demo button) and markFound() (Found button).
 // KEY IDEAS:
 // - State + useEffect: a live copy of the tag, so a new stranger tap appears right away.
@@ -12,17 +12,24 @@
 // - Ternary: show "—" when nobody has tapped yet.
 // - Navigation: goBack() to My Dog, navigate("LiveMap") to see the map.
 // - StyleSheet: a black screen with red accents.
+//
+// iOS STYLE (Dec 2026, team request): this screen looks like iOS dark mode: pure black page,
+// dark grey (#1C1C1E) grouped card with radius 12 and hairline separators (#38383A), white text,
+// grey (#8E8E93) secondary text and the dark-mode red #FF453A for the LOST accents.
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+// LinearGradient = the red fade over the bottom of the photo (part of the picture).
 import { LinearGradient } from "expo-linear-gradient";
 // BlinkLed = blinking light; PopIn = pop into view; PulseRings = radar rings.
 import { BlinkLed, PopIn, PulseRings } from "../components/Motion";
 import { theme } from "../theme";
-import { FRIENDS } from "../data/mock";
-import { getTag, onTagChange, someoneTapsLostTag, markFound, activeDog } from "../data/tagSimulator";
+import { getTag, onTagChange, someoneTapsLostTag, markFound, activeDog, myFriends } from "../data/tagSimulator";
 import InfoRow from "../components/InfoRow";
 import PillButton from "../components/PillButton";
 import BackButton from "../components/BackButton";
+
+// The iOS dark-mode red (a little brighter than the light-mode red, so it reads well on black).
+const DARK_RED = "#FF453A";
 
 export default function LostScreen({ navigation }) {
   // A copy of the virtual tag: the taps of strangers arrive here (W5S1, W5S2)
@@ -31,9 +38,9 @@ export default function LostScreen({ navigation }) {
     onTagChange(setTag);
   }, []);
 
-  // The friends who get the alert: map + join (W3S2)
-  // map turns each friend object into just its name; join glues them: "Bella, Rex, Milo".
-  const alerted = FRIENDS.map((f) => f.name).join(", ");
+  // The friends who get the alert: THIS dog's friends (each dog has its own), map + join (W3S2)
+  // map turns each friend object into just its name; join glues them: "Bella, Rex, Milo". No friends yet → "—".
+  const alerted = myFriends(tag).map((f) => f.name).join(", ") || "—";
   // The list of stranger taps; the newest one is first (taps[0]).
   const taps = tag.lostTaps;
 
@@ -41,7 +48,7 @@ export default function LostScreen({ navigation }) {
   // 1. Top row: "< My Dog" back button, empty space, blinking red light + "LOST".
   // 2. Big title "Find <dog name>".
   // 3. The dog's photo with red rings pulsing behind it and a red fade at the bottom.
-  // 4. Dark card: Last seen / Alerted / Taps.
+  // 4. Dark grouped card: Last seen / Alerted / Taps.
   // 5. Buttons: Map, Demo stranger tap, Found.
   return (
     <ScrollView style={styles.screen}>
@@ -51,7 +58,7 @@ export default function LostScreen({ navigation }) {
           <BackButton label="My Dog" onPress={() => navigation.goBack()} dark />
           {/* An empty box with flex: 1 = a spring that pushes the LOST badge to the right edge */}
           <View style={styles.flex} />
-          <BlinkLed color="#FF3B30" speed={500} size={10} />
+          <BlinkLed color={DARK_RED} speed={500} size={10} />
           <Text style={styles.badge}>LOST</Text>
         </View>
         <PopIn>
@@ -62,7 +69,7 @@ export default function LostScreen({ navigation }) {
         {/* activeDog(tag) = the dog currently chosen; photoRunning is a photo of it running */}
         <View style={styles.photoArea}>
           <View style={styles.ringsLayer}>
-            <PulseRings color="#FF3B30" size={300} fast />
+            <PulseRings color={DARK_RED} size={300} fast />
           </View>
           <Image source={activeDog(tag).photoRunning} style={styles.photo} />
           <LinearGradient colors={["rgba(0,0,0,0)", "rgba(120,0,10,0.55)"]} style={styles.photoFade} />
@@ -97,33 +104,25 @@ export default function LostScreen({ navigation }) {
   );
 }
 
-// STYLES (black screen, red accents).
+// STYLES (black screen, red accents, iOS dark-mode colours).
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.black },
-  content: { padding: theme.space, paddingTop: 44, gap: 12 },
+  // paddingTop 50 = the same top space as the other screens.
+  content: { padding: theme.space, paddingTop: 50, paddingBottom: 30, gap: 14 },
   // Top row with the back button and the LOST badge.
-  badgeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  badgeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   flex: { flex: 1 },
-  badge: { fontSize: 13, fontWeight: "bold", color: "#FF6961" },
-  title: { fontSize: 34, fontWeight: "bold", color: "#F5F5F7" },
+  badge: { fontSize: 13, fontWeight: "600", color: DARK_RED, letterSpacing: 0.5 },
+  // iOS large title: 34 bold, white on black.
+  title: { fontSize: 34, fontWeight: "bold", color: "#FFFFFF" },
   // Photo area: rings layer is "absolute" so it sits behind the photo, centred.
   // rgba(...) colours have a 4th number = see-through amount (0 = invisible, 1 = solid).
   photoArea: { height: 190, justifyContent: "center", alignItems: "center" },
   ringsLayer: { position: "absolute" },
-  photo: { width: "100%", height: 190, borderRadius: theme.radiusLarge, borderWidth: 2, borderColor: "rgba(255,59,48,0.6)" },
-  photoFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 90, borderBottomLeftRadius: theme.radiusLarge, borderBottomRightRadius: theme.radiusLarge },
-  // card ... muted: left over from an older layout; not used now. listCard is the dark info card.
-  card: { backgroundColor: theme.darkCard, borderRadius: theme.radius, padding: 16, gap: 10 },
-  tagScreen: {
-    backgroundColor: theme.tagScreen,
-    color: "#1C1C1E",
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 15,
-  },
-  ledRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  ledLabel: { fontSize: 15, color: "#F5F5F7" },
-  ledValue: { flexDirection: "row", alignItems: "center", gap: 8 },
-  muted: { fontSize: 15, color: theme.darkMuted },
-  listCard: { backgroundColor: theme.darkCard, borderRadius: theme.radius },
+  // The photo: rounded like an iOS card (radius 12), no border.
+  photo: { width: "100%", height: 190, borderRadius: theme.radius },
+  photoFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 90, borderBottomLeftRadius: theme.radius, borderBottomRightRadius: theme.radius },
+  // The dark info card: iOS dark-mode grouped colour #1C1C1E (theme.darkCard), radius 12.
+  // InfoRow (with `dark`) draws the white labels, grey values and the #38383A hairlines.
+  listCard: { backgroundColor: theme.darkCard, borderRadius: theme.radius, overflow: "hidden" },
 });

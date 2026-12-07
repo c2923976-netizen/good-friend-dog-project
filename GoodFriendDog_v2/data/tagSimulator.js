@@ -68,6 +68,47 @@ export const FRIEND_SPOTS = [
   { id: 4, lat: 45.4718, lng: 9.173 },
 ];
 
+// ---------- One owner, several dogs: what belongs to EACH dog ----------
+// Every dog has its own tag (light, battery...), its own check-ins and vet visit, its own walk on the map and
+// its own friends (the dogs IT has met, = `meets`). The owner's things (profile, chats, likes, settings) are shared.
+// How it works: the fields below always describe the dog on show, right at the top of `tag`, so every screen
+// keeps reading tag.checkins, tag.battery... as before. When the owner switches dog, switchDog() packs these
+// fields into the old dog (dog.state) and unpacks the new dog's saved fields to the top: every screen refreshes.
+const PER_DOG = ["tagId", "mode", "screen", "led", "ledText", "sound", "battery", "lostTaps", "checkins", "nextVet", "meets", "location", "trail", "walkedMetres"];
+
+// A copy of just the per-dog fields of a tag object (to store them in a dog when we switch away from it).
+// In: a tag object. Out: a small object with only the PER_DOG fields.
+function packDogState(t) {
+  const state = {};
+  PER_DOG.forEach((key) => {
+    state[key] = t[key];
+  });
+  return state;
+}
+
+// The starting state for a dog that has none saved yet (a newly added dog): its own tag in Identity mode
+// (or Lost if it is lost), a full battery, no check-ins, no vet visit, no friends yet, at the park entrance.
+// In: the dog. Out: an object with all the PER_DOG fields.
+function freshDogState(dog) {
+  const look = dog.status === "lost" ? MODE_LOOK.lost : MODE_LOOK.identity;
+  return {
+    tagId: dog.tagId,
+    mode: dog.status === "lost" ? "lost" : "identity",
+    screen: dog.status === "lost" ? "I AM LOST, PLEASE TAKE ME HOME" : "",
+    led: look.led,
+    ledText: look.ledText,
+    sound: look.sound,
+    battery: 100,
+    lostTaps: [],
+    checkins: [],
+    nextVet: { date: "", time: "" },
+    meets: {},
+    location: { lat: WALK_START[0], lng: WALK_START[1] },
+    trail: [WALK_START],
+    walkedMetres: 0,
+  };
+}
+
 // The state of the pretend tag
 // The single source of truth: everything the app shows comes from this object.
 // It is `let` because update() replaces it with a new object on every change.
@@ -78,10 +119,12 @@ let tag = {
   tagId: myDog.tagId,
   // Settings › My dogs: the owner can have several dogs; the app shows the chosen one (activeDogId)
   // A list with one dog to start: a copy of myDog (spread) plus a `vaccine` field
-  dogs: [{ ...myDog, vaccine: myDog.vaccineValidUntil }],
+  // walkHistory: true = the walk calendar shows the demo history (only the first dog has one)
+  dogs: [{ ...myDog, vaccine: myDog.vaccineValidUntil, walkHistory: true }],
   activeDogId: myDog.id,
   // The owner's facts, edited right on My Dog (team review); the vaccine lives on each dog
-  profile: { ownerName: myDog.ownerName, ownerPhone: myDog.ownerPhone, ownerEmail: myDog.ownerEmail },
+  // ownerPhoto: the owner's own picture (Settings › account); null = show the initials instead
+  profile: { ownerName: myDog.ownerName, ownerPhone: myDog.ownerPhone, ownerEmail: myDog.ownerEmail, ownerPhoto: null },
   mode: "identity",
   screen: "", // words on the tag: only in Lost mode
   led: MODE_LOOK.identity.led,
@@ -91,7 +134,7 @@ let tag = {
   likes: {}, // photos I liked in the galleries: { photoId: true }
   lostTaps: [], // people who tapped Lucky's tag while lost
   lostFriend: null, // id of a friend's dog that is lost right now (alert + red card on its page)
-  meets: { 2: 3, 3: 2, 4: 1 }, // meetings per friend id = pieces of the Friendship Puzzle
+  meets: { 2: 3, 3: 2, 4: 1 }, // meetings per friend id = pieces of the Friendship Puzzle (a dog's friends = the ids here)
   lastMet: { 2: "today 09:41", 3: "15 Nov", 4: "2 Nov" }, // when each friend was last met (History)
   recent: [2, 3, 4], // friend ids, most recently met first (History order)
   justMet: null, // the dog met in the last tap (marked "NEW" in History)
@@ -313,8 +356,17 @@ export function switchDog(dogId) {
   const dog = tag.dogs.find((d) => d.id === dogId);
   // Stop if there is no such dog (!dog = "dog not found") or it is already the one shown
   if (!dog || dogId === tag.activeDogId) return;
-  update({ activeDogId: dogId, tagId: dog.tagId }, "Now showing " + dog.name);
-  applyMode(dog.status === "lost" ? "lost" : "identity"); // that dog's tag: red if it is lost
+  // 1. Pack the dog on show: its tag, check-ins, friends... go into its own `state` (map → NEW list of dogs)
+  const dogs = tag.dogs.map((d) => (d.id === tag.activeDogId ? { ...d, state: packDogState(tag) } : d));
+  // 2. Unpack the new dog: its saved state, or a fresh one if it never had one. `...` spreads those fields
+  //    onto the top of the tag, so every screen now shows this dog (tag light, battery, check-ins, map, friends).
+  update({ dogs: dogs, activeDogId: dogId, ...(dog.state || freshDogState(dog)) }, "Now showing " + dog.name);
+}
+
+// The friends of the dog on show: every friend it has met at least once (meets > 0).
+// In: a tag object (a screen's copy). Out: a list of friend objects from FRIENDS.
+export function myFriends(t) {
+  return FRIENDS.filter((f) => (t.meets[f.id] || 0) > 0);
 }
 
 // A new profile photo for the chosen dog (picked with components/pickPhoto); also used on the Lost screen
@@ -383,8 +435,9 @@ export function addDog(name, breed) {
     photo: NEW_DOG_PHOTO,
     photoRunning: NEW_DOG_PHOTO,
   };
-  // Add it at the end of the list and make it the dog shown
-  update({ dogs: [...tag.dogs, dog], activeDogId: dog.id, tagId: dog.tagId }, "Added " + name + " (tag " + dog.tagId + ")");
+  // Add it at the end of the list, then show it (switchDog packs the current dog and gives the new one a fresh tag)
+  update({ dogs: [...tag.dogs, dog] }, "Added " + name + " (tag " + dog.tagId + ")");
+  switchDog(dog.id);
 }
 
 // Remove a dog (filter → NEW array). The last dog cannot be removed; if the shown dog goes, show the first one.
@@ -395,9 +448,12 @@ export function removeDog(dogId) {
   const dogs = tag.dogs.filter((d) => d.id !== dogId);
   // The dog that goes (only needed for its name in the log)
   const gone = tag.dogs.find((d) => d.id === dogId);
-  // If we removed the dog on show, show the first remaining dog; otherwise keep the same one
-  const activeDogId = dogId === tag.activeDogId ? dogs[0].id : tag.activeDogId;
-  update({ dogs: dogs, activeDogId: activeDogId, tagId: dogs.find((d) => d.id === activeDogId).tagId }, "Removed " + gone.name);
+  // If we removed the dog on show, unpack the first remaining dog's saved state (its tag, check-ins, friends...)
+  if (dogId === tag.activeDogId) {
+    update({ dogs: dogs, activeDogId: dogs[0].id, ...(dogs[0].state || freshDogState(dogs[0])) }, "Removed " + gone.name);
+  } else {
+    update({ dogs: dogs }, "Removed " + gone.name);
+  }
 }
 
 // My Dog: save the edited facts (NEW objects, W5S1); in W7 they go to Node-RED with the profile.
@@ -434,7 +490,7 @@ export function scanNearbyTag() {
   const interactionId = "INT-" + String(Date.now()).slice(-4);
   setMode("friend");
   // One more meeting = one more puzzle piece (a NEW object, spread)
-  const meets = { ...tag.meets, [friend.id]: tag.meets[friend.id] + 1 };
+  const meets = { ...tag.meets, [friend.id]: (tag.meets[friend.id] || 0) + 1 };
   // Both owners get a notification: this phone shows it, and the server sends the same one to the
   // other dog's owner (in W7 Node-RED pushes it to their phone)
   const alert = {
@@ -458,7 +514,7 @@ export function scanNearbyTag() {
 // Used by the demo button in Settings. Works like scanNearbyTag, but the words are the other way round.
 export function friendMeetsLucky() {
   const friend = FRIENDS[Math.floor(Math.random() * FRIENDS.length)];
-  const meets = { ...tag.meets, [friend.id]: tag.meets[friend.id] + 1 };
+  const meets = { ...tag.meets, [friend.id]: (tag.meets[friend.id] || 0) + 1 };
   const alert = {
     id: Date.now(),
     kind: "meet",
@@ -512,7 +568,7 @@ export function setNotify(kind, on) {
 export function meetFriend(friendId) {
   const friend = FRIENDS.find((f) => f.id === friendId);
   setMode("friend");
-  const meets = { ...tag.meets, [friendId]: tag.meets[friendId] + 1 };
+  const meets = { ...tag.meets, [friendId]: (tag.meets[friendId] || 0) + 1 };
   update({ meets: meets, ...metNow(friendId, "🐾 " + getMyDog().name + " met " + friend.name + " · puzzle " + Math.min(meets[friendId], 4) + "/4") }, "Met " + friend.name + " again · puzzle " + meets[friendId] + "/4");
 }
 

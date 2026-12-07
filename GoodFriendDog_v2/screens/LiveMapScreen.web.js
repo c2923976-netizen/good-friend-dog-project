@@ -99,12 +99,13 @@ function placeIcon(type) {
 // FitPins is a "helper component": it must sit INSIDE <MapContainer> so useMap() can give it the
 // map. It draws nothing (returns null); it only moves / zooms the map.
 // [filters] at the end of useEffect = run again every time the filters change.
-function FitPins({ filters, lat, lng }) {
+// spots = where the dog on show's friends are (only the dogs it has met).
+function FitPins({ filters, lat, lng, spots }) {
   const map = useMap();
   useEffect(() => {
     // Collect [lat, lng] pairs of everything that should be visible, starting with Lucky.
     const points = [[lat, lng]];
-    if (filters.friend) FRIEND_SPOTS.forEach((s) => points.push([s.lat, s.lng]));
+    if (filters.friend) spots.forEach((s) => points.push([s.lat, s.lng]));
     PLACES.filter((p) => filters[p.type]).forEach((p) => points.push([p.lat, p.lng]));
     if (points.length === 1) map.setView([lat, lng], 17); // only Lucky: close up
     // fitBounds = zoom out just enough so all points fit, with 50 px of margin.
@@ -158,6 +159,8 @@ export default function LiveMapScreen({ navigation }) {
 
   // Lost or not, and the matching ring colour around Lucky's photo (red when lost, orange otherwise).
   const lost = tag.mode === "lost";
+  // The friends of the dog on show (each dog has its own): only their pins are drawn.
+  const spots = FRIEND_SPOTS.filter((s) => (tag.meets[s.id] || 0) > 0);
   const ring = lost ? "#FF3B30" : "#F2893B";
 
   // A new object: switch one filter on/off (spread, W5S2)
@@ -226,7 +229,7 @@ export default function LiveMapScreen({ navigation }) {
             {/* Friends nearby: tap = photo card under the map */}
             {/* Only when the Friends filter is on. eventHandlers click = what happens when the pin is tapped. */}
             {filters.friend
-              ? FRIEND_SPOTS.map((spot) => {
+              ? spots.map((spot) => {
                   const f = FRIENDS.find((x) => x.id === spot.id);
                   return (
                     <Marker
@@ -256,7 +259,7 @@ export default function LiveMapScreen({ navigation }) {
             </Marker>
             {/* The two invisible helpers that move / zoom the map (see above) */}
             <FollowDog lat={tag.location.lat} lng={tag.location.lng} follow={follow} />
-            <FitPins filters={filters} lat={tag.location.lat} lng={tag.location.lng} />
+            <FitPins filters={filters} lat={tag.location.lat} lng={tag.location.lng} spots={spots} />
           </MapContainer>
 
           {/* Pop-up card for the tapped pin (over the bottom of the map) */}
@@ -278,7 +281,7 @@ export default function LiveMapScreen({ navigation }) {
               <View style={styles.pinInfo}>
                 <Text style={styles.pinTitle}>{friend ? friend.name + " · " + friend.breed : place.name}</Text>
                 <Text style={styles.pinText} numberOfLines={3}>
-                  {friend ? "Friends since " + friend.friendsSince + " · met " + friend.timesMet + " times · " + friend.ownerName : place.text}
+                  {friend ? "Friends since " + friend.friendsSince + " · met " + (tag.meets[friend.id] || 0) + " times · " + friend.ownerName : place.text}
                 </Text>
                 {place && helping.includes(place.id) ? (
                   <Text style={styles.helping}>✓ You're helping. Biscuit's owner got a notification.</Text>
@@ -289,7 +292,7 @@ export default function LiveMapScreen({ navigation }) {
                     onPress={() => (friend ? navigation.navigate("Friends", { screen: "FriendDetail", params: { id: friend.id } }) : placeAction(place))}
                     style={styles.pinButtonShadow}
                   >
-                    <LinearGradient colors={place && place.type === "alert" ? ["#FF6B5E", "#E5263A"] : ["#FFE0B8", "#FFB56B", "#F2893B"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pinButton}>
+                    <LinearGradient colors={place && place.type === "alert" ? ["#FF3B30", "#FF3B30"] : [theme.tint, theme.tint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pinButton}>
                       <Text style={place && place.type === "alert" ? styles.pinButtonTextLight : styles.pinButtonText}>{friend ? "Open profile" : place.action}</Text>
                     </LinearGradient>
                   </PressScale>
@@ -379,8 +382,8 @@ const styles = StyleSheet.create({
   pinText: { fontSize: 13, color: theme.muted },
   pinButtonShadow: { alignSelf: "flex-start", borderRadius: 999, marginTop: 2 },
   pinButton: { borderRadius: 999, paddingHorizontal: 14, height: 32, justifyContent: "center" },
-  pinButtonText: { fontSize: 13, fontWeight: "bold", color: "#3A1F0B" },
-  pinButtonTextLight: { fontSize: 13, fontWeight: "bold", color: "#FFFFFF" },
+  pinButtonText: { fontSize: 15, fontWeight: "600", color: "#FFFFFF" },
+  pinButtonTextLight: { fontSize: 15, fontWeight: "600", color: "#FFFFFF" },
   helping: { fontSize: 13, fontWeight: "bold", color: theme.success },
   // Quick filter buttons: spread evenly across the row; rounded squares with a label under them.
   quickRow: { flexDirection: "row", justifyContent: "space-between" },

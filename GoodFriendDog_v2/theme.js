@@ -14,28 +14,35 @@
 //   (00 = none, FF = full). "#FFFFFF" is white, "#000000" is black.
 
 // The theme object: colour names (what they are used for) → colour codes
+// iOS style (Dec 2026, team request): the colours below are Apple's own iOS system colours (light mode),
+// so every screen looks like a real iPhone app. The app's one accent ("tint") is the brand orange.
 export const theme = {
-  primary: "#0071E3", // blue: main buttons, active choices
-  link: "#0066CC", // blue: text links
-  background: "#F5F5F7", // light grey: screens
-  card: "#FFFFFF", // white: cards
-  text: "#1D1D1F", // near black: titles and text
-  muted: "#6E6E73", // grey: secondary text
-  line: "#E8E8ED", // grey: lines and empty tracks
+  tint: "#E8782F", // the app's accent colour (iOS "tint"): filled buttons, icons, chosen tab, switches
+  tintLight: "#FDEBDD", // the tint on a very light background (iOS "tinted" buttons)
+  primary: "#007AFF", // iOS system blue: text links, "Back", "Edit" / "Done"
+  link: "#007AFF", // iOS system blue: links (phone numbers, emails)
+  background: "#F2F2F7", // iOS grouped background: the light grey behind the white lists
+  card: "#FFFFFF", // white: list groups and cards
+  text: "#000000", // iOS label: titles and text
+  muted: "#8A8A8E", // iOS secondary label: subtitles, hints
+  line: "#E5E5EA", // grey: thin lines and empty tracks
+  separator: "#C6C6C8", // iOS separator: the hairline between list rows
+  fill: "#E3E3E8", // iOS fill: search fields, grey buttons, segmented control track
+  chevron: "#C4C4C7", // the "›" at the end of a tappable row
   dark: "#1D1D1F", // dark cards
   darkCard: "#1C1C1E", // cards on a black screen
   darkMuted: "#A1A1A6", // grey text on dark
   black: "#000000", // black screens (Lost, Tap)
-  danger: "#D70015", // red: LOST
+  danger: "#FF3B30", // iOS system red: LOST, delete
   dangerLight: "#FF3B30", // red dot and LOST switch
-  success: "#248A3D", // green: vaccine, walks
-  successLight: "#34C759", // green dot
+  success: "#248A3D", // green text: vaccine, walks
+  successLight: "#34C759", // iOS system green: dots, switches
   successBg: "#E8F5EC", // light green icon box
   infoBg: "#E5F0FC", // light blue icon box
   tagScreen: "#EDEBE3", // the e-paper screen of the tag
   // Sizes (numbers, not colours). In React Native a plain number means "points",
   // a size that looks the same on every phone screen.
-  space: 20, // the usual gap / padding around things
-  radius: 20, // how round the corners of cards are (borderRadius)
-  radiusLarge: 24, // rounder corners for bigger cards
+  space: 16, // iOS side margin: the usual gap / padding around things
+  radius: 12, // iOS inset-grouped list corners (borderRadius)
+  radiusLarge: 16, // rounder corners for bigger cards
 };

@@ -10,14 +10,17 @@
 //   The whole screen switches between "Ready" and "Found" depending on it.
 // - Ternaries (a ? b : c) pick colours, text and buttons for the two situations.
 // - Navigation with params: tapping the result opens DogResult with only the ids.
-// - StyleSheet: a dark screen (black background) with an orange glowing "orb".
+// - StyleSheet: a black screen in iOS dark-mode style, with a flat orange round "orb".
+//
+// iOS STYLE (Dec 2026, team request): this screen stays black like iOS dark mode: pure black page,
+// a dark grey (#1C1C1E) grouped row for the result, white text, grey (#8E8E93) secondary text.
+// The orb is a flat orange circle (no gradient, no glow).
 import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
 import { FRIENDS } from "../data/mock";
 import { scanNearbyTag } from "../data/tagSimulator";
 import PillButton from "../components/PillButton";
-import { LinearGradient } from "expo-linear-gradient";
 import { PuzzleDogs } from "../components/Brand";
 // PulseRings = radar-like rings that grow and fade, over and over.
 import { PulseRings } from "../components/Motion";
@@ -35,10 +38,10 @@ export default function TapScreen({ navigation }) {
   const dog = found ? FRIENDS.find((f) => f.id === scan.id) : FRIENDS[0];
 
   // LAYOUT, top to bottom:
-  // 1. Title "Tap a tag".
-  // 2. The orb: pulsing rings behind a round gradient with the two puzzle dogs.
+  // 1. Large title "Tap a tag" (left aligned, like iOS).
+  // 2. The orb: pulsing rings behind a flat orange circle with the two puzzle dogs.
   // 3. Status text: "Ready" or "✓ <dog name>".
-  // 4. When found: a card with the dog's photo and name (tap it to open the result).
+  // 4. When found: a dark grouped row with the dog's photo and name (tap it to open the result).
   // 5. One button: "Scan" (when ready) or "Scan again" (when found).
   return (
     <ScrollView style={styles.screen}>
@@ -51,16 +54,12 @@ export default function TapScreen({ navigation }) {
             placed behind the orb with position "absolute" (see ringsLayer in the styles). */}
         <View style={styles.circleArea}>
           <View style={styles.ringsLayer}>
-            <PulseRings color={found ? "#30D158" : "#FFB46B"} size={250} fast={!found} />
+            {/* #30D158 = iOS dark-mode green; theme.tint = the brand orange */}
+            <PulseRings color={found ? "#30D158" : theme.tint} size={250} fast={!found} />
           </View>
-          <LinearGradient
-            colors={found ? ["#FFEBD2", "#E8782F"] : ["#FFE0B8", "#F2893B"]}
-            start={{ x: 0.2, y: 0.1 }}
-            end={{ x: 0.9, y: 1 }}
-            style={[styles.orb, { shadowColor: found ? "#30D158" : "#F2893B" }]}
-          >
+          <View style={styles.orb}>
             <PuzzleDogs size={96} joined={found} />
-          </LinearGradient>
+          </View>
         </View>
 
         {/* Status line: green dog name when found, grey "Ready" otherwise */}
@@ -68,17 +67,19 @@ export default function TapScreen({ navigation }) {
           {found ? "✓ " + dog.name : "Ready"}
         </Text>
 
-        {/* Result card, only when found (": null" = draw nothing otherwise) */}
+        {/* Result row, only when found (": null" = draw nothing otherwise).
+            Like an iOS list row: while the finger is on it, the background turns a lighter grey. */}
         {found ? (
           <Pressable
-            style={styles.resultCard}
+            style={({ pressed }) => [styles.resultCard, pressed ? styles.resultPressed : null]}
             // Pass only the id; the interaction id comes with it (flowchart: { dogId, interactionId })
-            onPress={() =>
+            onPress={() => {
+              buzz("light"); // a small tap on the phone, like the other rows in the app
               navigation.navigate("DogResult", {
                 id: dog.id,
                 interactionId: scan.interactionId,
-              })
-            }
+              });
+            }}
             accessibilityLabel={"Open " + dog.name}
           >
             <Image source={dog.photo} style={styles.resultPhoto} />
@@ -109,81 +110,46 @@ export default function TapScreen({ navigation }) {
   );
 }
 
-// STYLES (dark screen).
+// STYLES (dark screen, iOS dark-mode colours).
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.black },
-  content: { padding: theme.space, paddingTop: 54, gap: 14 },
-  title: { fontSize: 34, fontWeight: "bold", color: "#F5F5F7" },
-  // sub is not used at the moment.
-  sub: { fontSize: 17, color: theme.darkMuted },
+  // paddingTop 50 = the same top space as the other screens' large titles.
+  content: { padding: theme.space, paddingTop: 50, gap: 14 },
+  // iOS large title: 34 bold, left aligned, white on black.
+  title: { fontSize: 34, fontWeight: "bold", color: "#FFFFFF" },
   // A 300-high area that centres the orb. ringsLayer is "absolute" so the rings sit
   // behind the orb (overlapping it) instead of being placed above or below it.
   circleArea: { height: 300, justifyContent: "center", alignItems: "center" },
   ringsLayer: { position: "absolute" },
-  // The orb: a circle (borderRadius = half of 150) with a soft glow (shadow with no offset).
-  // The glow colour is added in the code above (green when found, orange when ready).
+  // The orb: a flat orange circle (borderRadius = half of 150), no shadow.
   orb: {
     width: 150,
     height: 150,
     borderRadius: 75,
+    backgroundColor: theme.tint,
     alignItems: "center",
     justifyContent: "center",
-    shadowOpacity: 0.7,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 0 },
   },
-  // ringBlue, ringGreen, circleBlue, circleGreen and circleText are from the older design
-  // (before the gradient orb and PulseRings); they are not used now.
-  ringBlue: {
-    width: 230,
-    height: 230,
-    borderRadius: 115,
-    borderWidth: 2,
-    borderColor: "#2997FF",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  ringGreen: {
-    width: 230,
-    height: 230,
-    borderRadius: 115,
-    borderWidth: 2,
-    borderColor: "#30D158",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  circleBlue: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: theme.primary,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  circleGreen: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: "#1F9E46",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  circleText: { fontSize: 56, color: "#FFFFFF" },
-  // Status text: grey when ready, green when found.
-  statusReady: { textAlign: "center", fontSize: 15, color: theme.darkMuted },
-  statusFound: { textAlign: "center", fontSize: 15, color: "#30D158" },
-  // Result card: photo, name/breed (flex: 1 takes the middle space) and a "›" arrow in a row.
+  // Status text: iOS dark grey when ready, iOS dark-mode green when found.
+  statusReady: { textAlign: "center", fontSize: 15, color: "#8E8E93" },
+  statusFound: { textAlign: "center", fontSize: 15, fontWeight: "600", color: "#30D158" },
+  // Result row: photo, name/breed (flex: 1 takes the middle space) and a "›" chevron in a row.
+  // #1C1C1E = the iOS dark-mode grouped card colour; radius 12 like every iOS group.
   resultCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 12,
     backgroundColor: theme.darkCard,
     borderRadius: theme.radius,
-    padding: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
   },
-  resultPhoto: { width: 56, height: 56, borderRadius: 14 },
+  // The highlight while pressed (iOS dark-mode row highlight).
+  resultPressed: { backgroundColor: "#3A3A3C" },
+  resultPhoto: { width: 52, height: 52, borderRadius: 10 },
   resultInfo: { flex: 1 },
-  resultName: { fontSize: 19, fontWeight: "bold", color: "#F5F5F7" },
-  resultSub: { fontSize: 13, color: theme.darkMuted, marginTop: 2 },
-  arrow: { fontSize: 28, color: "#8E8E93", marginRight: 6 },
+  resultName: { fontSize: 17, fontWeight: "600", color: "#FFFFFF" },
+  resultSub: { fontSize: 15, color: "#8E8E93", marginTop: 2 },
+  // The iOS chevron at the end of a tappable row (dark-mode grey).
+  arrow: { fontSize: 26, color: "#5A5A5E" },
 });

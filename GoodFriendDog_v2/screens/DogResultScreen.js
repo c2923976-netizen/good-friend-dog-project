@@ -11,6 +11,10 @@
 // - State + useEffect: keep a live copy of the virtual tag (the standard pattern in this app).
 // - Small reusable components (BackButton, InfoRow, PillButton...) keep this file short.
 // - StyleSheet: looks at the bottom, using shared colours from theme.js.
+//
+// iOS STYLE (Dec 2026, team request): grey grouped page (theme.background), white groups with
+// radius 12 and no shadows, a small grey UPPERCASE label like an iPhone Settings header,
+// and the brand orange (theme.tint) only as the accent.
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 // theme = the app's shared colours and spacing (one place to change the whole look).
@@ -25,6 +29,7 @@ import BackButton from "../components/BackButton";
 // InfoRow = one "label ........ value" row inside a white card.
 import InfoRow from "../components/InfoRow";
 import PillButton from "../components/PillButton";
+// LinearGradient is used only for the photo's soft bottom fade (part of the picture, not a decoration).
 import { LinearGradient } from "expo-linear-gradient";
 import { PuzzleDogs } from "../components/Brand";
 // BlinkLed = a small blinking light; PopIn = content that pops into view after a short delay.
@@ -46,10 +51,10 @@ export default function DogResultScreen({ route, navigation }) {
   // LAYOUT, top to bottom:
   // 1. Big photo of the dog that fades into the grey page.
   // 2. Back button ("Tap") and, if lost, a red Lost badge.
-  // 3. Dog name and breed.
-  // 4. Dark "MET" card: puzzle dogs + blinking green light + the tag showing Friend (green).
-  // 5. Peach card: "+1" puzzle piece and the Friendship Puzzle board.
-  // 6. White card: owner name and vaccine date.
+  // 3. Dog name (large title) and breed.
+  // 4. "MET" group: puzzle dogs + blinking green light + the tag showing Friend (green).
+  // 5. Puzzle group: orange "+1" puzzle piece and the Friendship Puzzle board.
+  // 6. White group: owner name and vaccine date.
   // 7. Orange button to message the owner.
   return (
     <ScrollView style={styles.screen}>
@@ -57,7 +62,7 @@ export default function DogResultScreen({ route, navigation }) {
       {/* The gradient goes from see-through to the page colour and sits on top of the photo's bottom edge */}
       <View>
         <Image source={dog.photo} style={styles.hero} />
-        <LinearGradient colors={["rgba(245,245,247,0)", "#F5F5F7"]} style={styles.heroFade} />
+        <LinearGradient colors={["rgba(242,242,247,0)", theme.background]} style={styles.heroFade} />
       </View>
       <View style={styles.content}>
         <View style={styles.topRow}>
@@ -71,13 +76,13 @@ export default function DogResultScreen({ route, navigation }) {
           <Text style={styles.sub}>{dog.breed}</Text>
         </View>
 
-        {/* Dark "MET" card; it pops in 80 ms after the screen opens */}
-        <PopIn delay={80} style={styles.darkCard}>
+        {/* "MET" group; it pops in 80 ms after the screen opens */}
+        <PopIn delay={80} style={styles.groupCard}>
           <View style={styles.darkTop}>
             <View style={styles.ledRow}>
               {/* the two puzzle dogs, clicked together */}
               <PuzzleDogs size={34} joined />
-              <Text style={styles.darkLabel}>MET</Text>
+              <Text style={styles.groupLabel}>MET</Text>
             </View>
             <BlinkLed color="#5E9450" speed={900} size={10} />
           </View>
@@ -87,12 +92,12 @@ export default function DogResultScreen({ route, navigation }) {
 
         {/* New puzzle piece */}
         {/* tag.meets[dog.id] = how many times Lucky has met this dog = how many pieces are shown */}
-        <PopIn delay={160} style={styles.funCard}>
+        <PopIn delay={160} style={styles.groupCard}>
           <Text style={styles.newPiece}>🧩 +1</Text>
-          <PuzzleBoard photo={dog.photo} name={dog.name} pieces={tag.meets[dog.id]} size={44} />
+          <PuzzleBoard photo={dog.photo} name={dog.name} pieces={tag.meets[dog.id] || 0} size={44} />
         </PopIn>
 
-        {/* White info card. `last` on the final row means "no separator line under it" */}
+        {/* White info group. `last` on the final row means "no separator line under it" */}
         <View style={styles.card}>
           <InfoRow label="Owner" value={dog.ownerName} />
           <InfoRow label="Vaccine" value={dog.vaccineValidUntil} valueColor={theme.success} last />
@@ -115,48 +120,32 @@ const styles = StyleSheet.create({
   // (taken out of the normal layout and pinned to the left, right and bottom edges).
   hero: { width: "100%", height: 280 },
   heroFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 90 },
-  content: { padding: theme.space, gap: 12 },
+  content: { padding: theme.space, paddingBottom: 30, gap: 14 },
   // Back button on the left, badge on the right (space-between pushes them apart).
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  // Status badges (pill shapes). badgeNormal is not used at the moment; kept for a "Normal" badge.
-  badgeNormal: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: theme.success,
-    backgroundColor: theme.successBg,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
+  // The red "Lost" capsule: iOS red text on a very light red background.
   badgeLost: {
     fontSize: 13,
-    fontWeight: "bold",
+    fontWeight: "600",
     color: theme.danger,
-    backgroundColor: "#FFF0F0",
+    backgroundColor: "#FFE5E3",
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    overflow: "hidden",
   },
-  // Name and breed.
+  // Name (iOS large title: 34 bold) and breed (secondary grey).
   title: { fontSize: 34, fontWeight: "bold", color: theme.text },
-  sub: { fontSize: 15, color: theme.muted, marginTop: 4 },
-  // The dark "MET" card. (darkId, tagScreen and darkMuted are left over from an older design, not used now.)
-  darkCard: { backgroundColor: theme.dark, borderRadius: theme.radius, padding: 16, gap: 10 },
+  sub: { fontSize: 17, color: theme.muted, marginTop: 2 },
+  // A white iOS group with some padding inside (used for the "MET" and the puzzle groups).
+  groupCard: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 12 },
+  // Top line of the "MET" group: dogs + label on the left, blinking light on the right.
   darkTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  darkLabel: { fontSize: 13, fontWeight: "bold", color: theme.darkMuted },
-  darkId: { fontSize: 12, color: theme.darkMuted },
-  tagScreen: {
-    backgroundColor: theme.tagScreen,
-    color: "#1C1C1E",
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 15,
-  },
+  // Small grey UPPERCASE label, like an iOS section header (13 pt).
+  groupLabel: { fontSize: 13, fontWeight: "600", color: theme.muted, letterSpacing: 0.5 },
   ledRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  darkMuted: { fontSize: 14, color: theme.darkMuted },
-  // White info card, then the peach puzzle card. (match is not used now.)
-  card: { backgroundColor: theme.card, borderRadius: theme.radius },
-  funCard: { backgroundColor: "#FFF4E6", borderRadius: theme.radius, padding: 16, gap: 10, borderWidth: 2, borderColor: "#FFD3A1" },
-  newPiece: { fontSize: 18, fontWeight: "bold", color: "#B4530F" },
-  match: { fontSize: 14, color: "#7A3A0E" },
+  // White info group for the InfoRows (the rows bring their own padding and hairlines).
+  card: { backgroundColor: theme.card, borderRadius: theme.radius, overflow: "hidden" },
+  // "+1" in the brand orange: the new puzzle piece from this meeting.
+  newPiece: { fontSize: 17, fontWeight: "600", color: theme.tint },
 });

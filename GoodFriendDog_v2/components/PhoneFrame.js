@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     right: 0,
     height: 50,
     zIndex: 10, // under the notification banner (zIndex 50)
-    backgroundColor: "rgba(255,255,255,0.95)", // = the tab bar
+    backgroundColor: "#F9F9F9", // the same light grey as the iOS tab bar at the bottom
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "rgba(0,0,0,0.06)",
   },

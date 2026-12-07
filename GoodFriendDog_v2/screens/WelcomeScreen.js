@@ -13,12 +13,15 @@
 // - "State" (useState) is a value the screen remembers; changing it redraws the screen.
 // - useEffect runs code once after the screen first appears (here: start two timers).
 // - StyleSheet.create at the bottom keeps all the looks (sizes, colours) in one place.
+//
+// iOS STYLE (Dec 2026, team request): like the launch screen of an iPhone app: a plain white page,
+// the logo as a flat orange app icon (rounded square, no gradient, no glow) and the name in black.
 
 // Imports: bring in the building blocks this file uses from React, React Native and our own files.
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
-// LinearGradient paints a smooth fade from one colour to another (extra Expo package).
-import { LinearGradient } from "expo-linear-gradient";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+// theme = the app's shared colours (theme.tint is the brand orange, theme.text is black).
+import { theme } from "../theme";
 // PuzzleDogs = our drawing of two dog halves; PopIn = a small "pop into view" animation.
 import { PuzzleDogs } from "../components/Brand";
 import { PopIn } from "../components/Motion";
@@ -44,43 +47,38 @@ export default function WelcomeScreen({ onDone }) {
 
   // LAYOUT (outside to inside):
   // 1. Pressable = the whole screen is one big button; tapping it calls onDone (skip the intro).
-  // 2. Outer LinearGradient = the soft peach-to-orange background.
-  // 3. Inner LinearGradient = the orange rounded square (the app logo) holding the puzzle dogs.
-  // 4. The app name, shown only once the dogs have joined.
+  //    It is also the white page itself (styles.screen).
+  // 2. The orange rounded square (the app logo, like an app icon) holding the puzzle dogs.
+  // 3. The app name, shown only once the dogs have joined.
   // `joined ? (...) : null` is a ternary: "if joined, draw the name, otherwise draw nothing".
   return (
-    <Pressable style={styles.flex} onPress={onDone} accessibilityLabel="Open the app">
-      <LinearGradient colors={["#FFF4E6", "#FFE0B8", "#FFC07A"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.screen}>
-        <LinearGradient colors={["#FFC07A", "#E8782F"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
-          <PuzzleDogs size={104} joined={joined} />
-        </LinearGradient>
-        {joined ? (
-          <PopIn delay={200}>
-            <Text style={styles.name}>Good Friend Dog</Text>
-          </PopIn>
-        ) : null}
-      </LinearGradient>
+    <Pressable style={styles.screen} onPress={onDone} accessibilityLabel="Open the app">
+      <View style={styles.logo}>
+        <PuzzleDogs size={104} joined={joined} />
+      </View>
+      {joined ? (
+        <PopIn delay={200}>
+          <Text style={styles.name}>Good Friend Dog</Text>
+        </PopIn>
+      ) : null}
     </Pressable>
   );
 }
 
 // STYLES: all the looks of this screen, created once (StyleSheet.create).
 const styles = StyleSheet.create({
-  // flex: 1 = "take all the available space", so the tap area fills the whole screen.
-  flex: { flex: 1 },
+  // flex: 1 = "take all the available space", so the white page (and the tap area) fills the whole screen.
   // Centre everything both ways; gap = space between the logo and the name.
-  screen: { flex: 1, alignItems: "center", justifyContent: "center", gap: 18 },
-  // The orange logo square: fixed size, rounded corners, and an orange glow (shadow) under it.
+  screen: { flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", gap: 20 },
+  // The logo: a flat orange square with iOS app-icon corners (about 22 % of its size), no shadow.
   logo: {
     width: 150,
     height: 150,
-    borderRadius: 36,
+    borderRadius: 34,
+    backgroundColor: theme.tint,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#E8782F",
-    shadowOpacity: 0.45,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 14 },
   },
-  name: { fontSize: 30, fontWeight: "bold", color: "#3A1F0B" },
+  // The app name: 28 pt bold in iOS black, with the small letter spacing Apple uses for big titles.
+  name: { fontSize: 28, fontWeight: "700", color: theme.text, letterSpacing: 0.3 },
 });
