@@ -222,3 +222,6 @@ credit). Replace them with the team's own photos before the final presentation.
   The upload was verified on COM11. In the temporary single-channel test, the LED
   visibly flashed green after the lost command. The channel mapping and actual
   colours still need confirmation.
+- OLED bench test: JMD0.96A-2, I2C address 0x3C verified on COM11.
+  OLED GND to GND, VCC to 3V3, SCL to D5, and SDA to D4.
+  hardware/GoodFriendDogOled displays HELLO, LUCKY! using the built-in Wire library.
