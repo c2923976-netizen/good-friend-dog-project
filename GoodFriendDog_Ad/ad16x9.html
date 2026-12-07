@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Good Friend Dog – Ad (16:9)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+  /* the 1920×1080 canvas, scaled to fit the window */
+  canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080" aria-label="Good Friend Dog advert (click to replay)"></canvas>
+<script>
+// Good Friend Dog — 16:9 advert drawn on a canvas.
+// render(t) draws the frame at t seconds, so the same code plays here and is recorded to MP4 (record.js).
+const W = 1920, H = 1080, FADE = 0.5;
+const canvas = document.getElementById("c");
+let ctx = canvas.getContext("2d"); // swapped to a layer during cross-fades
+const FONT = '"Segoe UI", -apple-system, "SF Pro Display", Inter, sans-serif';
+
+// ---------- assets ----------
+const FILES = {
+  lucky: "assets/lucky.jpg", coco: "assets/coco.jpg",
+  mydog: "assets/app/mydog.png", tap: "assets/app/tap.png", tap_found: "assets/app/tap_found.png",
+  result: "assets/app/result.png", chats: "assets/app/chats.png", chat: "assets/app/chat.png",
+  checkins_top: "assets/app/checkins_top.png", checkins_walks: "assets/app/checkins_walks.png",
+  settings: "assets/app/settings.png", lost_alert: "assets/app/lost_alert.png",
+  friend_lost: "assets/app/friend_lost.png", lost: "assets/app/lost.png",
+};
+const IMG = {};
+const DARK = { tap: true, tap_found: true, lost: true };
+function loadAll() {
+  return Promise.all(Object.entries(FILES).map(([k, src]) => new Promise((ok, fail) => {
+    const im = new Image();
+    im.onload = () => { IMG[k] = im; ok(); };
+    im.onerror = () => fail(new Error("missing " + src));
+    im.src = src;
+  })));
+}
+
+// ---------- helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const outCubic = (p) => 1 - Math.pow(1 - p, 3);
+const outBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const prog = (t, start, len) => clamp((t - start) / len);
+
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+
+// image drawn like CSS object-fit: cover
+function cover(c, im, x, y, w, h, zoom = 1, fx = 0.5, fy = 0.5) {
+  const s = Math.max(w / im.width, h / im.height) * zoom;
+  const dw = im.width * s, dh = im.height * s;
+  c.drawImage(im, x + (w - dw) * fx, y + (h - dh) * fy, dw, dh);
+}
+
+// text that rises in; shrinks to fit maxW
+function text(str, x, y, o) {
+  const size = o.size || 40, weight = o.weight || "600", t = o.t, delay = o.delay || 0;
+  const p = t === undefined ? 1 : outCubic(prog(t, delay, 0.7));
+  if (p <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= p;
+  let fs = size;
+  ctx.font = weight + " " + fs + "px " + FONT;
+  ctx.letterSpacing = o.spacing || "0px";
+  if (o.maxW) while (ctx.measureText(str).width > o.maxW && fs > 12) { fs -= 2; ctx.font = weight + " " + fs + "px " + FONT; }
+  ctx.fillStyle = o.color || "#fff";
+  ctx.textAlign = o.align || "left";
+  ctx.textBaseline = "alphabetic";
+  if (o.shadow) { ctx.shadowColor = o.shadow; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6; }
+  ctx.fillText(str, x, y + (1 - p) * 34);
+  ctx.restore();
+}
+
+// left-hand copy block used by most scenes: small label, two big lines, a sub line
+function copy(t, x, y, label, big, sub, dark, labelColor, maxW = 760) {
+  text(label, x, y, { t, delay: 0.15, size: 30, weight: "bold", color: labelColor || "#F2893B", spacing: "5px", maxW });
+  big.forEach((line, i) => text(line, x, y + 100 + i * 92, { t, delay: 0.3 + i * 0.15, size: 82, weight: "bold", color: dark ? "#fff" : "#1D1D1F", maxW }));
+  if (sub) text(sub, x, y + 100 + big.length * 92 + 20, { t, delay: 0.75, size: 38, weight: "400", color: dark ? "#C7C7CC" : "#6E6E73", maxW });
+}
+
+// ---------- the phone: a screenshot inside an iPhone-like frame, pre-drawn once per screen ----------
+const SH = 860, SW = Math.round(SH * 390 / 844), BEZ = 16, M = 90;
+const PHONES = {};
+function phone(key) {
+  if (PHONES[key]) return PHONES[key];
+  const c = document.createElement("canvas");
+  c.width = SW + 2 * BEZ + 2 * M; c.height = SH + 2 * BEZ + 2 * M;
+  const p = c.getContext("2d");
+  const bx = M, by = M, bw = SW + 2 * BEZ, bh = SH + 2 * BEZ;
+  p.save();
+  p.shadowColor = "rgba(40,20,5,0.38)"; p.shadowBlur = 70; p.shadowOffsetY = 34;
+  rr(p, bx, by, bw, bh, 70); p.fillStyle = "#0B0B0C"; p.fill();
+  p.restore();
+  rr(p, bx + 1.5, by + 1.5, bw - 3, bh - 3, 69); p.strokeStyle = "#48484A"; p.lineWidth = 3; p.stroke();
+  // screen
+  p.save();
+  rr(p, bx + BEZ, by + BEZ, SW, SH, 54); p.clip();
+  p.imageSmoothingQuality = "high";
+  p.drawImage(IMG[key], bx + BEZ, by + BEZ, SW, SH);
+  // status bar: time + battery
+  const ink = DARK[key] ? "#fff" : "#000";
+  p.fillStyle = ink; p.font = "600 17px " + FONT; p.textAlign = "center";
+  p.fillText("9:41", bx + BEZ + 62, by + BEZ + 33);
+  rr(p, bx + BEZ + SW - 62, by + BEZ + 20, 30, 14, 4); p.strokeStyle = ink; p.globalAlpha = 0.5; p.lineWidth = 1.5; p.stroke();
+  p.globalAlpha = 1; rr(p, bx + BEZ + SW - 60, by + BEZ + 22, 22, 10, 2.5); p.fill();
+  p.restore();
+  // Dynamic Island
+  rr(p, bx + bw / 2 - 62, by + BEZ + 12, 124, 34, 17); p.fillStyle = "#000"; p.fill();
+  PHONES[key] = c;
+  return c;
+}
+// draw a phone centred at (cx, cy); "over" = a second screen fading in on top
+function drawPhone(key, cx, cy, s = 1, rot = 0, a = 1, over, overA = 0) {
+  const c = phone(key);
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.translate(cx, cy); ctx.rotate(rot * Math.PI / 180); ctx.scale(s, s);
+  ctx.drawImage(c, -c.width / 2, -c.height / 2);
+  if (over && overA > 0) { ctx.globalAlpha *= overA; const o = phone(over); ctx.drawImage(o, -o.width / 2, -o.height / 2); }
+  ctx.restore();
+}
+// slide up + fade in
+function phoneIn(t, delay) { const p = outCubic(prog(t, delay, 0.9)); return { a: p, dy: (1 - p) * 160 }; }
+
+// ---------- the logo, drawn from the same paths as the app's DogLogo ----------
+const LEFT = [
+  ["M18 36 Q18 26 28 26 H56 V46 C64 42 74 48 74 58 C74 68 64 74 56 70 V94 H28 Q18 94 18 84 Z", "#FFF4E6"],
+  ["M21 30 Q32 21 44 30 L37 52 Q25 47 21 30 Z", "#3B2A20"],
+  ["M38.4 50 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0", "#2A1C14"],
+  ["M64 57 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0", "#1B1210"],
+].map(([d, f]) => [new Path2D(d), f]);
+const RIGHT = [
+  ["M62 26 H92 Q102 26 102 36 V84 Q102 94 92 94 H62 V72 C70 76 80 70 80 58 C80 46 70 40 62 44 Z", "#7A4524"],
+  ["M99 30 Q88 21 76 30 L83 52 Q95 47 99 30 Z", "#3B2A20"],
+  ["M82.4 62 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0", "#FFF4E6"],
+].map(([d, f]) => [new Path2D(d), f]);
+const CHIN = new Path2D("M48 94 C48 100 56 104 60 104 C64 104 72 100 72 94 Z");
+function drawHalf(parts, cx, cy, s, dx, rot) {
+  ctx.save();
+  ctx.translate(cx + dx, cy); ctx.rotate(rot * Math.PI / 180); ctx.scale(s, s); ctx.translate(-60, -60);
+  parts.forEach(([path, fill]) => { ctx.fillStyle = fill; ctx.fill(path); });
+  ctx.restore();
+}
+function drawLogo(cx, cy, size) {
+  const s = size / 120;
+  ctx.save();
+  ctx.translate(cx - size / 2, cy - size / 2); ctx.scale(s, s);
+  ctx.shadowColor = "rgba(120,50,0,0.45)"; ctx.shadowBlur = 30 / s; ctx.shadowOffsetY = 16 / s;
+  const g = ctx.createLinearGradient(0, 0, 120, 120); g.addColorStop(0, "#FFC07A"); g.addColorStop(1, "#E8782F");
+  rr(ctx, 0, 0, 120, 120, 28); ctx.fillStyle = g; ctx.fill();
+  ctx.shadowColor = "transparent";
+  [...LEFT, ...RIGHT].forEach(([path, fill]) => { ctx.fillStyle = fill; ctx.fill(path); });
+  ctx.globalAlpha *= 0.9; ctx.fillStyle = "#FFF4E6"; ctx.fill(CHIN);
+  ctx.restore();
+}
+
+// ---------- backgrounds ----------
+function orangeBg() {
+  const g = ctx.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, W * 0.62);
+  g.addColorStop(0, "#FFC07A"); g.addColorStop(1, "#E8782F");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function darkBg(glow) {
+  const g = ctx.createRadialGradient(W * 0.68, H * 0.5, 0, W * 0.68, H * 0.5, W * 0.6);
+  g.addColorStop(0, glow || "#2C2C2E"); g.addColorStop(1, "#000");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function lightBg(warm) {
+  ctx.fillStyle = warm ? "#FFF4E6" : "#F5F5F7"; ctx.fillRect(0, 0, W, H);
+  // two soft orange blobs
+  [[W * 0.78, H * 0.2, 520], [W * 0.62, H * 0.95, 420]].forEach(([x, y, r]) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, warm ? "rgba(255,181,107,0.45)" : "rgba(255,181,107,0.28)"); g.addColorStop(1, "rgba(255,181,107,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  });
+}
+function rings(cx, cy, t, color, every = 1.3) {
+  for (let k = 0; k < 3; k++) {
+    const p = ((t + k * every / 3) % every) / every;
+    ctx.beginPath(); ctx.arc(cx, cy, 260 + p * 520, 0, Math.PI * 2);
+    ctx.strokeStyle = color; ctx.globalAlpha = 0.55 * (1 - p); ctx.lineWidth = 4; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+function pill(x, y, label, bg, fg, size = 30, t, delay = 0) {
+  const p = t === undefined ? 1 : outBack(prog(t, delay, 0.6));
+  if (p <= 0) return;
+  ctx.save();
+  ctx.font = "bold " + size + "px " + FONT;
+  const w = ctx.measureText(label).width + size * 1.6, h = size * 2;
+  ctx.translate(x + w / 2, y + h / 2); ctx.scale(p, p); ctx.globalAlpha *= clamp(p);
+  ctx.shadowColor = "rgba(120,50,0,0.25)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+  rr(ctx, -w / 2, -h / 2, w, h, h / 2); ctx.fillStyle = bg; ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(label, 0, 2);
+  ctx.restore();
+}
+
+// ---------- scenes ----------
+const SCENES = [
+  { dur: 4.6, draw: intro },
+  { dur: 5.2, draw: meetLucky },
+  { dur: 6.2, draw: tapScene },
+  { dur: 5.6, draw: puzzleScene },
+  { dur: 6.0, draw: messagesScene },
+  { dur: 6.4, draw: lostScene },
+  { dur: 6.0, draw: everydayScene },
+  { dur: 5.6, draw: endCard },
+];
+let acc = 0;
+SCENES.forEach((s, i) => { s.start = acc; acc += s.dur - (i < SCENES.length - 1 ? FADE : 0); });
+const DURATION = acc;
+
+// 1 — the two puzzle dogs meet and become the logo
+function intro(t) {
+  orangeBg();
+  const cx = W / 2, cy = 400, s = 3.4;
+  const p = outBack(prog(t, 0.2, 1.2));
+  drawHalf(LEFT, cx, cy, s, -700 * (1 - p), -28 * (1 - p));
+  drawHalf(RIGHT, cx, cy, s, 700 * (1 - p), 28 * (1 - p));
+  const b = prog(t, 1.25, 0.8); // "click" burst when they join
+  if (b > 0 && b < 1) { ctx.beginPath(); ctx.arc(cx, cy, 60 + b * 420, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.globalAlpha = 0.9 * (1 - b); ctx.lineWidth = 8; ctx.stroke(); ctx.globalAlpha = 1; }
+  text("Good Friend Dog", cx, 790, { t, delay: 1.5, size: 120, weight: "bold", align: "center", shadow: "rgba(120,50,0,0.35)" });
+  text("Dogs say hello with their tags.", cx, 875, { t, delay: 1.9, size: 46, weight: "500", align: "center", color: "#FFF4E6" });
+}
+
+// 2 — Lucky, slow zoom
+function meetLucky(t) {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  // photo pushed to the right; the words sit low on the left, under a dark fade
+  ctx.save(); ctx.translate(380, 0);
+  cover(ctx, IMG.lucky, 0, 0, W, H, 1.16 - 0.1 * outCubic(prog(t, 0, 5.2)), 0.5, 0.4);
+  ctx.restore();
+  const edge = ctx.createLinearGradient(380, 0, 820, 0); // hide the photo's left edge
+  edge.addColorStop(0, "#000"); edge.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = edge; ctx.fillRect(0, 0, 820, H); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 381, H);
+  const g = ctx.createLinearGradient(0, 0, 1250, 0);
+  g.addColorStop(0, "rgba(0,0,0,0.9)"); g.addColorStop(0.55, "rgba(0,0,0,0.6)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const b = ctx.createLinearGradient(0, H * 0.45, 0, H);
+  b.addColorStop(0, "rgba(0,0,0,0)"); b.addColorStop(1, "rgba(0,0,0,0.55)");
+  ctx.fillStyle = b; ctx.fillRect(0, 0, W, H);
+  copy(t, 140, 560, "MEET LUCKY", ["Every walk is a", "chance to make friends."], "One smart tag. One friendly app.", true, "#FFB56B", 940);
+}
+
+// 3 — Tap: two tags meet
+function tapScene(t) {
+  darkBg();
+  const cx = 1380, cy = 540;
+  const found = prog(t, 2.6, 0.4);
+  rings(cx, cy, t, found > 0 ? "#30D158" : "#FFB46B");
+  const pi = phoneIn(t, 0.1);
+  drawPhone("tap", cx, cy + pi.dy, 1, 0, pi.a, "tap_found", found);
+  copy(t, 140, 380, "TAP", ["Two tags meet.", "Two dogs connect."], "Tap a tag and see who your dog just met.", true);
+  pill(140, 800, "✓  Lucky met Coco", "#30D158", "#fff", 30, t, 3.0);
+}
+
+// 4 — the friendship puzzle
+function puzzleScene(t) {
+  lightBg(true);
+  const pi = phoneIn(t, 0.1);
+  drawPhone("result", 560, 540 + pi.dy, 1, -3, pi.a);
+  copy(t, 1000, 250, "FRIENDSHIP PUZZLE", ["Every meeting", "adds a piece."], "Four meetings and they are best friends.", false, null, 820);
+  // the friend's photo in 4 pieces, one per meeting
+  const size = 150, gap = 10, x0 = 1000, y0 = 640, im = IMG.coco;
+  const side = Math.min(im.width, im.height), sx = (im.width - side) / 2, sy = (im.height - side) / 2;
+  for (let k = 0; k < 4; k++) {
+    const col = k % 2, row = Math.floor(k / 2), x = x0 + col * (size + gap), y = y0 + row * (size + gap);
+    rr(ctx, x, y, size, size, 22); ctx.setLineDash([10, 8]); ctx.strokeStyle = "#E5C29E"; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
+    const p = outBack(prog(t, 1.2 + k * 0.45, 0.5));
+    if (p > 0) {
+      ctx.save();
+      ctx.translate(x + size / 2, y + size / 2); ctx.scale(p, p); ctx.globalAlpha *= clamp(p);
+      rr(ctx, -size / 2, -size / 2, size, size, 22); ctx.clip();
+      ctx.drawImage(im, sx + col * side / 2, sy + row * side / 2, side / 2, side / 2, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  }
+  text(["1 / 4", "2 / 4", "3 / 4", "4 / 4"][clamp(Math.floor((t - 1.2) / 0.45), 0, 3)], 1350, 760, { t, delay: 1.2, size: 64, weight: "bold", color: "#3A1F0B" });
+  pill(1350, 800, "Best friends!", "#F2893B", "#fff", 30, t, 3.2);
+}
+
+// 5 — Messages
+function messagesScene(t) {
+  lightBg(false);
+  const a = phoneIn(t, 0.1), b = phoneIn(t, 0.45);
+  drawPhone("chats", 1200, 545 + a.dy, 0.96, -4, a.a);
+  drawPhone("chat", 1600, 535 + b.dy, 0.96, 4, b.a);
+  copy(t, 140, 380, "MESSAGES", ["Met a new friend?", "Say hi to the owner."], "Plan the next walk in a chat.", false, null, 820);
+}
+
+// 6 — Lost dog alert
+function lostScene(t) {
+  const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+  darkBg("rgb(" + Math.round(70 + 40 * pulse) + ",12,10)");
+  const a = phoneIn(t, 0.1), b = phoneIn(t, 0.5);
+  drawPhone("lost", 1200, 545 + a.dy, 0.96, -4, a.a);
+  drawPhone("lost_alert", 1600, 535 + b.dy, 0.96, 4, b.a, "friend_lost", prog(t, 3.4, 0.4));
+  // blinking LOST badge
+  if (t > 0.15) {
+    const on = Math.floor(t * 2.5) % 2 === 0;
+    ctx.save(); ctx.globalAlpha *= on ? 1 : 0.4;
+    rr(ctx, 140, 330, 170, 60, 30); ctx.fillStyle = "#FF3B30"; ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 28px " + FONT; ctx.letterSpacing = "4px"; ctx.textBaseline = "middle"; ctx.fillText("● LOST", 162, 362);
+    ctx.restore();
+  }
+  copy(t, 140, 380, "", ["Lost dog?", "The whole pack knows."], "Friends nearby get an alert at once.", true, null, 820);
+}
+
+// 7 — every day: check-ins, my dog, my dogs
+function everydayScene(t) {
+  lightBg(true);
+  const a = phoneIn(t, 0.1), b = phoneIn(t, 0.3), c = phoneIn(t, 0.5);
+  drawPhone("checkins_top", 1090, 560 + a.dy, 0.84, -8, a.a);
+  drawPhone("settings", 1730, 560 + c.dy, 0.82, 8, c.a);
+  drawPhone("mydog", 1400, 530 + b.dy, 0.92, 0, b.a);
+  copy(t, 140, 380, "EVERY DAY", ["Walks, vet visits", "and all your dogs."], "Walk calendar, photos, vet booking.", false, null, 760);
+}
+
+// 8 — end card
+function endCard(t) {
+  orangeBg();
+  const p = outBack(prog(t, 0.15, 0.9));
+  ctx.save(); ctx.globalAlpha *= clamp(p * 1.4);
+  ctx.translate(W / 2, 360); ctx.rotate((1 - p) * -0.35); ctx.scale(Math.max(p, 0.01), Math.max(p, 0.01));
+  drawLogo(0, 0, 280);
+  ctx.restore();
+  text("Good Friend Dog", W / 2, 640, { t, delay: 0.6, size: 120, weight: "bold", align: "center", shadow: "rgba(120,50,0,0.35)" });
+  text("Dogs say hello with their tags.", W / 2, 720, { t, delay: 0.9, size: 46, weight: "500", align: "center", color: "#FFF4E6" });
+  ctx.save(); ctx.font = "bold 34px " + FONT;
+  const w = ctx.measureText("Try the interactive prototype").width + 54;
+  ctx.restore();
+  pill(W / 2 - w / 2, 800, "Try the interactive prototype", "#fff", "#B4530F", 34, t, 1.4);
+  text("CPD · Group 3", W / 2, 1010, { t, delay: 1.8, size: 28, weight: "600", align: "center", color: "#FFE0B8" });
+}
+
+// ---------- compose a frame ----------
+const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+function render(t) {
+  ctx.globalAlpha = 1;
+  SCENES.forEach((s, i) => {
+    const local = t - s.start;
+    if (local < 0 || local >= s.dur) return;
+    if (i > 0 && local < FADE) {
+      // cross-fade: draw the new scene on a layer, then blend it over the old one
+      const real = ctx;
+      layerCtx.clearRect(0, 0, W, H);
+      window.ctxSwap(layerCtx); s.draw(local); window.ctxSwap(real);
+      ctx.globalAlpha = local / FADE; ctx.drawImage(layer, 0, 0); ctx.globalAlpha = 1;
+    } else s.draw(local);
+  });
+}
+const layerCtx = layer.getContext("2d");
+window.ctxSwap = (c) => { ctx = c; };
+
+// ---------- play in the window (click to replay) ----------
+function fit() { const k = Math.min(innerWidth / W, innerHeight / H); canvas.style.width = W * k + "px"; canvas.style.height = H * k + "px"; }
+addEventListener("resize", fit); fit();
+let t0 = 0, playing = false;
+function play() { t0 = performance.now(); if (!playing) { playing = true; requestAnimationFrame(tick); } }
+function tick(now) {
+  const t = (now - t0) / 1000;
+  render(Math.min(t, DURATION - 0.001));
+  if (t < DURATION) requestAnimationFrame(tick); else playing = false;
+}
+canvas.addEventListener("click", play);
+
+// ---------- recording (used by record.js): canvas → MP4 with the browser's own encoder ----------
+window.recordAd = function () {
+  return new Promise((done) => {
+    const stream = canvas.captureStream(30);
+    const rec = new MediaRecorder(stream, { mimeType: "video/mp4;codecs=avc1.640028", videoBitsPerSecond: 12000000 });
+    const chunks = [];
+    let frames = 0;
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { window.adBlob = new Blob(chunks, { type: "video/mp4" }); done({ size: window.adBlob.size, frames, seconds: DURATION }); };
+    render(0);
+    rec.start(1000);
+    const start = performance.now();
+    function step(now) {
+      const t = (now - start) / 1000;
+      render(Math.min(t, DURATION - 0.001)); frames++;
+      if (t < DURATION + 0.3) requestAnimationFrame(step); else rec.stop();
+    }
+    requestAnimationFrame(step);
+  });
+};
+window.readBlob = async function (from, len) {
+  const buf = new Uint8Array(await window.adBlob.slice(from, from + len).arrayBuffer());
+  let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+
+loadAll().then(() => { window.adReady = true; if (!navigator.webdriver) play(); else render(0); });
+</script>
+</body>
+</html>

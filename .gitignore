@@ -1,0 +1,33 @@
+# Good Friend Dog — team repo. Keep it light: no installed packages, no duplicates, no secrets.
+
+# installed packages (teammates run `npm install` themselves)
+node_modules/
+node_modules.zip
+
+# Expo / build output
+.expo/
+dist/
+web-build/
+
+# the built website lives in its own repo (c2923976-netizen/good-friend-dog, GitHub Pages)
+good-friend-dog/
+gfd-pages-repo*/
+
+# zips are copies of folders that are already in the repo
+*.zip
+
+# old backup (same app as GoodFriendDog_v2, before the glass removal)
+GoodFriendDog_v2_backup_before_glass/
+
+# personal / machine settings and secrets
+.claude/settings.local.json
+.env
+.env.*
+*.key
+*.pem
+*.p12
+
+# system junk
+.DS_Store
+Thumbs.db
+desktop.ini

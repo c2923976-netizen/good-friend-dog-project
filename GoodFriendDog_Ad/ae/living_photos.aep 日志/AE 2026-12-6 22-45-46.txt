@@ -1,0 +1,32 @@
+Adobe After Effects v26.5 Windows 64 为项目“living_photos.aep”渲染日志
+
+渲染在“22:45:46”的“2026/12/6”上开始
+
+  “2026/12/6”“22:45:48”: 开始合成“shiba_tag”。
+
+  输出到: C:\Users\anhua\Desktop\CPD\Group Project\GoodFriendDog_Ad\assets\clips\shiba_tag.mp4    “2026/12/6”“22:45:53”: 完成的合成“shiba_tag”。
+
+
+  “2026/12/6”“22:45:53”: 开始合成“bench_phone”。
+
+  输出到: C:\Users\anhua\Desktop\CPD\Group Project\GoodFriendDog_Ad\assets\clips\bench_phone.mp4    “2026/12/6”“22:45:58”: 完成的合成“bench_phone”。
+
+
+  “2026/12/6”“22:45:58”: 开始合成“lost_street”。
+
+  输出到: C:\Users\anhua\Desktop\CPD\Group Project\GoodFriendDog_Ad\assets\clips\lost_street.mp4    “2026/12/6”“22:46:02”: 完成的合成“lost_street”。
+
+
+  “2026/12/6”“22:46:02”: 开始合成“stranger_tap”。
+
+  输出到: C:\Users\anhua\Desktop\CPD\Group Project\GoodFriendDog_Ad\assets\clips\stranger_tap.mp4    “2026/12/6”“22:46:06”: 完成的合成“stranger_tap”。
+
+
+  “2026/12/6”“22:46:06”: 开始合成“reunion”。
+
+  输出到: C:\Users\anhua\Desktop\CPD\Group Project\GoodFriendDog_Ad\assets\clips\reunion.mp4    “2026/12/6”“22:46:11”: 完成的合成“reunion”。
+
+
+  已用总时间: 25 秒
+日志在“22:46:11”的“2026/12/6”上关闭
+

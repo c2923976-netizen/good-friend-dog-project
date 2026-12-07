@@ -1,0 +1,207 @@
+# Good Friend Dog — notes for coding agents
+
+Group project for the **Creative Programming Design (CPD)** course, A.Y. 2026/27.
+A React Native (Expo SDK 57) app for a smart dog tag. Dogs meet on walks, their tags
+recognise each other (like dogs sniffing), and the app keeps friends, check-ins and
+meetups. The hardware tag and the Node-RED server are not ready yet, so a virtual tag
+(`data/tagSimulator.js`) stands in for them.
+
+## Hard rules
+
+1. **JavaScript only.** Every file is `.js`. No TypeScript, no other languages.
+2. **The slides-only rule has been lifted by the team (Dec 2026).** Any React Native /
+   Expo feature or well-known library may be used (animations, timers, persistence,
+   gradients, icons, maps, fetch...). Prefer Expo-compatible packages and keep the code
+   readable for the team. The list below is what the existing code was originally limited to:
+   - Components: `View`, `Text`, `Image` (with `require`), `ScrollView`, `Button`,
+     `Pressable`, `TextInput` (`value`, `onChangeText`, `placeholder`), `FlatList`
+     (`data`, `keyExtractor`, `renderItem`).
+   - `StyleSheet.create`, Flexbox (`flexDirection`, `justifyContent`, `alignItems`,
+     `flex`, `gap`), margin/padding, `borderRadius`, `borderWidth`, colours, font size/weight.
+   - Hooks: `useState`, `useEffect(() => {...}, [])` only.
+   - Props and callback props (data down, events up). Update state with a NEW array/object
+     (spread, `map`, `filter`), never `push` or in-place changes.
+   - Navigation: `NavigationContainer`, `createNativeStackNavigator`,
+     `createBottomTabNavigator`, `navigation.navigate(name, params)`, `route.params`,
+     `navigation.goBack()`, `screenOptions={{ headerShown: false }}`, `options` with title.
+   - Pass only the `id` in params and `find` the item in one data source.
+   - Empty / loading / error states; `accessibilityLabel` on buttons.
+   - Plain JavaScript from Weeks 1–3 (functions, arrow functions, objects, arrays,
+     destructuring, spread, `map`/`filter`/`find`, ternary, `Math.random`, `Date`).
+   (Formerly not used: Animated, timers, Context/Redux, AsyncStorage, `Pressable` style
+   functions, SVG, gradients, shadows, `position: "absolute"`, extra npm packages. These are
+   now allowed.) The live map was the first exception: `screens/LiveMapScreen.web.js` uses `leaflet` +
+   `react-leaflet` (OpenStreetMap) and `setInterval` for live tracking; it runs on the web only.
+   `screens/LiveMapScreen.js` is the slides-only fallback for the phone app (APK). Keep the
+   exception inside those two files.
+3. Comment the code like the existing files: short comments that name the slide a
+   pattern comes from, e.g. `(W6S1, E2)`. Everyone in the team must be able to explain it.
+4. Keep the folder structure: `App.js`, `theme.js`, `data/`, `components/`, `screens/`
+   (later `services/` for Node-RED calls, as in W6S1 slide 25).
+
+## Run
+
+```
+npm install
+npx expo start          # course app on Android: scan the QR code
+npx expo start --web    # browser; on a phone: http://<laptop IPv4>:8081
+```
+
+Quick compile check: `npx expo export --platform web --output-dir <temp folder>`.
+
+## Structure
+
+| File | Role |
+|---|---|
+| `App.js` | 5 bottom tabs; stacks inside My Dog, Friends, Tap |
+| `theme.js` | colours and spacing (orange brand, Apple-like greys) |
+| `data/mock.js` | data contract as mock data: `myDog`, `FRIENDS`, `TAG_MODES`, `CHECKINS`, `LAST_INTERACTION` |
+| `data/tagSimulator.js` | virtual tag: state + functions + change callbacks (stand-in for hardware/Node-RED) |
+| `components/` | `Segmented`, `PillButton`, `InfoRow`, `DogRow`, `BackButton`, `FurCard`, `RoundButton`, `Brand`, `Motion` |
+| `components/Brand.js` | SVG brand art (`react-native-svg`): `DogLogo` (two dog faces merged, Finder-style), `PuzzleDogs` (two halves that spring together; `joined` prop), `GhostDog` (peeking dog silhouette) |
+| `components/Motion.js` | Animated helpers: `PressScale` (squeeze on touch), `BlinkLed`, `PopIn`, `Confetti`, `PulseRings` |
+| `components/PillButton.js` | gradient pill (`primary` / `danger` / `light` / `outlineDark`), shadow, ghost dog peeks on press |
+| `components/FurCard.js` | canvas "dogcard": white → fur colour gradient, photo backdrop on the right, watermark dog, puzzle notch |
+| `components/RoundButton.js` | round orange gradient button for icons (Ionicons) |
+| `components/PhoneFrame.js` | web only, window ≥ 500 px wide: draws the app inside an iPhone frame (status bar, Dynamic Island, home indicator). On a phone it renders the app full screen. `App.js` tells it which screens are dark (`DARK_SCREENS`) |
+| `screens/MyDogScreen.js` | My Dog: photo, tag preview (4 modes), cards, Report lost |
+| `screens/EditProfileScreen.js` | edit profile, link tag ID, Normal/Lost, Save & Sync + sync status |
+| `screens/LostScreen.js` | Lost mode, stranger taps, Mark as found |
+| `screens/TagDemoScreen.js` | Virtual tag device view, 8-step guided demo, event log |
+| `screens/LiveMapScreen.web.js` | Live OpenStreetMap: Lucky moving (trail), friends, lost circle, stranger taps |
+| `screens/LiveMapScreen.js` | Phone-app fallback: last GPS point as text |
+| `data/fun.js` | creative features: `sniffMatch` (personality %), `BARKS`, `badges(tag)`, `PUZZLE_SIZE` |
+| `components/PuzzleBoard.js` | Friendship Puzzle: friend photo in 4 pieces, 1 per meeting, 4 = Best Friends |
+| `screens/FriendsListScreen.js` / `FriendDetailScreen.js` | friends list with search → detail (by id) |
+| `screens/TapScreen.js` / `DogResultScreen.js` | scan a tag → result `{ id, interactionId }` |
+| `screens/MessagesScreen.js` | Messages tab, like Messenger: "Chats" title, search, round avatars, one row per dog met (owner, last message, time, unread dot) |
+| `screens/ChatScreen.js` | one chat `{ id }`: meetings in the middle, my bubbles orange right, theirs grey left, quick replies, text box + send (paw when empty); tab bar hidden here |
+| `screens/CheckInsScreen.js` | check-ins with Walks / Vet filter (walk photos, vet booking link) + `WalkCalendar` (5-week grid, total days, streak) |
+| `components/TagScreen.js` | the tag's screen as a blinking colour per mode; text only in Lost |
+| `screens/WelcomeScreen.js` | splash only: puzzle dogs join into the logo + the app name, then the app opens by itself (tap to skip). `App.js` shows it before the tabs (`entered` state) |
+| `screens/TipsScreen.js` | My Dog › Tips: search box + topic chips + expandable tip cards (`route.params.query` optional) |
+| `data/explore.js` | map `MAP_FILTERS` + `PLACES` (parks, vets, lost alert), `TIPS`, `tipOfTheDay()` |
+| `components/WalkCalendar.js` | walk-streak calendar (demo pattern for past days; today = walk check-in made today) |
+
+Ideas from a reference video ("Fluffies" pet app), kept in our own orange theme and logo:
+splash + role pick, search bar + dated daily tip on My Dog, map quick-filter buttons + pin photo card
+(`LiveMapScreen.web.js`), check-in calendar.
+
+Navigation names: tabs `My Dog`, `Friends`, `Tap`, `Messages`, `Check-ins`;
+stack screens `MyDogHome`, `EditProfile`, `Lost`, `TagDemo`, `LiveMap`, `Tips`, `Settings`,
+`FriendsList`, `FriendDetail`, `TapHome`, `DogResult`, `MessagesList`, `Chat`.
+Open a chat from anywhere: `navigation.navigate("Messages", { screen: "Chat", params: { id }, initial: false })`.
+
+## The virtual tag (`data/tagSimulator.js`)
+
+- State object `tag`: `tagId`, `mode` (`friend` | `identity` | `lost` | `checkin`),
+  `screen` text, `led` colour, `ledText`, `sound`, `battery`, `lostTaps`, `checkins`, `log`.
+- Functions: `getTag()`, `onTagChange(callback)`, `setMode(id)`, `syncProfile(profile)`
+  → `"synced"` | `"failed"` (fails under 10 % battery), `scanNearbyTag()` →
+  `{ id, interactionId }`, `checkIn(place, type)`, `someoneTapsLostTag()`, `markFound()`,
+  `setBattery(level)`, `moveDog(seconds)` (a realistic walk: ~1.2–1.8 m/s, small random turns,
+  sniff stops, stays inside Parco Sempione; the web map calls it every second). Also `location`,
+  `trail` (last points, not drawn), `walkedMetres`, and `FRIEND_SPOTS` for the map. Creative features: `meets` (puzzle pieces per
+  friend id), `barks`, `meetFriend(id)`, `sendBark(friendId, bark)`.
+- Screens subscribe with:
+  ```js
+  const [tag, setTag] = useState(getTag());
+  useEffect(() => { onTagChange(setTag); }, []);
+  ```
+- Week 7 plan: keep these function names and move the real Node-RED calls into
+  `services/`, so the screens do not change.
+
+## Flowchart the app follows
+
+- Tab 1 My Dog: enter/edit profile, link tagId, switch Normal/Lost, Save & Sync,
+  show sync status (Profile saved / Tag syncing / Synced / Sync failed).
+- Tab 2 Tap: scan (or simulate) a tag → server lookup + interaction record →
+  DogResult with `{ dogId, interactionId }`; goBack returns.
+- Tab 4 Messages (replaced History, Dec 2026): a chat with the owner of every dog met, newest
+  meeting first (`tag.recent`). Every scan / meet (`metNow` in `tagSimulator.js`) writes
+  "🐾 Lucky met X · puzzle n/4" into that chat and moves it to the top; DogResult's
+  "Message <owner>" button and FriendDetail's Message / Walk open the chat.
+- Server (Node-RED): stores dog profiles, tagId ↔ dogId, interactions, meetups,
+  tag sync status. Tag device: readable tagId; shows status, text, light, sound.
+
+## Look & motion (from the design canvas)
+
+The visual reference is `../Good Friend Dog – App Screens.html` (exported canvas). Rules:
+orange brand gradient `#FFE0B8 → #FFB56B → #F2893B` with dark-brown text `#3A1F0B`;
+every button is a `PillButton`, `RoundButton` or gradient chip wrapped in `PressScale`
+(no hover effects: it is a phone app). List rows use `FurCard` with the dog's `fur` colour.
+Tab bar uses Ionicons, active colour `#E8782F`. Animations use the `Animated` API with
+`useNativeDriver: false` (so they also run on the web). Libraries: `expo-linear-gradient`,
+`react-native-svg`, `@expo/vector-icons`.
+
+Vibrations (iPhone / Android app only; nothing on the web): `components/Haptics.js` → `buzz(kind)` with
+`expo-haptics`. Every `PressScale` buzzes "light" when touched (`haptic` prop, "none" to turn off),
+`PillButton` "medium" ("heavy" for danger), a tag scan and a finished puzzle buzz "success".
+
+Simplified (Dec 2026, team request): removed Lucky's Day, the welcome role choice, Sniff Match and Barks on friend pages; trimmed on-screen text hard (short labels, no helper sentences). Kept: map filters, walk calendar, tips, puzzle.
+
+Note (Dec 2026): a design round based on a team review (Tap-first glass tab bar, Settings tab, inline
+profile editing…) was tried and rolled back at the team's request. This is the version before it.
+
+
+Update (Dec 2026): My Dog has no Profile card (the photo opens the profile) and no last check-in card; the bottom buttons are plain white rows (Live map, Tag demo, Report lost). A gear at the top right opens `screens/SettingsScreen.js` (notification switches, tag ID, battery, demo "a dog meets Lucky"). Meeting notifications: `scanNearbyTag()` and `friendMeetsLucky()` add an entry to `tag.alerts`; `components/AlertBanner.js` (mounted in `App.js`) slides it down for both owners (in W7 Node-RED pushes it to the other owner's phone). `setNotify(kind, on)` with kind `meet` | `lost`.
+
+
+Messages + iOS Settings (Dec 2026): Messages is its own tab (the My Dog bell was removed). State: `tag.chats` (friend id → messages `{ id, from: "me" | "them" | "event", text, time }`), `tag.unread` (friend id → count; the red badge on the tab). `openChat(id | null)` marks the chat on screen as read; `sendMessage(friendId, text)` (the other owner answers after 1.5 s, demo; if that chat is not open the answer also slides down as a notification). `tag.alerts` only feeds `AlertBanner`; tapping a banner opens that chat. `SettingsScreen` follows Apple's Settings (profile card, grouped rows, squircle icons, iOS switches) plus an App Store-style app card. `DogLogo` uses a unique gradient id per instance (a shared id broke the logo on some screens).
+
+Team review, second pass (Dec 2026, `dog_friend.pptx`), kept in the current look (no glass, normal tab bar):
+- Tag = colour per mode (`components/TagScreen.js`: green Friend, blue Identity, red Lost, yellow Check-in,
+  blinking); words only in Lost ("I AM LOST, PLEASE TAKE ME HOME"). Used on My Dog, Tag demo, Dog result.
+- My Dog: white card with Vaccine / Owner / Phone, edited on the page (Edit → Done) → `setProfile(changes)`,
+  stored in `tag.profile` (owner name + phone) and on the chosen dog (`vaccine`). All three rows are edited
+  on My Dog (owner and phone can also be edited in Settings › account). Text boxes use `minWidth: 0` and the
+  labels `flexShrink: 0`, so long text scrolls inside the box instead of leaving the card.
+- `CheckInRow` gets the dog's photo as a `dogPhoto` prop (a child component has no `tag`; using
+  `activeDog(tag)` inside it crashed the Check-ins tab).
+- Settings top card = your account (initials avatar `components/OwnerAvatar.js`, like Apple Account) →
+  `screens/AccountScreen.js` (stack screen `Account`): name, phone, email, saved as you type (`setProfile`).
+  Edit profile (tap the dog photo) has the dog's fields only (name, breed, age, tag ID, Normal/Lost).
+- Several dogs (Settings › MY DOGS, iOS style): tap a dog to show it (blue tick), Edit → red minus to remove
+  (never the last one), "+ Add a dog" (name + breed; `assets/dogs/new-dog.png` paw picture, a random tag ID).
+  State: `tag.dogs`, `tag.activeDogId`; functions `switchDog(id)`, `addDog(name, breed)`, `removeDog(id)`,
+  `updateDog(changes)`, `activeDog(tag)` / `getMyDog()`. Screens read the dog with `activeDog(tag)` instead of
+  `myDog` (which is now only the first dog's seed data). Friends, chats and check-ins are the owner's, shared by all dogs.
+- Check-ins: Walks / Vet only (no All). Walks show their `photos` + a camera tile (`addWalkPhoto(id)`, demo
+  stand-in photos); vet visits have "Book appointment" → `Linking.openURL(VET_URL)` (the clinic page).
+- Friend page: Call removed; Message (chat) + "Plan a walk" (day / time / place chips → `mailto:` the owner's
+  `ownerEmail` with the invitation written). A red "X is lost" card with Map / Found when `tag.lostFriend` is that dog.
+- Lost friend alert: `friendGoesLost()` / `friendFound()` (Settings › Test lost alert); the banner title is red and
+  opens the friend's page.
+- Top band behind the status bar, same colour as the tab bar (`PhoneFrame` `band` prop; on a phone its height is the
+  safe-area top inset, `SafeAreaProvider` in `App.js`). Black on dark screens.
+
+App feedback (Dec 2026), six points:
+- Dog photo: camera button on the My Dog photo and on the Edit profile avatar → `components/pickPhoto` →
+  `setDogPhoto(photo)` (also the Lost screen photo). `pickPhoto.web.js` opens the browser's file picker (max 1200 px
+  JPEG data URL); `pickPhoto.js` (phone app) opens the photo library with `expo-image-picker` (plugin + permission text in
+  `app.json`; a native package, so the APK must be rebuilt).
+- Tag card on My Dog ("LUCKY'S TAG" + battery): the light the tag shows now + the four colours with what each means
+  (`MODE_MEANING`); tapping one sends it to the tag. While lost the others are dimmed (the tag stays red until Found).
+- Friends are dogs: Friends list says "n dogs Lucky has met", rows "Breed · Owner's dog"; friend page "Lucky's friend
+  since …" and an OWNER group.
+- Settings › Tag battery is read only (the level the tag reports); the low-battery test is in the Tag demo.
+- Normal / Lost switch under the photo on My Dog (`setStatus("normal" | "lost")`, stored on the dog). It replaced the
+  Report lost row and the switch in Edit profile. `setMode("lost")` goes through `setStatus`; other modes are ignored
+  while lost; `markFound()` = `setStatus("normal")`. The Lost screen has a back link (the dog stays lost).
+- Photos: `screens/GalleryScreen.js` (stack screen `Gallery` in My Dog and Friends, params `{ id, back }`): 3-column grid,
+  Add tile for my dogs, tap → big view with like / remove / previous / next. Data: `gallery` on each dog (`myDog`,
+  `FRIENDS` in `mock.js`), `dogGallery(tag, id)`, `addGalleryPhoto`, `removeGalleryPhoto`, `toggleLike` (`tag.likes`).
+  `components/PhotoStrip.js` shows the first four on My Dog and friend pages. Seed photos in `assets/gallery/` are stills
+  from the team's ad. `PressScale` got an `outerStyle` prop (size of the touch area, e.g. a grid cell).
+
+TAG design (Dec 2026, `GoodFriendDog-TAG-English.pdf`): tag colours are now sage `#5E9450` Friend, lavender
+`#6672C0` Identity, coral `#D2604F` Lost, apricot `#E0812F` Check-in (`TAG_COLOURS`, `MODE_LOOK`, `TAG_MODES`).
+My Dog's tag card is white with `components/TagModePicker.js`: icons on a peach strip + a "TAG" bar in 5 parts,
+the chosen mode 2 parts ("TAG" + white name pill), modes before it "TAG", modes after it their name. It moves like
+the iPhone app switcher: `PanResponder` drags one `Animated.Value` (0..3) with the finger, rubber band at the ends,
+a haptic click per mode, spring to the nearest mode on release (a flick carries on). Taps still work.
+
+## Assets
+
+Dog photos in `assets/dogs/` are stand-ins from Wikimedia Commons (licences need
+credit). Replace them with the team's own photos before the final presentation.

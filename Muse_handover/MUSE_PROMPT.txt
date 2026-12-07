@@ -1,0 +1,68 @@
+Create a 45–60 second advertising video for "Good Friend Dog", a smart dog tag + phone app.
+Format: vertical 9:16 (1080×1920), 30 fps. Warm, joyful, modern Apple-style product ad.
+
+THE PRODUCT (what the video must show)
+- The TAG: a rounded-square orange tag that hangs on the dog's collar, with a small e-ink screen,
+  one LED light and the puzzle-dog logo. Use the images in /brand/tag_*.png as the exact look.
+  Colours of the LED = what the tag is doing:
+    blue slow pulse  = Identity (screen: "VACCINE VALID UNTIL 2027")
+    green solid      = met a friend (screen: "I HAVE MET MY FRIEND!!! HAPPY!!!")
+    red flashing     = lost (screen: "I AM LOST, PLEASE TAKE ME HOME")
+    orange double blink = check-in (screen: "CHECKED IN 09:41")
+- The APP on an iPhone. Show the real screens from /screenshots exactly as they are
+  (do not invent new interface, do not change text or colours). Put them on a modern iPhone mockup.
+- The dogs: Lucky (Shiba Inu, the hero), Mochi (Corgi), Bobo (brown Poodle), Coco (Golden Retriever).
+  Use /dog_photos for how they look.
+- Concept: dogs say hello by sniffing each other — the tags "sniff" too. The logo is two dog faces
+  that fit together like puzzle pieces = friendship.
+
+STORYBOARD
+1. (0–4 s) Opening: the orange logo square; the two puzzle-dog halves slide together and click
+   (see /screenshots/01_splash_logo.png and /brand/logo_1024.png). Title: "Good Friend Dog".
+2. (4–10 s) Morning in a sunny city park (Parco Sempione, Milan). Lucky the Shiba Inu trots on a lead,
+   the orange tag swinging on his red collar, its LED gently pulsing blue. The owner checks the phone:
+   My Dog screen (/screenshots/02_my_dog.png). On-screen text: "Your dog's smart tag."
+3. (10–18 s) Lucky meets Mochi the Corgi. The two dogs sniff each other nose to nose. Close-up: both tags
+   light up GREEN and show "I HAVE MET MY FRIEND!!! HAPPY!!!" (/brand/tag_friend_green.png).
+   The owner holds the phone near the other tag: Tap screen, the two puzzle dogs join, rings turn green
+   (/screenshots/03_tap_ready.png → /screenshots/04_tap_found.png).
+   On-screen text: "Tap. Sniff. Friends."
+4. (18–24 s) The Friendship Puzzle: each meeting adds one piece of the friend's photo
+   (/screenshots/05_meet_result_puzzle.png, /screenshots/07_friend_mochi.png). When all 4 pieces are
+   there: confetti, "Best friends!". On-screen text: "Every walk builds a friendship."
+5. (24–29 s) Planning the next walk: the owner picks a day, time and park in a few taps
+   (/screenshots/08_meetup_form.png). Quick cut of the friends list (/screenshots/06_friends.png).
+6. (29–41 s) Tension: Lucky slips his lead and runs off (use the feel of /dog_photos/lucky-running.jpg).
+   The owner taps "Report lost": the screen goes dark with "Find Lucky" (/screenshots/10_lost_mode.png).
+   Close-up of the tag: LED flashes RED, screen "I AM LOST, PLEASE TAKE ME HOME" (/brand/tag_lost_red.png).
+   A kind stranger finds Lucky and taps the tag with their phone. The owner's live map shows Lucky's
+   position and nearby friends (/screenshots/11_live_map.png, /screenshots/12_live_map_friends.png).
+   On-screen text: "Lost? Everyone can help him home."
+7. (41–47 s) Reunion: Lucky runs back into the owner's arms; the owner presses "Found"; the tag
+   goes back to calm blue.
+8. (47–53 s) Everyday life: a vet visit check-in (tag blinks orange, /brand/tag_checkin_orange.png)
+   and the walk calendar full of orange paw days (/screenshots/09_checkins_calendar.png).
+   On-screen text: "Walks, vet visits, friends — all in one place."
+9. (53–60 s) End card on a warm cream-to-orange background: logo + name (/brand/logo_with_name.png),
+   tagline "Dogs say hello with their tags." Small text: "CPD Group 3 · Prototype".
+
+STYLE
+- Colours: brand orange #F2893B / #E8782F, light orange #FFE0B8, cream #FFF4E6, dark brown text #3A1F0B,
+  Apple greys #F5F5F7 / #1D1D1F. Green #34C759 for friends, red #FF3B30 for lost, blue #0A84FF for identity.
+- Soft natural light, shallow depth of field, real-looking dogs, gentle camera moves (slow push-ins,
+  smooth phone close-ups). Phone UI shown sharp and readable. Rounded, friendly typography
+  (SF Pro / similar), bold short captions, no more than 5 words on screen at a time.
+- Music: upbeat, light acoustic / ukulele with soft claps; a short tense moment in scene 6,
+  warm resolve in scene 7. Sound effects: a soft "click" when the puzzle dogs join, a happy chirp
+  when the tags turn green.
+- Optional voice-over (friendly, warm), one line per scene:
+  "Dogs say hello by sniffing. Now their tags do too." /
+  "Tap a tag — and they're friends." /
+  "Every walk adds a piece." /
+  "And if he's ever lost, everyone can help him home." /
+  "Good Friend Dog."
+
+DO NOT
+- Do not redesign the app or the logo; use the provided screenshots and logo files as they are.
+- Do not show other brands' logos or real company names.
+- Keep the dogs safe and happy (no injuries, no dangerous traffic).

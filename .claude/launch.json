@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "gfd-web",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set CI=1&& set BROWSER=none&& cd GoodFriendDog_v2&& npx expo start --web --port 8081"],
+      "port": 8081
+    },
+    {
+      "name": "gfd-pages-test",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:\\Users\\anhua\\AppData\\Local\\Temp\\claude\\b976ff09362ead1f\\392fdd3d-0a50-4dbe-aaf5-2fe095261437\\scratchpad\\pages-server.js", "C:\\Users\\anhua\\Desktop\\CPD\\Group Project", "8090"],
+      "port": 8090
+    },
+    {
+      "name": "video-view",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:\\Users\\anhua\\AppData\\Local\\Temp\\claude\\b976ff09362ead1f\\392fdd3d-0a50-4dbe-aaf5-2fe095261437\\scratchpad\\pages-server.js", "C:\\Users\\anhua\\AppData\\Local\\Temp\\claude\\b976ff09362ead1f\\392fdd3d-0a50-4dbe-aaf5-2fe095261437\\scratchpad\\video", "8091"],
+      "port": 8091
+    }
+  ]
+}
