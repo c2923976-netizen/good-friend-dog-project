@@ -213,6 +213,25 @@ one page turn = the finger moving (bar − 4 edges), so the page edge follows th
 a haptic click per page, spring to the nearest page on release (a flick carries on). Tapping an edge opens it.
 The meaning line under the bar on My Dog was removed (it is on the open page now).
 
+## Server: Node-RED (Dec 2026)
+
+- `../server/` = the Node-RED server (local install, `npm start`, port 1880, listens on all networks). Read `server/README.md`.
+  `flows.json` has the endpoints: chat (`/gfd/messages`), ping, tag mode and battery (`/gfd/tag/:tagId/...`).
+- `services/server.js` = every server call (`fetch` with a timeout): `ping`, `postMessage`, `fetchInbox`, `postTagMode`.
+  `DEFAULT_SERVER` / `DEFAULT_ME` come from `.env` (`EXPO_PUBLIC_SERVER_URL`, `EXPO_PUBLIC_ME`).
+- `tagSimulator.js`:
+  - `tag.server = { url, me, status: "off" | "connecting" | "online" | "offline", online: [ids] }`.
+  - `connectServer(url, me)` pings, puts the demo chats aside, then polls `pollServer()` every 2 s.
+  - `disconnectServer()` brings the demo chats back.
+  - With the server on, `sendMessage` posts to the server; there's no fake answer, and a failed send marks the bubble `failed`.
+  - `applyMode` also posts the current `tag.tagId`'s mode, so the board can poll `GET /gfd/tag/:tagId`.
+- People = dog ids. `CHAT_PEOPLE` / `chatPerson(id)` in `mock.js` = Lucky's owner (1) plus `FRIENDS`.
+  - Messages, Chat and AlertBanner use `chatPerson`, so a teammate's phone set to "I am Ma Wenjun" can chat with Lucky's owner.
+  - The paw (dog page) button only shows for `FRIENDS`.
+- Settings › SERVER: status, Address, "I am" list, Connect/Disconnect, "Online now".
+- Codex's direct board link (`services/tagService.js`, `USE_REAL_TAG`) is separate and unchanged.
+- Tested (7 Dec): two browser tabs as Huanxu An and Ma Wenjun chatted both ways, and the tag mode reached the server.
+
 ## Per-dog state and owner photo (Dec 2026)
 
 - Each dog has its own tag and history. `PER_DOG` in `tagSimulator.js` lists the fields: `tagId`, `mode`,

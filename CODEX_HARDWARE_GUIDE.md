@@ -21,6 +21,20 @@ Project folder: `C:\Users\anhua\Desktop\CPD\Group Project` (GitHub repo `c292397
   must change the real LED. Node-RED (or, for a first test, a direct link) sits in between.
 - **App:** finished prototype, iOS style. Read `GoodFriendDog_v2/AGENTS.md` fully: it is up to date.
 
+### The server is ready (Node-RED, `server/`)
+
+- `server/` holds a working Node-RED server: `npm start`, port 1880. Read `server/README.md`.
+- Owners already chat through it, phone to phone.
+- When the app changes a tag's light, it posts the mode there: `POST /gfd/tag/<tagId>/mode`.
+- **For the board:**
+  - Connect the ESP32C3 to the same Wi-Fi.
+  - Poll `GET http://<laptop IPv4>:1880/gfd/tag/<its tag ID>` every 1–2 s and show `mode` on the LED.
+  - Optionally send `POST /gfd/tag/<tagId>/battery { battery }`.
+  - Put the Wi-Fi name, password and laptop address in `secrets.h` (git-ignored).
+- Prefer this route (app → Node-RED → board) over the direct `services/tagService.js` link: it is the course's
+  Week 7 design, and the app already speaks to it.
+- Extend `server/flows.json` for the remaining endpoints in section 4 (interaction, lost taps, check-in).
+
 ### Per-dog tags (new: important for the hardware)
 
 One owner can have several dogs, and **each dog has its own tag**.

@@ -18,7 +18,8 @@ import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../theme";
-import { FRIENDS } from "../data/mock";
+// chatPerson(id) = an owner who can chat (Lucky's owner or a friend's owner), found by their dog's id
+import { chatPerson } from "../data/mock";
 import { getTag, onTagChange } from "../data/tagSimulator";
 import { PopIn } from "../components/Motion";
 // buzz = a short vibration on the phone (nothing on the web).
@@ -47,8 +48,9 @@ export default function MessagesScreen({ navigation }) {
   // Step 2 (filter): keep a friend if the search is empty, or the dog's name or the owner's
   // name contains the search text. `||` means "or".
   const friends = tag.recent
-    .map((id) => FRIENDS.find((f) => f.id === id))
-    .filter((f) => q === "" || f.name.toLowerCase().includes(q) || f.ownerName.toLowerCase().includes(q));
+    // chatPerson also knows Lucky's owner (needed when this phone is a teammate, Settings › Server)
+    .map((id) => chatPerson(id))
+    .filter((f) => f && (q === "" || f.name.toLowerCase().includes(q) || f.ownerName.toLowerCase().includes(q)));
 
   // Small arrow function used by both the avatars and the rows: open the chat with this friend id.
   const open = (id) => navigation.navigate("Chat", { id: id });
@@ -85,7 +87,8 @@ export default function MessagesScreen({ navigation }) {
           >
             <View>
               <Image source={f.photo} style={styles.avatarBig} />
-              {String(tag.lastMet[f.id]).startsWith("today") ? <View style={styles.online} /> : null}
+              {/* green dot: met today, or (server on) their app is open right now */}
+              {String(tag.lastMet[f.id]).startsWith("today") || tag.server.online.includes(f.id) ? <View style={styles.online} /> : null}
             </View>
             <Text style={styles.avatarName} numberOfLines={1}>{f.name}</Text>
           </Pressable>

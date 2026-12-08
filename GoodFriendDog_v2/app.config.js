@@ -25,7 +25,7 @@ module.exports = ({ config }) => ({
   // A ternary "condition ? A : B" means "if condition, use A, otherwise use B".
   // If GH_PAGES_BASE is set (website build): add baseUrl, the folder the site lives in.
   // If not (normal `npx expo start`): leave the experiments settings as they were.
-  experiments: process.env.GH_PAGES_BASE
+  experiments: process.env.EXPO_PUBLIC_GFD_PUBLIC_WEB === "1" ? { ...config.experiments, baseUrl: "" } : process.env.GH_PAGES_BASE
     ? { ...config.experiments, baseUrl: process.env.GH_PAGES_BASE }
     : config.experiments,
 });

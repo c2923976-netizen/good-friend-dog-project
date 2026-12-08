@@ -33,7 +33,10 @@
 //   are private helpers, used only inside this file.
 
 // Seed (starting) data from mock.js: the first dog, the friends, the check-ins, the tag modes...
-import { myDog, FRIENDS, CHECKINS, TAG_MODES, STAND_IN_PHOTOS, VET_URL } from "./mock";
+import { myDog, FRIENDS, CHECKINS, TAG_MODES, STAND_IN_PHOTOS, VET_URL, CHAT_PEOPLE, chatPerson } from "./mock";
+import { USE_REAL_TAG, sendTagStatus } from "../services/tagService";
+// The Node-RED server (folder "server"): real chats between phones + the tag's mode (services/server.js)
+import { DEFAULT_SERVER, DEFAULT_ME, cleanUrl, ping, postMessage, fetchInbox, postTagMode } from "../services/server";
 
 // What the tag shows for each mode: text, LED colour, how the LED blinks, sound
 // An object: mode id → its look. MODE_LOOK.lost.led gives the red colour code.
@@ -159,6 +162,11 @@ let tag = {
     4: [{ id: 41, from: "event", text: "🐾 Lucky met Coco", time: "2 Nov" }],
   },
   unread: { 3: 1 }, // unread messages per friend id (the Messages tab badge)
+  // The Node-RED server (Settings › Server). url = its address, e.g. "http://192.168.1.20:1880".
+  // me = who this phone is (a dog id: 1 = Lucky's owner). status: "off" (demo chats, nobody real) |
+  // "connecting" | "online" (real chats) | "offline" (server not reachable right now).
+  // online = the ids of the other owners whose app is open right now.
+  server: { url: DEFAULT_SERVER, me: DEFAULT_ME, status: "off", online: [] },
   log: [{ id: 1, time: "09:00", text: "Tag connected (simulated)" }],
 };
 
@@ -257,6 +265,12 @@ function applyMode(modeId) {
     { mode: modeId, screen: mode.screen, led: look.led, ledText: look.ledText, sound: look.sound },
     "Tag → " + mode.label + " mode"
   );
+  // Server on: also tell the server, so the real tag (ESP32C3) can read its new mode from there.
+  // tag.tagId = the tag of the dog on show (each dog has its own tag). .catch = if it fails, just log it.
+  if (tag.server.status === "online") {
+    const tagId = tag.tagId;
+    postTagMode(tag.server.url, tagId, modeId).catch(() => update({}, "Server did not get the mode for " + tagId));
+  }
 }
 
 // Put the tag in one of the four modes (My Dog › Tag, Tag demo, a meeting, a check-in).
@@ -274,6 +288,13 @@ export function setMode(modeId) {
 // "normal" → found: back to the everyday blue light, the strangers' taps are cleared.
 // In: "lost" or "normal". Out: nothing.
 export function setStatus(status) {
+  // Send Lost or Found to the current dog's tag when the real-tag demo is enabled.
+  if (USE_REAL_TAG) {
+    const tagId = tag.tagId;
+    sendTagStatus(tagId, status).catch(() => {
+      update({}, "Could not reach tag " + tagId + " for " + status);
+    });
+  }
   const dog = activeDog();
   // map → a NEW list of dogs: the chosen dog gets a copy with the new status, the others stay as they are
   const dogs = tag.dogs.map((d) => (d.id === tag.activeDogId ? { ...d, status: status } : d));
@@ -319,8 +340,9 @@ let openChatId = null;
 // In:  friendId, from ("me" | "them" | "event"), text
 // Out: an object { chats, unread } ready to be passed to update() (it does NOT call update itself,
 //      so other functions can mix it with more changes using the spread `...withMessage(...)`).
-function withMessage(friendId, from, text) {
-  const message = { id: Date.now() + Math.random(), from: from, text: text, time: now() };
+// extra (optional) = fields to add or replace, e.g. { id: "m123" } for a message that also goes to the server.
+function withMessage(friendId, from, text, extra) {
+  const message = { id: Date.now() + Math.random(), from: from, text: text, time: now(), ...extra };
   // My own messages, or messages in the chat I am looking at, are already read (0).
   // Otherwise: the old unread count (or 0 if there was none) plus 1.
   const unreadNow = from === "me" || openChatId === friendId ? 0 : (tag.unread[friendId] || 0) + 1;
@@ -543,8 +565,21 @@ export function openChat(friendId) {
 const ANSWERS = ["😄 Hi from us too!", "🐾 Yes! Tomorrow 18:00?", "❤️ Anytime!", "👍 See you at the park"];
 // In: the friend's id and the text I typed. Out: nothing.
 export function sendMessage(friendId, text) {
-  const friend = FRIENDS.find((f) => f.id === friendId);
-  // 1. My message goes into the chat straight away
+  // chatPerson finds the owner among everybody who can chat (Lucky's owner + the friends' owners)
+  const friend = chatPerson(friendId);
+  // SERVER ON: a real person answers, so no pretend answer. The message goes to Node-RED and the other
+  // phone fetches it (every 2 s). The id is made here, so this phone recognises it when it comes back.
+  if (tag.server.status !== "off") {
+    const id = "m" + Date.now() + "-" + Math.floor(Math.random() * 10000);
+    update(withMessage(friendId, "me", text, { id: id }), "You → " + friend.ownerName + " (server): " + text);
+    postMessage(tag.server.url, { id: id, from: tag.server.me, to: friendId, text: text }).catch(() => {
+      // Not delivered: mark that bubble as failed (map → a NEW list where only that message changes)
+      const list = (tag.chats[friendId] || []).map((m) => (m.id === id ? { ...m, failed: true } : m));
+      update({ chats: { ...tag.chats, [friendId]: list } }, "Not delivered to " + friend.ownerName + ": server not reachable");
+    });
+    return;
+  }
+  // SERVER OFF (demo): 1. My message goes into the chat straight away
   update(withMessage(friendId, "me", text), "You → " + friend.ownerName + ": " + text);
   // 2. setTimeout(function, 1500) runs the function once, 1500 milliseconds (1.5 s) later:
   //    the pretend owner "answers" with a random line from ANSWERS
@@ -555,6 +590,89 @@ export function sendMessage(friendId, text) {
     const alerts = openChatId === friendId ? tag.alerts : [alert, ...tag.alerts];
     update({ ...withMessage(friendId, "them", answer), alerts: alerts }, friend.ownerName + " → you: " + answer);
   }, 1500);
+}
+
+// ---------- The server (Node-RED): real chats between phones ----------
+// How it works: every 2 seconds this phone asks the server "any new messages for me?" (polling).
+// New ones go into tag.chats like any other message, so Messages and Chat need no changes.
+let pollTimer = null; // the repeating timer (setInterval), or null when the server is off
+let serverSince = 0; // the time (ms) of the newest server message we already have; 0 = none yet
+let demoChats = null; // the made-up demo chats, put aside while the server is on
+
+// Ask the server once for new messages (and who is online), then put them into the tag.
+async function pollServer() {
+  const s = tag.server;
+  if (s.status === "off") return;
+  const firstLoad = serverSince === 0; // the very first answer = old history: no banners for it
+  try {
+    const answer = await fetchInbox(s.url, s.me, serverSince);
+    // Start from the current values and build NEW objects for every change (never change in place)
+    let chats = tag.chats;
+    let unread = tag.unread;
+    let alerts = tag.alerts;
+    let recent = tag.recent;
+    let changed = false;
+    answer.messages.forEach((m) => {
+      serverSince = Math.max(serverSince, m.ts); // next time, only ask for newer ones
+      const mine = m.from === s.me; // did I send it (maybe from this phone)?
+      const other = mine ? m.to : m.from; // the person on the other side of the chat
+      const person = chatPerson(other);
+      if (!person) return; // someone this app does not know: skip
+      const list = chats[other] || [];
+      if (list.some((x) => x.id === m.id)) return; // already in the chat (my own message coming back)
+      chats = { ...chats, [other]: [...list, { id: m.id, from: mine ? "me" : "them", text: m.text, time: m.time }] };
+      // Their message and that chat is not on screen: unread +1, and a banner (not for old history)
+      if (!mine && openChatId !== other) {
+        unread = { ...unread, [other]: (unread[other] || 0) + 1 };
+        if (!firstLoad) alerts = [{ id: Date.now() + Math.random(), kind: "chat", friendId: other, title: person.ownerName, text: m.text, time: m.time }, ...alerts];
+      }
+      recent = [other, ...recent.filter((id) => id !== other)]; // this chat moves to the top
+      changed = true;
+    });
+    // Who is online: JSON.stringify turns the lists into text, an easy way to compare them
+    const onlineChanged = JSON.stringify(answer.online) !== JSON.stringify(s.online);
+    // Only redraw the screens when something really changed (not every 2 seconds)
+    if (changed || onlineChanged || s.status !== "online") {
+      update({ chats, unread, alerts, recent, server: { ...tag.server, status: "online", online: answer.online } }, s.status !== "online" ? "Server back online" : undefined);
+    }
+  } catch (e) {
+    // No answer (Wi-Fi down, laptop asleep...): show "Offline" once; the timer keeps trying
+    if (tag.server.status === "online") update({ server: { ...tag.server, status: "offline", online: [] } }, "Server not reachable");
+  }
+}
+
+// Turn the server on: check it answers, then start fetching messages every 2 seconds.
+// In: the address typed in Settings and who this phone is (a dog id). Out: true if connected.
+export async function connectServer(url, me) {
+  const base = cleanUrl(url);
+  if (pollTimer) clearInterval(pollTimer); // stop an older timer first
+  pollTimer = null;
+  if (base === "") return false;
+  update({ server: { url: base, me: me, status: "connecting", online: [] } }, "Connecting to " + base);
+  try {
+    await ping(base);
+  } catch (e) {
+    update({ server: { ...tag.server, status: "off" } }, "Server not reachable: " + base);
+    return false;
+  }
+  // Put the demo chats aside (only the first time), and start with the real chats from the server
+  if (demoChats === null) demoChats = { chats: tag.chats, unread: tag.unread, recent: tag.recent };
+  serverSince = 0;
+  // My chat partners: everybody except me (filter), as a list of ids (map)
+  const others = CHAT_PEOPLE.filter((p) => p.id !== me).map((p) => p.id);
+  update({ chats: {}, unread: {}, recent: others, server: { ...tag.server, status: "online" } }, "Connected as " + chatPerson(me).ownerName);
+  await pollServer();
+  pollTimer = setInterval(pollServer, 2000);
+  return true;
+}
+
+// Turn the server off: stop fetching and bring back the demo chats (with their pretend answers).
+export function disconnectServer() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
+  const restore = demoChats || {};
+  demoChats = null;
+  update({ ...restore, server: { ...tag.server, status: "off", online: [] } }, "Server off: demo chats");
 }
 
 // Settings: turn a kind of notification on or off ("meet" | "lost")
@@ -655,3 +773,7 @@ export function setNextVet(date, time) {
 export function setBattery(level) {
   update({ battery: level }, "Battery " + level + "%");
 }
+
+// Start-up: if an address was set in .env (EXPO_PUBLIC_SERVER_URL), connect to the server right away.
+// connectServer is async: the app opens at once and the chats arrive a moment later.
+if (DEFAULT_SERVER) connectServer(DEFAULT_SERVER, DEFAULT_ME);

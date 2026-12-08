@@ -33,7 +33,9 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 // The virtual tag: read it, listen to it, and the functions this screen can call
-import { getTag, onTagChange, setNotify, friendMeetsLucky, friendGoesLost, switchDog, addDog, removeDog } from "../data/tagSimulator";
+import { getTag, onTagChange, setNotify, friendMeetsLucky, friendGoesLost, switchDog, addDog, removeDog, connectServer, disconnectServer } from "../data/tagSimulator";
+// Everyone who can chat (for "I am" in the Server section)
+import { CHAT_PEOPLE, chatPerson } from "../data/mock";
 import OwnerAvatar from "../components/OwnerAvatar";
 // BackButton = the iOS "‹ My Dog" link at the top left
 import BackButton from "../components/BackButton";
@@ -113,6 +115,105 @@ function Row({ icon, color, label, value, right, onPress, last }) {
     <Pressable onPress={onPress} onPressIn={() => buzz("select")} accessibilityLabel={label} style={rowHighlight}>
       {body}
     </Pressable>
+  );
+}
+
+// What each server status looks like: words + dot colour (iOS green / orange / red / grey)
+const SERVER_LOOK = {
+  online: { text: "Connected", color: "#34C759" },
+  connecting: { text: "Connecting…", color: "#FF9500" },
+  offline: { text: "Not reachable", color: "#FF3B30" },
+  off: { text: "Off (demo chats)", color: "#8E8E93" },
+};
+
+// SERVER: connect this phone to the Node-RED server on the laptop, so owners can really chat.
+// The address and "I am" are drafts kept here; Connect sends them to the tag (connectServer).
+// Props: tag (the live virtual tag).
+function ServerSection({ tag }) {
+  const s = tag.server;
+  // drafts: what is typed / picked before pressing Connect
+  const [url, setUrl] = useState(s.url);
+  const [me, setMe] = useState(s.me);
+  const look = SERVER_LOOK[s.status];
+  const on = s.status !== "off";
+  // Pick who this phone is. If already connected, reconnect at once as that person.
+  function pickMe(id) {
+    setMe(id);
+    if (on) connectServer(s.url, id);
+  }
+  // The names of the other owners whose app is open now (e.g. "Ma Wenjun, Yu Haoyang")
+  const onlineNames = s.online.map((id) => (chatPerson(id) ? chatPerson(id).ownerName : "?")).join(", ");
+  return (
+    <View>
+      <View style={styles.groupHead}>
+        <Text style={styles.groupTitle}>SERVER</Text>
+      </View>
+      <View style={styles.group}>
+        {/* Status row: a coloured dot + words, like iOS "Connected" in Wi-Fi settings */}
+        <Row
+          icon="cloud"
+          color="#5856D6"
+          label="Server"
+          right={
+            <View style={styles.statusBox}>
+              <View style={[styles.statusDot, { backgroundColor: look.color }]} />
+              <Text style={styles.value}>{look.text}</Text>
+            </View>
+          }
+        />
+        {/* Address: the laptop's IPv4 address + :1880 (ipconfig on the laptop shows the IPv4) */}
+        <View style={styles.row}>
+          <View style={[styles.rowRight, styles.separator, styles.noIcon]}>
+            <Text style={styles.fieldLabel}>Address</Text>
+            <TextInput
+              value={url}
+              onChangeText={setUrl}
+              placeholder="192.168.1.20:1880"
+              placeholderTextColor="#C7C7CC"
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              style={styles.fieldInput}
+              accessibilityLabel="Server address"
+            />
+          </View>
+        </View>
+        {/* I am: who this phone is. Each person = an owner and their dog (CHAT_PEOPLE in mock.js) */}
+        {CHAT_PEOPLE.map((p) => (
+          <Pressable key={p.id} onPress={() => pickMe(p.id)} onPressIn={() => buzz("select")} accessibilityLabel={"I am " + p.ownerName} style={rowHighlight}>
+            <View style={styles.dogRow}>
+              <Image source={p.photo} style={styles.personPhoto} />
+              <View style={[styles.personRight, styles.separator]}>
+                <Text style={styles.label} numberOfLines={1}>
+                  {p.ownerName}
+                  <Text style={styles.value}>{"  · " + p.name}</Text>
+                </Text>
+                {me === p.id ? <Ionicons name="checkmark" size={22} color={IOS.tint} /> : null}
+              </View>
+            </View>
+          </Pressable>
+        ))}
+        {/* Connect (blue, like an iOS action row) or Disconnect (red) */}
+        <Pressable
+          onPress={() => (on ? disconnectServer() : connectServer(url, me))}
+          onPressIn={() => buzz("light")}
+          accessibilityLabel={on ? "Disconnect from the server" : "Connect to the server"}
+          style={rowHighlight}
+        >
+          <View style={styles.actionRow}>
+            <Text style={[styles.actionText, on ? { color: theme.danger } : null]}>{on ? "Disconnect" : "Connect"}</Text>
+          </View>
+        </Pressable>
+      </View>
+      {/* Grey footnote under the group (iOS style): who is online, or how to start the server */}
+      <Text style={styles.foot}>
+        {s.status === "online"
+          ? onlineNames !== ""
+            ? "Online now: " + onlineNames
+            : "Connected. Open the app on a second phone as another owner to chat."
+          : "On the laptop: server folder → npm start. Phones must be on the same Wi-Fi as the laptop."}
+      </Text>
+    </View>
   );
 }
 
@@ -264,6 +365,9 @@ export default function SettingsScreen({ navigation }) {
         />
       </View>
 
+      {/* Server: real chats between phones (Node-RED on the laptop) */}
+      <ServerSection tag={tag} />
+
       {/* Demo buttons, so the team can show notifications without a second phone */}
       <View style={styles.group}>
         {/* Demo: another owner taps Lucky's tag → this phone receives the notification */}
@@ -330,4 +434,16 @@ const styles = StyleSheet.create({
   addButton: { backgroundColor: IOS.tint, borderRadius: 999, paddingHorizontal: 20, height: 36, justifyContent: "center" },
   addButtonOff: { opacity: 0.4 },
   addButtonText: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
+  // SERVER section
+  statusBox: { flexDirection: "row", alignItems: "center", gap: 6 },
+  statusDot: { width: 9, height: 9, borderRadius: 5 },
+  noIcon: { marginLeft: 0 },
+  fieldLabel: { width: 80, flexShrink: 0, fontSize: 17, color: IOS.label },
+  // minWidth 0 lets a long address scroll inside the box; outlineStyle "none" hides the web focus ring
+  fieldInput: { flex: 1, minWidth: 0, fontSize: 17, color: IOS.label, textAlign: "right", paddingVertical: 10, outlineStyle: "none" },
+  personPhoto: { width: 32, height: 32, borderRadius: 16 },
+  personRight: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingRight: 16 },
+  actionRow: { minHeight: 46, justifyContent: "center", paddingHorizontal: 16 },
+  actionText: { fontSize: 17, color: IOS.blue },
+  foot: { fontSize: 13, color: IOS.gray, paddingHorizontal: 16, marginTop: 6 },
 });

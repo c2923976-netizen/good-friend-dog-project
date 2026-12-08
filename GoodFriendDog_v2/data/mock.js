@@ -121,6 +121,19 @@ export const FRIENDS = [
   },
 ];
 
+// Everyone who can chat: Lucky's owner (id 1, this phone by default) plus the friends' owners.
+// With the server on, a teammate's phone can be "Ma Wenjun (Mochi)": then its chat partners are
+// everybody here except Mochi, including Lucky's owner (Settings › Server › I am).
+// Each person = their dog's id, the dog's name/breed/photo and the owner's name.
+export const CHAT_PEOPLE = [
+  { id: myDog.id, name: myDog.name, breed: myDog.breed, ownerName: myDog.ownerName, photo: myDog.photo },
+  ...FRIENDS,
+];
+// Find a chat partner by id (find returns undefined if nobody has that id).
+export function chatPerson(id) {
+  return CHAT_PEOPLE.find((p) => p.id === id);
+}
+
 // The interaction the server records after a tag scan (tab Tap)
 export const LAST_INTERACTION = {
   interactionId: "INT-0418",

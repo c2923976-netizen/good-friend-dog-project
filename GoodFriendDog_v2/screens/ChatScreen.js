@@ -23,7 +23,8 @@ import { useEffect, useRef, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../theme";
-import { FRIENDS } from "../data/mock";
+// FRIENDS = the friends' dogs (they have a dog page); chatPerson(id) = anyone who can chat, incl. Lucky's owner
+import { FRIENDS, chatPerson } from "../data/mock";
 import { getTag, onTagChange, openChat, sendMessage } from "../data/tagSimulator";
 // buzz = a short vibration on the phone (nothing on the web).
 import { buzz } from "../components/Haptics";
@@ -38,7 +39,7 @@ const fade = (style) => ({ pressed }) => [style, { opacity: pressed ? 0.6 : 1 }]
 // route = info about how this screen was opened (incl. params); navigation = move between screens.
 export default function ChatScreen({ route, navigation }) {
   // find returns the first friend whose id matches the id we were given.
-  const friend = FRIENDS.find((f) => f.id === route.params.id);
+  const friend = chatPerson(route.params.id);
   const [tag, setTag] = useState(getTag());
   // What is typed in the message box (starts empty).
   const [text, setText] = useState("");
@@ -95,23 +96,28 @@ export default function ChatScreen({ route, navigation }) {
         {/* numberOfLines={1} cuts long text with "…" so the header stays one line high */}
         <View style={styles.flex}>
           <Text style={styles.headerName} numberOfLines={1}>{friend.ownerName}</Text>
+          {/* Under the name: "Online" when their app is open (server on), else the dog and when we met */}
           <Text style={styles.headerSub} numberOfLines={1}>
-            {friend.name} · met {tag.lastMet[friend.id]}
+            {tag.server.online.includes(friend.id) ? "Online" : friend.name + (tag.lastMet[friend.id] ? " · met " + tag.lastMet[friend.id] : "")}
           </Text>
         </View>
         {/* Paw: jump to the Friends tab and open this dog's page. "screen" + "params" say which
             screen inside that tab; initial: false keeps the Friends list under it, so Back works. */}
-        <Pressable
-          onPress={() => {
-            buzz("light");
-            navigation.navigate("Friends", { screen: "FriendDetail", params: { id: friend.id }, initial: false });
-          }}
-          accessibilityLabel={"Open " + friend.name}
-          hitSlop={8}
-          style={fade(styles.headerIcon)}
-        >
-          <Ionicons name="paw" size={24} color={theme.tint} />
-        </Pressable>
+        {/* Only friends' dogs have a page (not Lucky, when a teammate's phone chats with Lucky's owner).
+            FRIENDS.some(...) = "is this id one of the friends?" */}
+        {FRIENDS.some((f) => f.id === friend.id) ? (
+          <Pressable
+            onPress={() => {
+              buzz("light");
+              navigation.navigate("Friends", { screen: "FriendDetail", params: { id: friend.id }, initial: false });
+            }}
+            accessibilityLabel={"Open " + friend.name}
+            hitSlop={8}
+            style={fade(styles.headerIcon)}
+          >
+            <Ionicons name="paw" size={24} color={theme.tint} />
+          </Pressable>
+        ) : null}
       </View>
 
       {/* The messages, newest at the bottom (scrolls down by itself) */}
@@ -153,6 +159,8 @@ export default function ChatScreen({ route, navigation }) {
               <View style={mine ? styles.mine : styles.theirs}>
                 <Text style={mine ? styles.mineText : styles.theirsText}>{m.text}</Text>
               </View>
+              {/* failed = the server could not be reached, so the other phone did not get it (red, like iOS) */}
+              {m.failed ? <Ionicons name="alert-circle" size={20} color={theme.danger} accessibilityLabel="Not delivered" /> : null}
             </View>
           );
         })}

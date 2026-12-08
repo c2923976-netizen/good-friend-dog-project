@@ -18,7 +18,8 @@ import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native
 // The virtual tag: getTag() reads its data now; onTagChange(fn) calls fn every time the tag changes.
 import { getTag, onTagChange } from "../data/tagSimulator";
 // The list of friend dogs, to find the photo of the dog in the alert.
-import { FRIENDS } from "../data/mock";
+// chatPerson(id) finds any owner who can chat, including Lucky's owner (a teammate's phone, server on)
+import { chatPerson } from "../data/mock";
 import { DogLogo } from "./Brand";
 // buzz = a short vibration on the phone (nothing on the web).
 import { buzz } from "./Haptics";
@@ -63,7 +64,7 @@ export default function AlertBanner({ onOpen }) {
   // Nothing to show yet: returning null draws nothing.
   if (!alert) return null;
   // Find the friend dog this alert is about (for its photo).
-  const friend = FRIENDS.find((f) => f.id === alert.friendId);
+  const friend = chatPerson(alert.friendId);
 
   // The banner: an Animated.View moved up/down by `y` (translateY = vertical shift),
   // holding a pressable card like an iOS notification: the small app icon on the left,

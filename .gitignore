@@ -13,6 +13,9 @@ web-build/
 good-friend-dog/
 gfd-pages-repo*/
 
+# Blender ad frames (rebuilt by GoodFriendDog_Ad/tools/blender_ads.py)
+GoodFriendDog_Ad/blender_renders/
+
 # zips are copies of folders that are already in the repo
 *.zip
 
@@ -28,6 +31,13 @@ GoodFriendDog_v2_backup_before_glass/
 # Wi-Fi name/password for the board (each person keeps their own copy, never uploaded)
 secrets.h
 arduino_secrets.h
+
+# Node-RED server: machine files and saved data (only settings.js, flows.json, package*.json, README go up)
+# .config.runtime.json holds Node-RED's secret key; context/ holds the saved chats
+server/.config.*
+server/.flows*
+server/context/
+server/lib/
 
 # system junk
 .DS_Store
