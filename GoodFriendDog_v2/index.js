@@ -1,22 +1,22 @@
-// index.js — the very first file that runs when the app starts (the "entry point").
+// index.js - 应用程序启动时运行的第一个文件( “ 输入点 ” )。
 //
-// What it is for: it hands our main component (App, from App.js) to Expo, so Expo knows
-// what to draw on the screen. You will almost never need to change this file.
+// 其用途在于:它将我们的主要组成部分(pp,从,从的,从的,从 App.js至 Expo, 如此, Expo 已知
+// 您几乎不需要更改此文件。!!。
 //
-// Key ideas for beginners:
-// - "import" brings in code written in another file (or in a library), so we can use it here.
-//   The other file must "export" that code for this to work.
-// - A "component" is a function that returns what should appear on screen. App is the
-//   biggest one: every screen of Good Friend Dog lives inside it.
+// 给初学者的要点：
+// - "进口"带来另一个文件(或图书馆)中的代码, 所以我们可以在这里使用。
+//   另一文档必须“输出”该代码才能起作用。
+// - “组件”是一个函数,返回屏幕上应该显示的功能。,
+//   最大屏幕 : Good Friend Dog 活在其中 活在其中 水 水 水 水 水浇
 
-// registerRootComponent: a helper from the Expo library that starts the app with one component
+// registerRootComponent: 帮助者来自 Expo 以一个组件启动应用程序的库库
 import { registerRootComponent } from 'expo';
 
-// Our whole app (see App.js). "./App" means "the file App.js in this same folder".
+// 我们的全套应用软件 App.js“./App” 是指“档案” App.js 在同一文件夹中。
 import App from './App';
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-// In plain words: "Expo, please show App when the app opens" — on the web and on the iPhone.
-registerRootComponent(App);
+// registerRootComponent 调 调 电话 AppRegistry.registerComponent('main', () = > App); 和
+// 它还确保您是否在入 Expo 或以土生土长的建筑
+// 环境的适当设置环境的设置
+// 以明白的文字: "Expo,请在应用程序打开时显示 App iPhone.
+registerRootComponent(App); // 开始应用程序: 应用是第一个( root) 元素被抽取

@@ -1,35 +1,35 @@
 <!doctype html>
 <!--
-  GOOD FRIEND DOG - AD FILM (16:9 widescreen version, 1920 x 1080)
+  好友朋友DoG - AD胶片(16:9宽屏幕版本,1920 x 1080) 10:
 
-  What this is:
-    A later version of the advert, for a normal widescreen video.
-    Unlike ad.html, everything here is PAINTED by JavaScript onto a
-    <canvas> - a blank drawing surface, like a digital sheet of paper.
+  这算什么:
+    稍后版广告,普通宽屏视频 来 来
+    异 异 ad.html这儿的一切 都被 JavaScript 上
+    `canvas> - 空白绘图表面, 像一张数字纸。
 
-  Which program runs it:
-    A web browser. Double-click the file to watch; click the picture to replay.
-    It needs the "assets" folder (photos and app screenshots) next to it.
-    A separate helper, record.js, can also open this page automatically
-    and record it into an MP4 video file.
+  哪个程序运行它 :
+    Web 浏览器。 双击文件以观看; 单击图片重放。
+    它需要旁边的“ 资产” 文件夹( 照片和应用程序抓图)。
+    另设一个助手,蜜的,的,的,的,的,的,的,的 record.js,也可以自动打开此页面
+    并记录到一个 MP4 视频文件。
 
-  Key idea - "a frame is a function of time":
-    render(t) draws the complete picture for time t (in seconds).
-    To play, we call render() about 60 times per second with the
-    current time. Because every frame depends ONLY on t, the same code
-    gives the same result when watched live and when recorded.
+  关键概念 - "框架是时间的函数":
+    向 seconds 绘制时间 t 的完整图片( 秒)。
+    玩耍,我们叫做()约60次 每秒
+    当前时间。 因为每个框架都只取决于 t, 同一个代码, 花
+    当观看现场和记录时,结果相同。
 
-  Scene timeline (seconds; each scene overlaps the next by 0.5 s
-  because of a cross-fade):
-    1  intro          0.0 - 4.6   Puzzle dogs join -> "Good Friend Dog"
-    2  meetLucky      4.1 - 9.3   Photo of Lucky, slow zoom, "MEET LUCKY"
-    3  tapScene       8.8 - 15.0  Phone: two tags tap, "Lucky met Coco"
-    4  puzzleScene   14.5 - 20.1  Friendship puzzle fills in 4 pieces
-    5  messagesScene 19.6 - 25.6  Two phones showing chat screens
-    6  lostScene     25.1 - 31.5  Red pulsing lost-dog alert
-    7  everydayScene 31.0 - 37.0  Check-ins, my dog, settings screens
-    8  endCard       36.5 - 42.1  Logo, name, "Try the interactive prototype"
-  Total length: about 42 seconds.
+  场景时间线( 秒; 每个场景都重叠 0. 5 s)
+  这是因为要互相磨擦
+    1只0.0至4.6拼谜犬加入 - > "Good Friend Dog"
+    2  meetLucky      4.1-9.3 幸运、慢速缩放、“米ET Lucky”照片
+    3  tapScene       电话:两张狗牌,"幸运认识可可",电话:,电话:两张狗牌,"Lucky认识
+    4  puzzleScene   14.5-20.1 友谊谜题填满4个拼图
+    5  messagesScene 19.6 - 25.6 显示聊天屏幕的两部电话
+    6  lostScene     25.1 - 31.5 红脉动失落狗警报 红脉动失落狗警报
+    7  everydayScene 31.0 -37.0 入门,我的狗,设置屏幕
+    8  endCard       36.5 - 42.1 标准,名称,"试试交互式原型",我...,我...
+  总长度:大约42秒。
 -->
 <html lang="en">
 <head>
@@ -37,31 +37,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Good Friend Dog – Ad (16:9)</title>
 <style>
-  /* Page is dark with no scroll bars; only the canvas is shown. */
+  /* 页面为暗色, 没有滚动条; 只有画布被显示。 */
   html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
-  /* the 1920×1080 canvas, scaled to fit the window */
+  /* 1920×1080 画布, 缩放到适合窗口 */
   canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000; cursor: pointer; }
 </style>
 </head>
 <body>
-<!-- The drawing surface. width/height = its real pixel size (Full HD).
-     It is shrunk on screen to fit the window by fit() in the script. -->
+<!-- 绘图表面.宽度/高度=其真实像素大小(Full HD)。
+     屏幕上缩放的窗口, 以适合( ) 的脚本。 -->
 <canvas id="c" width="1920" height="1080" aria-label="Good Friend Dog advert (click to replay)"></canvas>
 <script>
-// Good Friend Dog — 16:9 advert drawn on a canvas.
-// render(t) draws the frame at t seconds, so the same code plays here and is recorded to MP4 (record.js).
-// W, H = canvas size in pixels. FADE = cross-fade length between scenes (s).
+// Good Friend Dog - 16: 9广告画在画布上
+// 向 MP4 输入相同的代码( MP4)record.js).
+// W, H = 画布大小, 以像素表示。 FADE = 场景之间的交叉淡度。
 const W = 1920, H = 1080, FADE = 0.5;
 const canvas = document.getElementById("c");
-// ctx = the "context": the pen/brush object we draw with (ctx.fillRect,
-// ctx.drawImage, ctx.fillText ...). Every drawing command goes through it.
-let ctx = canvas.getContext("2d"); // swapped to a layer during cross-fades
-// The font list: the first one installed on the computer is used.
+// ctx = “ 字符串” : 我们绘制的笔笔/笔刷对象( )ctx.fillRect,
+// ctx.drawImage, ctx.fillText ............每一个绘图命令都经过它。
+let ctx = canvas.getContext("2d"); // 交叉平台期间对换到层
+// 字体列表: 计算机上安装的第一个字体列表被使用。
 const FONT = '"Segoe UI", -apple-system, "SF Pro Display", Inter, sans-serif';
 
-// ---------- assets ----------
-// FILES: a short nickname for every picture, and where the file lives.
-// The scenes refer to pictures by nickname, e.g. IMG.lucky.
+// ---------- 资源 ----------
+// FILES: 每一个图片的简称, 以及文件住在哪里。
+// 片场中用昵称表示图片 e.g. IMG.lucky.
 const FILES = {
   lucky: "assets/lucky.jpg", coco: "assets/coco.jpg",
   mydog: "assets/app/mydog.png", tap: "assets/app/tap.png", tap_found: "assets/app/tap_found.png",
@@ -70,15 +70,15 @@ const FILES = {
   settings: "assets/app/settings.png", lost_alert: "assets/app/lost_alert.png",
   friend_lost: "assets/app/friend_lost.png", lost: "assets/app/lost.png",
 };
-// IMG: filled in by loadAll() with the loaded pictures.
+// 填充: loadAll() 与上载图片。
 const IMG = {};
-// DARK: app screens with a dark background, so the phone's clock and
-// battery icon are drawn in white instead of black on them.
+// 暗背景的应用程序屏幕, 所以手机的时钟和
+// 以白色而不是黑色绘制。
 const DARK = { tap: true, tap_found: true, lost: true };
-// loadAll(): load every picture in FILES before the film starts.
-// Pictures load in the background, so it returns a "Promise" - a
-// promise of "I will tell you when all are ready" (or fail if one is missing).
-// Why: you cannot draw a picture that has not finished loading.
+// loadAll() 在电影开始前,将每幅图片装入FILES。
+// 图片在背景后加载, 因此返回“ 保证 ” - a
+// 即应答应你们说:我将在一切准备就绪的时候告诉你们。
+// 为什么: 您不能绘制一个未完成装入的图片。
 function loadAll() {
   return Promise.all(Object.entries(FILES).map(([k, src]) => new Promise((ok, fail) => {
     const im = new Image();
@@ -88,38 +88,38 @@ function loadAll() {
   })));
 }
 
-// ---------- helpers ----------
-// Small maths tools used for animation. "p" (progress) always means a
-// number from 0 (not started) to 1 (finished).
-// clamp: keep a number between a and b (default 0 and 1).
-// outCubic: "ease out" - moves fast at first, then slows to a gentle stop.
-// outBack: like ease out, but overshoots a little then settles (bouncy).
-// prog(t, start, len): how far through an animation we are, 0..1, for an
-//   animation that begins at "start" seconds and lasts "len" seconds.
+// ---------- 辅助函数 ----------
+// 动动动动动“p”(进进)总是意味着
+// 0 至 1 的编号(未开始)至 1 (已完成) 、
+// 夹: 在 a 和 b 之间保留数字( 默认 0 和 1)。
+// outCubic:"放松" - 一开始动作很快,然后慢慢地到温和的停止。
+// outBack:就像放松,但过度射击,然后就解决了(痛苦)。
+// rog(t, 开始, lenn): 动画的长度, 0. 1. 1
+//   动画开始于“开始”秒,持续“小时”秒。
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const outCubic = (p) => 1 - Math.pow(1 - p, 3);
 const outBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const prog = (t, start, len) => clamp((t - start) / len);
 
-// rr: start a rounded-rectangle shape (then call fill/stroke/clip on it).
-// c = context to draw on, x/y = top-left, w/h = size, r = corner radius.
+// rr: 开始一个圆形- 矩形形状( 然后调用填/ 中/ 剪贴符)。
+// c = 引用的上下文,x/y = 左上角,w/h = 大小,r = 角半径。
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
 
-// image drawn like CSS object-fit: cover
-// = fill the whole box without stretching; extra parts are cut off.
-// zoom > 1 enlarges it; fx/fy (0..1) choose which part stays in view.
+// 图像像图像绘图图像 CSS 对象: 封面
+// = 填充整个方框,不伸展;额外部件被切断。
+// 缩放( 缩放) 1 放大; fx/ fy (0. 1. 1) 选择哪个部分保留在视图中。
 function cover(c, im, x, y, w, h, zoom = 1, fx = 0.5, fy = 0.5) {
   const s = Math.max(w / im.width, h / im.height) * zoom;
   const dw = im.width * s, dh = im.height * s;
   c.drawImage(im, x + (w - dw) * fx, y + (h - dh) * fy, dw, dh);
 }
 
-// text that rises in; shrinks to fit maxW
-// Inputs: str = the words, x/y = position, o = options object:
-//   size, weight, color, align, spacing, shadow, maxW,
-//   t = scene time and delay = when to start rising (seconds).
-// ctx.save()/restore() remember and then undo style changes, so one
-// piece of text never changes how the next thing is drawn.
+// 文本向上上升;缩缩以适应 maxW
+// 输入: str = 单词, x/y = 位置, o = 选项对象 :
+//   大小、重量、颜色、排列、间距、阴影、 maxW,
+//   t = 现场时间和延迟= 开始上升的时间(秒)。
+// ctx.save()/ restore () 记住, 然后撤消样式变化, 所以一个
+// 文本的片段永远不会改变下一件事的绘制方式。
 function text(str, x, y, o) {
   const size = o.size || 40, weight = o.weight || "600", t = o.t, delay = o.delay || 0;
   const p = t === undefined ? 1 : outCubic(prog(t, delay, 0.7));
@@ -138,26 +138,26 @@ function text(str, x, y, o) {
   ctx.restore();
 }
 
-// left-hand copy block used by most scenes: small label, two big lines, a sub line
-// ("copy" = advertising text.) big = list of headline lines.
-// dark = true when the background is dark, so the text is drawn light.
-// Each line rises in a little after the previous one (the delays).
+// 多数场景使用的左手复制块块:小标签、两条大线、一条小线
+// 大 = 标题列表
+// 暗 = 背景为暗时为真,因此文字会被引光。
+// 每条线都比上一条线(延迟)稍稍上升。
 function copy(t, x, y, label, big, sub, dark, labelColor, maxW = 760) {
   text(label, x, y, { t, delay: 0.15, size: 30, weight: "bold", color: labelColor || "#F2893B", spacing: "5px", maxW });
   big.forEach((line, i) => text(line, x, y + 100 + i * 92, { t, delay: 0.3 + i * 0.15, size: 82, weight: "bold", color: dark ? "#fff" : "#1D1D1F", maxW }));
   if (sub) text(sub, x, y + 100 + big.length * 92 + 20, { t, delay: 0.75, size: 38, weight: "400", color: dark ? "#C7C7CC" : "#6E6E73", maxW });
 }
 
-// ---------- the phone: a screenshot inside an iPhone-like frame, pre-drawn once per screen ----------
-// SH/SW = screen height/width (keeps the iPhone 390x844 shape),
-// BEZ = black border (bezel) thickness, M = empty margin so the shadow fits.
+// - - - - - - - - - - - - - 电话: iPhone- 类似框架, 启动前一次屏幕 -- -- -- -- -- --
+// SH/SW = 屏幕高度/高度(保持 iPhone 390x844 形状))) Name Name
+// BEZ = 黑色边界(贝泽尔)厚度,M = 空边,使阴影合身。
 const SH = 860, SW = Math.round(SH * 390 / 844), BEZ = 16, M = 90;
-// PHONES = a "cache": each finished phone picture is kept here.
+// 手机=一个“快车箱”:每个完成的电话照片都保存在这里。
 const PHONES = {};
-// phone(key): build (once) a phone picture with screenshot IMG[key] inside.
-// Why pre-draw: shadows and rounded clipping are slow; drawing them 60
-// times a second would stutter. So we draw each phone once on a hidden
-// canvas and afterwards just copy that picture. Output: that hidden canvas.
+// 电话: 制作( 一次) 一部带截图的手机图片 IMG[ 里面。
+// 为何预草:阴影和四面剪切速度缓慢;图画60
+// 每一部手机都用隐藏的
+// 之后再复制照片。输出:隐藏的画布。
 function phone(key) {
   if (PHONES[key]) return PHONES[key];
   const c = document.createElement("canvas");
@@ -169,27 +169,27 @@ function phone(key) {
   rr(p, bx, by, bw, bh, 70); p.fillStyle = "#0B0B0C"; p.fill();
   p.restore();
   rr(p, bx + 1.5, by + 1.5, bw - 3, bh - 3, 69); p.strokeStyle = "#48484A"; p.lineWidth = 3; p.stroke();
-  // screen
+  // 屏幕
   p.save();
   rr(p, bx + BEZ, by + BEZ, SW, SH, 54); p.clip();
   p.imageSmoothingQuality = "high";
   p.drawImage(IMG[key], bx + BEZ, by + BEZ, SW, SH);
-  // status bar: time + battery
+  // 状态栏:时间+电池
   const ink = DARK[key] ? "#fff" : "#000";
   p.fillStyle = ink; p.font = "600 17px " + FONT; p.textAlign = "center";
   p.fillText("9:41", bx + BEZ + 62, by + BEZ + 33);
   rr(p, bx + BEZ + SW - 62, by + BEZ + 20, 30, 14, 4); p.strokeStyle = ink; p.globalAlpha = 0.5; p.lineWidth = 1.5; p.stroke();
   p.globalAlpha = 1; rr(p, bx + BEZ + SW - 60, by + BEZ + 22, 22, 10, 2.5); p.fill();
   p.restore();
-  // Dynamic Island
+  // 动态岛屿
   rr(p, bx + bw / 2 - 62, by + BEZ + 12, 124, 34, 17); p.fillStyle = "#000"; p.fill();
   PHONES[key] = c;
   return c;
 }
-// draw a phone centred at (cx, cy); "over" = a second screen fading in on top
-// s = scale (size), rot = tilt in degrees, a = opacity (0..1),
-// overA = how visible the second screen is. translate/rotate/scale move
-// the "pen" so the phone can be drawn around its own centre.
+// 以 (cx, cy) 为中心的绘图电话; “over” = 顶部第二个屏幕正在淡化
+// s = 比例(大小),腐烂 = 倾斜度, a = 不透明度(0. 1),
+// overA = 第二个屏幕有多可见
+// 电话可以用它自己的中心来调用,我用它来调用,我用它来调用,我
 function drawPhone(key, cx, cy, s = 1, rot = 0, a = 1, over, overA = 0) {
   const c = phone(key);
   ctx.save();
@@ -199,16 +199,16 @@ function drawPhone(key, cx, cy, s = 1, rot = 0, a = 1, over, overA = 0) {
   if (over && overA > 0) { ctx.globalAlpha *= overA; const o = phone(over); ctx.drawImage(o, -o.width / 2, -o.height / 2); }
   ctx.restore();
 }
-// slide up + fade in
-// Returns { a: opacity, dy: how far below its final spot (pixels) }.
+// 幻灯片上滚动 + 淡入
+// {a:不透明,dy: 离最后位置(像素)多远 } 返回 {a: 不透明, dy: 离最后
 function phoneIn(t, delay) { const p = outCubic(prog(t, delay, 0.9)); return { a: p, dy: (1 - p) * 160 }; }
 
-// ---------- the logo, drawn from the same paths as the app's DogLogo ----------
-// Each shape is an SVG "path" string: drawing instructions such as
-// M = move to, H/V = line across/down, Q/C = curves, Z = close the shape.
-// They are designed on a 120 x 120 grid. Each entry = [path, fill colour].
-// LEFT = the cream dog half (with ear, eye, nose), RIGHT = the brown half,
-// CHIN = the small shared chin. new Path2D turns the text into a shape.
+// - - - - - - - 徽标, 与应用程序 DogLogo - - - - - - - - - - 相仿的路径
+// 每个形状都是一个形状 SVG “ path” 字符串: 绘图指令, 如
+// M=移动到,H/V=线过/下,Q/C=曲线,Z=关闭形状。
+// 设计时在120x120格格上。每个条目 = [路径、填充颜色]。
+// 奶油狗一半(耳、眼、鼻子),右对 棕色一半, 奶油狗
+// CHIN = 小的共享下巴。
 const LEFT = [
   ["M18 36 Q18 26 28 26 H56 V46 C64 42 74 48 74 58 C74 68 64 74 56 70 V94 H28 Q18 94 18 84 Z", "#FFF4E6"],
   ["M21 30 Q32 21 44 30 L37 52 Q25 47 21 30 Z", "#3B2A20"],
@@ -221,16 +221,16 @@ const RIGHT = [
   ["M82.4 62 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0", "#FFF4E6"],
 ].map(([d, f]) => [new Path2D(d), f]);
 const CHIN = new Path2D("M48 94 C48 100 56 104 60 104 C64 104 72 100 72 94 Z");
-// drawHalf: draw one dog half at (cx + dx, cy), scale s, tilted rot degrees.
-// Used in the intro, where dx and rot shrink to 0 as the halves fly together.
+// drawHalf:在(cx+dx, cy), 比例尺, 倾斜的腐烂度上, 抽取一只狗一半。
+// 用于内幕, dx和腐烂 缩到0 当半边飞起来。
 function drawHalf(parts, cx, cy, s, dx, rot) {
   ctx.save();
   ctx.translate(cx + dx, cy); ctx.rotate(rot * Math.PI / 180); ctx.scale(s, s); ctx.translate(-60, -60);
   parts.forEach(([path, fill]) => { ctx.fillStyle = fill; ctx.fill(path); });
   ctx.restore();
 }
-// drawLogo: the full app icon (orange rounded square + both halves + chin),
-// centred at (cx, cy), "size" pixels wide. Used on the end card.
+// drawLogo:全应用程序图标(Orange 四舍五入正方+两半 + 下巴)
+// 以 (cx, cy) 为中心, “ 大小” 像素宽度。 用于终端卡。
 function drawLogo(cx, cy, size) {
   const s = size / 120;
   ctx.save();
@@ -244,11 +244,11 @@ function drawLogo(cx, cy, size) {
   ctx.restore();
 }
 
-// ---------- backgrounds ----------
-// Each fills the whole canvas. A "gradient" is a smooth blend between
-// colours; "radial" means it spreads out in a circle from a centre point.
-// orangeBg = brand orange (intro, end card). darkBg = black with an
-// optional coloured glow. lightBg = pale with two soft orange blobs.
+// ---------- 背景 ----------
+// 每一个填满整个画布。,"渐渐"是,"渐渐"是
+// 颜色; “ 半径” 是指它从中心点在圆形中散布。
+// orangeBg = 橙色(内装、底卡)。 darkBg =黑色与
+// 可选的彩色光亮。 lightBg 脸色苍白,两颗橙色软泡泡,我...,我...,我...,我...,
 function orangeBg() {
   const g = ctx.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, W * 0.62);
   g.addColorStop(0, "#FFC07A"); g.addColorStop(1, "#E8782F");
@@ -261,15 +261,15 @@ function darkBg(glow) {
 }
 function lightBg(warm) {
   ctx.fillStyle = warm ? "#FFF4E6" : "#F5F5F7"; ctx.fillRect(0, 0, W, H);
-  // two soft orange blobs
+  // 两颗软橙色蓝宝石
   [[W * 0.78, H * 0.2, 520], [W * 0.62, H * 0.95, 420]].forEach(([x, y, r]) => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, warm ? "rgba(255,181,107,0.45)" : "rgba(255,181,107,0.28)"); g.addColorStop(1, "rgba(255,181,107,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   });
 }
-// rings: 3 circles that keep growing and fading, like a radar ping.
-// "%" (remainder) makes the growth repeat every "every" seconds.
+// 环:3个圆圈, 不断增长和消逝, 就像雷达信号。
+// "%" (remainder) 使生长每“ 每”秒重复一次。
 function rings(cx, cy, t, color, every = 1.3) {
   for (let k = 0; k < 3; k++) {
     const p = ((t + k * every / 3) % every) / every;
@@ -278,8 +278,8 @@ function rings(cx, cy, t, color, every = 1.3) {
     ctx.globalAlpha = 1;
   }
 }
-// pill: a rounded "badge" with text (bg = fill colour, fg = text colour)
-// that pops in with a bounce at "delay" seconds. Its width fits the text.
+// pill: 圆圆“ bag”, 加上文字 (bg = 填充颜色, fg = 文本颜色)
+// 其宽度符合文字。
 function pill(x, y, label, bg, fg, size = 30, t, delay = 0) {
   const p = t === undefined ? 1 : outBack(prog(t, delay, 0.6));
   if (p <= 0) return;
@@ -294,9 +294,9 @@ function pill(x, y, label, bg, fg, size = 30, t, delay = 0) {
   ctx.restore();
 }
 
-// ---------- scenes ----------
-// The timeline: each scene's length (dur, seconds) and the function that
-// draws it. Change a "dur" to make a scene longer or shorter.
+// ---------- 场景 ----------
+// 时间时间线: 每一场景的长度( 时间、 秒数) 和函数
+// 绘制。修改“dur”以让场景变长或变短。
 const SCENES = [
   { dur: 4.6, draw: intro },
   { dur: 5.2, draw: meetLucky },
@@ -307,36 +307,36 @@ const SCENES = [
   { dur: 6.0, draw: everydayScene },
   { dur: 5.6, draw: endCard },
 ];
-// Work out when each scene starts. Each next scene starts FADE (0.5 s)
-// before the current one ends, so they can overlap and cross-fade.
-// DURATION = the length of the whole film.
+// 每场比赛开始后, 就会有结果。 下一场比赛开始后, FADE (0. 5 s) : :
+// 在目前一个结尾之前,这样它们就可以重叠和交叉淡化。
+// 长度=整个电影的长度。
 let acc = 0;
 SCENES.forEach((s, i) => { s.start = acc; acc += s.dur - (i < SCENES.length - 1 ? FADE : 0); });
 const DURATION = acc;
 
-// 1 — the two puzzle dogs meet and become the logo
-// Every scene function gets t = seconds since THAT scene began.
-// Here the halves start 700 px apart, tilted, and meet by ~1.4 s.
+// 1 - 这两只拼图狗相遇成为标志
+// 每一个场景功能都得到t=秒 开始的那一场景。
+// 这里的半径开始有700个px分开,倾斜, 并会合 ~1.4 s.。
 function intro(t) {
   orangeBg();
   const cx = W / 2, cy = 400, s = 3.4;
   const p = outBack(prog(t, 0.2, 1.2));
   drawHalf(LEFT, cx, cy, s, -700 * (1 - p), -28 * (1 - p));
   drawHalf(RIGHT, cx, cy, s, 700 * (1 - p), 28 * (1 - p));
-  const b = prog(t, 1.25, 0.8); // "click" burst when they join
+  const b = prog(t, 1.25, 0.8); // 加入时"点击"爆裂
   if (b > 0 && b < 1) { ctx.beginPath(); ctx.arc(cx, cy, 60 + b * 420, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.globalAlpha = 0.9 * (1 - b); ctx.lineWidth = 8; ctx.stroke(); ctx.globalAlpha = 1; }
   text("Good Friend Dog", cx, 790, { t, delay: 1.5, size: 120, weight: "bold", align: "center", shadow: "rgba(120,50,0,0.35)" });
   text("Dogs say hello with their tags.", cx, 875, { t, delay: 1.9, size: 46, weight: "500", align: "center", color: "#FFF4E6" });
 }
 
-// 2 — Lucky, slow zoom
+// 2 - 幸运、慢速缩放
 function meetLucky(t) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-  // photo pushed to the right; the words sit low on the left, under a dark fade
+  // 照片被推向右边; 文字在暗色下在左边低处色淡化
   ctx.save(); ctx.translate(380, 0);
   cover(ctx, IMG.lucky, 0, 0, W, H, 1.16 - 0.1 * outCubic(prog(t, 0, 5.2)), 0.5, 0.4);
   ctx.restore();
-  const edge = ctx.createLinearGradient(380, 0, 820, 0); // hide the photo's left edge
+  const edge = ctx.createLinearGradient(380, 0, 820, 0); // 隐藏照片左边缘
   edge.addColorStop(0, "#000"); edge.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = edge; ctx.fillRect(0, 0, 820, H); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 381, H);
   const g = ctx.createLinearGradient(0, 0, 1250, 0);
@@ -348,8 +348,8 @@ function meetLucky(t) {
   copy(t, 140, 560, "MEET LUCKY", ["Every walk is a", "chance to make friends."], "One smart tag. One friendly app.", true, "#FFB56B", 940);
 }
 
-// 3 — Tap: two tags meet
-// At 2.6 s the rings turn green and the "found" screen fades in on the phone.
+// 3 - 踢踏:两个狗牌会合
+// 26秒时环变绿 手机上“发现”屏幕会消失 黑白 黑
 function tapScene(t) {
   darkBg();
   const cx = 1380, cy = 540;
@@ -361,15 +361,15 @@ function tapScene(t) {
   pill(140, 800, "✓  Lucky met Coco", "#30D158", "#fff", 30, t, 3.0);
 }
 
-// 4 — the friendship puzzle
+// 4 - 友谊谜题
 function puzzleScene(t) {
   lightBg(true);
   const pi = phoneIn(t, 0.1);
   drawPhone("result", 560, 540 + pi.dy, 1, -3, pi.a);
   copy(t, 1000, 250, "FRIENDSHIP PUZZLE", ["Every meeting", "adds a piece."], "Four meetings and they are best friends.", false, null, 820);
-  // the friend's photo in 4 pieces, one per meeting
-  // (a 2x2 grid of dashed empty slots; Coco's photo is cut into quarters
-  // and each quarter pops in 0.45 s after the previous one)
+  // 朋友的照片四张,每次会议一张
+  // (a) 2x2 格格中破折空空空位;Coco 的照片被切成区块
+  // 每一季度的弹出量在上一个季度之后以0.45秒计)
   const size = 150, gap = 10, x0 = 1000, y0 = 640, im = IMG.coco;
   const side = Math.min(im.width, im.height), sx = (im.width - side) / 2, sy = (im.height - side) / 2;
   for (let k = 0; k < 4; k++) {
@@ -384,12 +384,12 @@ function puzzleScene(t) {
       ctx.restore();
     }
   }
-  // counter "1 / 4" ... "4 / 4" that follows the pieces as they appear
+  // 4 4 和 4 和 4 和 4 和 4 和 4 和 4 和 4 和 4
   text(["1 / 4", "2 / 4", "3 / 4", "4 / 4"][clamp(Math.floor((t - 1.2) / 0.45), 0, 3)], 1350, 760, { t, delay: 1.2, size: 64, weight: "bold", color: "#3A1F0B" });
   pill(1350, 800, "Best friends!", "#F2893B", "#fff", 30, t, 3.2);
 }
 
-// 5 — Messages
+// 5 - 信件
 function messagesScene(t) {
   lightBg(false);
   const a = phoneIn(t, 0.1), b = phoneIn(t, 0.45);
@@ -398,16 +398,16 @@ function messagesScene(t) {
   copy(t, 140, 380, "MESSAGES", ["Met a new friend?", "Say hi to the owner."], "Plan the next walk in a chat.", false, null, 820);
 }
 
-// 6 — Lost dog alert
-// The background pulses dark red (Math.sin swings smoothly up and down).
-// At 3.4 s the right phone changes to the "friend lost" screen.
+// 6 - 丢失狗警示 - 失灵
+// 背景脉冲深红( 红) (B) 、 红 、 红 、 红 、 红 、 红Math.sin 顺着脚步向上和向下摇动。
+// 手机在3.4秒处 更改“朋友丢失”屏幕 先生
 function lostScene(t) {
   const pulse = 0.5 + 0.5 * Math.sin(t * 5);
   darkBg("rgb(" + Math.round(70 + 40 * pulse) + ",12,10)");
   const a = phoneIn(t, 0.1), b = phoneIn(t, 0.5);
   drawPhone("lost", 1200, 545 + a.dy, 0.96, -4, a.a);
   drawPhone("lost_alert", 1600, 535 + b.dy, 0.96, 4, b.a, "friend_lost", prog(t, 3.4, 0.4));
-  // blinking LOST badge
+  // 闪闪失徽章
   if (t > 0.15) {
     const on = Math.floor(t * 2.5) % 2 === 0;
     ctx.save(); ctx.globalAlpha *= on ? 1 : 0.4;
@@ -418,7 +418,7 @@ function lostScene(t) {
   copy(t, 140, 380, "", ["Lost dog?", "The whole pack knows."], "Friends nearby get an alert at once.", true, null, 820);
 }
 
-// 7 — every day: check-ins, my dog, my dogs
+// 每天7 - 7 - 每天: 入住,我的狗
 function everydayScene(t) {
   lightBg(true);
   const a = phoneIn(t, 0.1), b = phoneIn(t, 0.3), c = phoneIn(t, 0.5);
@@ -428,8 +428,8 @@ function everydayScene(t) {
   copy(t, 140, 380, "EVERY DAY", ["Walks, vet visits", "and all your dogs."], "Walk calendar, photos, vet booking.", false, null, 760);
 }
 
-// 8 — end card
-// Logo spins and bounces in, then name, slogan, button and credit.
+// 8 - 终卡卡卡
+// 登革热在 名称、口号、按钮和信用中旋转和弹出
 function endCard(t) {
   orangeBg();
   const p = outBack(prog(t, 0.15, 0.9));
@@ -446,21 +446,21 @@ function endCard(t) {
   text("CPD · Group 3", W / 2, 1010, { t, delay: 1.8, size: 28, weight: "600", align: "center", color: "#FFE0B8" });
 }
 
-// ---------- compose a frame ----------
-// layer = a hidden second canvas, used only during cross-fades.
+// - - - - - - - 组成一个框架 - - - - - - - - - 建立
+// 平面图 = 隐藏的第二张画布,仅在交叉面框中使用。
 const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
-// render(t): draw the whole film frame for time t (seconds from the start).
-// It finds the scene(s) active at t and calls their draw function with the
-// scene's own local time. In the first 0.5 s of a scene, the new scene is
-// drawn on the hidden layer and laid over the old one, more opaque each
-// frame - that is the cross-fade.
+// second(t): 绘制整个电影框架的时间 t( 从开始的秒)。
+// 它发现在 t 处活动的场景, 并调用它们的绘图函数
+// 现场是当地时间 最初0.5秒
+// 隐居在一层层之上,而以一层层层为一层层,各层更隐微,层更隐微,
+// - 这是交叉淡出的框架。
 function render(t) {
   ctx.globalAlpha = 1;
   SCENES.forEach((s, i) => {
     const local = t - s.start;
     if (local < 0 || local >= s.dur) return;
     if (i > 0 && local < FADE) {
-      // cross-fade: draw the new scene on a layer, then blend it over the old one
+      // 横淡的横淡形体: 在一层上画新场景, 然后在旧的层上混合
       const real = ctx;
       layerCtx.clearRect(0, 0, W, H);
       window.ctxSwap(layerCtx); s.draw(local); window.ctxSwap(real);
@@ -468,18 +468,18 @@ function render(t) {
     } else s.draw(local);
   });
 }
-// layerCtx = the pen for the hidden layer. ctxSwap(c) points the shared
-// "ctx" pen at another canvas, so scene code can draw on either one
-// without being changed.
+// layerCtx 隐藏层的笔 笔 笔 笔 笔 笔 笔 笔 笔 笔 笔。 ctxSwap(c) 指出共同
+// 另一张画布上写着"ctx"的笔 所以现场代码可以 画在其中任何一个
+// 未经更改。
 const layerCtx = layer.getContext("2d");
 window.ctxSwap = (c) => { ctx = c; };
 
-// ---------- play in the window (click to replay) ----------
-// fit(): shrink the canvas on screen to fit the window, keeping 16:9.
-// (It still draws at full 1920 x 1080 inside.)
-// play(): remember the start time (t0) and begin the frame loop.
-// tick(now): called every screen refresh; draws the frame for the time
-// passed since t0, and stops at the end of the film.
+// - - - - - - - 在窗口中播放( 点击重放) - - - - - - - - - - - -
+// 适合 () () : 将屏幕上的画布缩缩到窗口上, 保持 16: 9。
+// (它仍然在1920年全年的抽取x1080内
+// 播放 : 记住起始时间 (t0) 并开始框架环。
+// (现在) 点击( 现在): 调用每个屏幕刷新, 绘制时间框架
+// 电影结束时停了下来。
 function fit() { const k = Math.min(innerWidth / W, innerHeight / H); canvas.style.width = W * k + "px"; canvas.style.height = H * k + "px"; }
 addEventListener("resize", fit); fit();
 let t0 = 0, playing = false;
@@ -491,11 +491,11 @@ function tick(now) {
 }
 canvas.addEventListener("click", play);
 
-// ---------- recording (used by record.js): canvas → MP4 with the browser's own encoder ----------
-// recordAd(): called by record.js (not by a person). It films the canvas
-// at 30 frames per second using MediaRecorder (the browser's built-in
-// video recorder), plays the whole ad once, then stores the finished
-// MP4 in window.adBlob. "chunks" collects the video data piece by piece.
+// -------------记录(供--------- record.js: 包含浏览器自己编码器的 MP4 号(% 1) 的 proto {% MP4 号(% 2)
+// recordAd(: 由::::::::::: record.js 电影作品
+// 使用 MediaRecorder (浏览器的内置) 以每秒30个框架
+// 将完成的
+// MP4 英/ MP4 MP4 window.adBlob"查克斯"逐个收集视频数据,我懂,
 window.recordAd = function () {
   return new Promise((done) => {
     const stream = canvas.captureStream(30);
@@ -515,19 +515,19 @@ window.recordAd = function () {
     requestAnimationFrame(step);
   });
 };
-// readBlob(from, len): hand part of the finished video back to record.js
-// as text (base64), because the recorder outside the page can only read
-// text from it. record.js calls this repeatedly to save the whole file.
+// readBlob视频的手部部分 回到 record.js
+// 文本( base64), 因为页面外的记录器只能读
+// 文本从它。 record.js 重复调用此电话以保存整个文件。
 window.readBlob = async function (from, len) {
   const buf = new Uint8Array(await window.adBlob.slice(from, from + len).arrayBuffer());
   let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   return btoa(s);
 };
 
-// Start: load all pictures, then mark the page ready. A person watching
-// gets the film playing. If an automated browser is in control
-// (navigator.webdriver = true, i.e. record.js), just draw the first frame
-// and wait for recordAd() to be called.
+// 开始: 装入所有图片, 然后标记页面就绪。 一个人在监视
+// 如果自动浏览器在控制中
+// (navigator.webdriver 说得没错 i.e. record.js),只要绘制第一个框架, 画下,
+// 等待 recordAd(待调用)。
 loadAll().then(() => { window.adReady = true; if (!navigator.webdriver) play(); else render(0); });
 </script>
 </body>

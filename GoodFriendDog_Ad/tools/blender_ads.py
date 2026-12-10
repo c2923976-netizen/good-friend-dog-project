@@ -1,24 +1,25 @@
-# Good Friend Dog: three short ads made fully in Blender (Blender 5, EEVEE), with the film's music.
-# Run (from the project folder):
-#   blender.exe -b -P GoodFriendDog_Ad/tools/blender_ads.py -- <ad> [test|full]
-#     <ad>  = modes  "One tag. Four modes."       16:9, 15 s
-#             tap    "Tap. Meet. Friends."        16:9, 15 s
-#             lost   "Lost Mode"                  9:16 (phone / social), 15 s
-#     test  = a few still frames at low quality, to check the look (default)
-#     full  = every frame, then the MP4 with music (in the project folder)
+# Good Friend Dog三个短广告完全由Blender制作(Blender 5, EEEVEE),电影的音乐。
+# 运行( 从工程文件夹中) :
+#   blender.exe -b -P GoodFriendDog_Ad/工具/工具/blender_ads.py - ad>[测试,满] 咖啡
+#     <ad> = 模式 "一个狗牌, 四个模式" 16: 9, 15 s
+#             16点9分15秒,我正准备
+#             9:16(手机/社交电话),15秒 翻译: 翻译: 翻译:
+#             “活地图”地图+4过滤器16:9、12秒 tools/capture_map.js)
+#     测试=少数低质量的静止框架,以检查外观(默认)
+#     = 完整 = 每个框架, 然后是带音乐的 MP4 (在项目文件夹中)
 #
-# ---------- Beginner's guide ----------
-# Same building blocks as tag3d.py (read that first): bpy, materials made of nodes, area lights.
-# New ideas in this file:
-# - EEVEE: Blender's fast real-time renderer (like a game engine). Much quicker than Cycles,
-#   so a 450-frame ad takes minutes, not hours.
-# - Animation by code: instead of keyframes, update(f) is called before every frame f and
-#   moves things / changes colours with simple maths (see "timing helpers").
-# - HUD: the words and the logo are flat objects attached to the camera, so they always
-#   sit in the same place on screen, like subtitles.
-# - Encoding: the PNG frames + the music are put on Blender's Video Editor timeline and
-#   saved as one MP4 (H.264 video, AAC sound). No other program is needed.
-# Frames go to GoodFriendDog_Ad/blender_renders/<ad>/ (not in git: they are rebuilt from this file).
+# - - - - - 初学者指南 - - - - - - - - - - - - - -
+# 与 tag3d.py (首先读取): bpy, 由节点制成的材料, 区域灯光。
+# 此文件中的新想法 :
+# Blender快速实时投影器(如游戏引擎)比循环更快,我猜,
+#   所以450框架广告需要几分钟,而不是小时。
+# - 代码动画: 而不是键盘, 更新(f) 被调用在每一个框架 f 和
+#   以简单的数学来移动/改变颜色(见“图图帮助”)。
+# - HUD:词词和标志是连接相机的平平物体,所以总是
+#   坐在屏幕上同一个地方,像字幕一样,我...,我...,我...,我...,
+# - 编码:PNG框架+音乐被放入Blender的视频编辑时间表和
+#   保存为 MP4 (H. 264 视频, AAC 声音)。 不需要其它程序。
+# 框架框架转到 GoodFriendDog_Ad/blender_renders/<ad>/(不在 git 中: 它们从此文件重建 )。
 import bpy, bmesh, math, os, sys, time
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -27,14 +28,15 @@ MODE = argv[1] if len(argv) > 1 else "test"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDIR = os.path.normpath(os.path.join(HERE, ".."))          # GoodFriendDog_Ad
-PROJ = os.path.normpath(os.path.join(ADDIR, ".."))          # project folder
+PROJ = os.path.normpath(os.path.join(ADDIR, ".."))          # 项目文件夹项目文件夹
 APP = os.path.join(ADDIR, "assets", "app")
 SHOTS = os.path.join(PROJ, "Muse_handover", "screenshots")
 LOGO = os.path.join(PROJ, "Muse_handover", "brand", "logo_1024.png")
 BGM = os.path.join(PROJ, "Good Friend Dog - BGM.wav")
 FONT_BOLD = "C:/Windows/Fonts/segoeuib.ttf"
 FONT_REG = "C:/Windows/Fonts/segoeui.ttf"
-FPS, LENGTH = 30, 450                                        # 15 s
+FPS = 30
+LENGTH = 360 if AD == "map" else 450                         # 框:12 s为地图 ad, 15 s为其他
 FRAMES = os.path.join(ADDIR, "blender_renders", AD + ("_test" if MODE == "test" else ""))
 os.makedirs(FRAMES, exist_ok=True)
 
@@ -42,8 +44,8 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 fonts = {"bold": bpy.data.fonts.load(FONT_BOLD), "reg": bpy.data.fonts.load(FONT_REG)}
 
-# ---------- colours ----------
-def srgb(h):  # web colour -> Blender's linear colour (see tag3d.py)
+# - - - - - - - 颜色 - - - - - - Name
+def srgb(h):  # web 颜色 - > Blender 的线性颜色(见 tag3d.py)
     h = h.lstrip("#")
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
@@ -51,19 +53,19 @@ def srgb(h):  # web colour -> Blender's linear colour (see tag3d.py)
 def mixc(a, b, t):
     return tuple(a[i] + (b[i] - a[i]) * t for i in range(4))
 
-GREEN, BLUE, RED, YELLOW = "#34C759", "#0A84FF", "#FF3B30", "#FFCC00"   # the app's tag modes
+GREEN, BLUE, RED, YELLOW = "#34C759", "#0A84FF", "#FF3B30", "#FFCC00"   # 应用程序的标记模式
 WHITE, GREY, ORANGE = "#F5F5F7", "#A1A1A6", "#F0883E"
 
-# ---------- timing helpers (f = frame number) ----------
+# - - - - - - 时间帮助符( f =框架号) - - - - - - - ~!
 def clamp01(x): return max(0.0, min(1.0, x))
-def prog(f, a, b): return clamp01((f - a) / (b - a))                # 0 before a, 1 after b
-def eout(t): return 1 - (1 - t) ** 3                                 # fast start, soft stop
-def eio(t): return 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2   # soft start and stop
+def prog(f, a, b): return clamp01((f - a) / (b - a))                # 甲前0人,乙后1人
+def eout(t): return 1 - (1 - t) ** 3                                 # 快速启动, 软停止
+def eio(t): return 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2   # 软开始和停止开始和停止
 def lerp(a, b, t): return a + (b - a) * t
-def window(f, a, b, fin=12, fout=10):  # 0 -> 1 (fade in from a) ... 1 -> 0 (fade out until b)
+def window(f, a, b, fin=12, fout=10):  # 0 - > 1 (从 a 淡入)... 1 - > 0 (从 b 淡出)到 b)
     return min(eout(prog(f, a, a + fin)), 1 - eio(prog(f, b - fout, b)))
 
-# ---------- materials ----------
+# ---------- 材质 ----------
 def principled(name, base, metallic=0.0, rough=0.4, coat=0.0):
     m = bpy.data.materials.new(name); m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
@@ -73,7 +75,7 @@ def principled(name, base, metallic=0.0, rough=0.4, coat=0.0):
     if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = coat
     return m
 
-def blended(m):  # smooth see-through in EEVEE
+def blended(m):  # EEEVEE 中平滑的显示
     for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
         try: setattr(m, attr, val)
         except Exception: pass
@@ -92,7 +94,7 @@ def glow_mat(name, hexcol, strength=1.0):
     blended(m)
     return m, em, mx.inputs[0]
 
-def mix_sockets(node):  # the colour A/B/Result sockets of a "Mix" node set to RGBA
+def mix_sockets(node):  # 颜色 A/B/Result 插座, 即 RGBA 设置的“ 混合” 节点的颜色
     a = [s for s in node.inputs if s.name == "A" and s.type == "RGBA"][0]
     b = [s for s in node.inputs if s.name == "B" and s.type == "RGBA"][0]
     r = [s for s in node.outputs if s.name == "Result" and s.type == "RGBA"][0]
@@ -138,14 +140,14 @@ def link(obj, parent=None):
     obj.parent = parent
     return obj
 
-def adopt(o, parent):  # move a bpy.ops primitive into the scene collection, under parent
+def adopt(o, parent):  # 移动 a 移动 bpy.ops 原始进入现场收集, 由父( 父) 管理
     for c in list(o.users_collection): c.objects.unlink(o)
     return link(o, parent)
 
 def smooth(o):
     for p in o.data.polygons: p.use_smooth = True
 
-# ---------- the tag (same model as tag3d.py; 1 unit = 1 cm, faces -Y) ----------
+# ---- 标记( 与模式相同).........-- 标记( 狗牌模式 tag3d.py; 1 单位 = 1 mm, 面孔 - Y) -- -- -- -- -- --
 def build_tag(name):
     pivot = link(bpy.data.objects.new(name, None))
     me = bpy.data.meshes.new(name + "Body"); bm = bmesh.new()
@@ -165,7 +167,7 @@ def build_tag(name):
     led_m.node_tree.nodes["Mix Shader"].inputs[0].default_value = 1.0
     try: led_m.surface_render_method = "DITHERED"
     except Exception: pass
-    # halo: the LED's light tinting the white face (as in tag3d.py)
+    # 光光: LED光光闪光在白脸上发色(如 tag3d.py)
     halo = bpy.data.materials.new(name + "Halo"); halo.use_nodes = True
     ht = halo.node_tree; ht.nodes.clear()
     tc = ht.nodes.new("ShaderNodeTexCoord")
@@ -194,13 +196,13 @@ def build_tag(name):
     ring = adopt(bpy.context.active_object, pivot); ring.data.materials.append(ALU); smooth(ring)
     return {"pivot": pivot, "em": led_em, "hem": hem, "halo": mul.inputs[1]}
 
-def set_led(tag, col, strength=5.0, halo=1.0):  # col = linear colour tuple
+def set_led(tag, col, strength=5.0, halo=1.0):  # =线性颜色图普
     tag["em"].inputs["Color"].default_value = col
     tag["em"].inputs["Strength"].default_value = strength
     tag["hem"].inputs["Color"].default_value = col
     tag["halo"].default_value = halo
 
-# ---------- the phone: rounded body + the app screen (pictures cross-fade) ----------
+# - - - - - 电话: 圆形正正体+应用程序屏幕( 图片交叉淡出) - - - - - - - - - - - - - - - - - - - - -
 def rounded_rect(name, w, h, r, y, seg=10):
     me = bpy.data.meshes.new(name); bm = bmesh.new()
     pts = []
@@ -208,7 +210,7 @@ def rounded_rect(name, w, h, r, y, seg=10):
         for i in range(seg + 1):
             a = math.radians(a0 + 90 * i / seg)
             pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
-    vs = [bm.verts.new((x, y, z)) for x, z in pts]          # counter-clockwise seen from -Y = faces the camera
+    vs = [bm.verts.new((x, y, z)) for x, z in pts]          # 反时针从 -Y = 脸部相机中看到
     bm.faces.new(vs)
     uv = bm.loops.layers.uv.new("UV")
     for f in bm.faces:
@@ -219,7 +221,7 @@ def rounded_rect(name, w, h, r, y, seg=10):
 
 def build_phone(name, screens):
     pivot = link(bpy.data.objects.new(name, None))
-    SW, SH = 2.449, 5.3                                       # screen, same shape as the 1170x2532 screenshots
+    SW, SH = 2.449, 5.3                                       # 屏幕, 与 1170 x 2532 截图相同形状
     W, H, D = SW + 0.2, SH + 0.2, 0.3
     me = bpy.data.meshes.new(name + "Body"); bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
@@ -239,10 +241,10 @@ def build_phone(name, screens):
     scr.data.materials.append(m); scr.visible_shadow = False
     return {"pivot": pivot, "swaps": swaps}
 
-# ---------- light-pulse rings ----------
+# - - - - - 光脉冲环 - - - - - - - - - - - - -
 class Pulse:
     def __init__(self, start, hexcol, center, r0=1.6, r1=6.0, dur=45, peak=1.0, strength=2.5):
-        bpy.ops.mesh.primitive_torus_add(major_radius=r1, minor_radius=0.013, major_segments=160, minor_segments=8, rotation=(math.pi / 2, 0, 0))  # built at full size, so the line stays thin
+        bpy.ops.mesh.primitive_torus_add(major_radius=r1, minor_radius=0.013, major_segments=160, minor_segments=8, rotation=(math.pi / 2, 0, 0))  # 完全大小, 线保持线细
         self.o = adopt(bpy.context.active_object, None); self.o.visible_shadow = False
         m, self.em, self.fade = glow_mat("Pulse", hexcol, strength)
         self.o.data.materials.append(m)
@@ -256,7 +258,7 @@ class Pulse:
         self.o.location = self.center(f)
         self.fade.default_value = self.peak * min(1.0, p * 8) * (1 - p) ** 1.6
 
-# ---------- studio: world, lights, camera, HUD ----------
+# - - - - - - - - - - - - - - - - -工作室:世界,灯光,相机,HUD -
 def studio(width, height, lens=50, floor=False):
     r = scene.render
     r.resolution_x, r.resolution_y, r.resolution_percentage = width, height, 100
@@ -294,7 +296,7 @@ def studio(width, height, lens=50, floor=False):
     glare()
     return cam, target
 
-def glare():  # soft glow around the bright LED and the light rings (compositor "Glare" node)
+def glare():  # 光闪闪闪闪闪的柔软光芒 LED 光环( compositor " glare " 节点)
     try:
         r = scene.render; r.use_compositing = True
         tree = bpy.data.node_groups.new("Glow", "CompositorNodeTree")
@@ -320,11 +322,11 @@ class Hud:
     def __init__(self, cam):
         self.cam = cam
         w, h = scene.render.resolution_x, scene.render.resolution_y
-        span = self.D * 36.0 / cam.data.lens                  # width (or height) seen at distance D
+        span = self.D * 36.0 / cam.data.lens                  # 距离 D 时看到宽(或高度)
         self.fw, self.fh = (span, span * h / w) if w >= h else (span * w / h, span)
         self.S = min(self.fw, self.fh)
         self.items = []
-        # full-screen black, used to fade in from black and out to black
+        # 全屏黑色, 曾经从黑中淡化成黑黑黑黑黑
         bpy.ops.mesh.primitive_plane_add(size=1)
         fader = adopt(bpy.context.active_object, cam); fader.scale = (self.fw * 1.5, self.fh * 1.5, 1)
         fader.location = (0, 0, -self.D * 0.9)
@@ -365,7 +367,7 @@ class Hud:
 TILT, REST = math.radians(6), math.radians(-24)
 
 # =====================================================================================
-# Ad 1 - "One tag. Four modes."  (16:9)
+# Ad 1 - "一个狗牌,四种模式" (16: 9)
 # =====================================================================================
 def ad_modes():
     cam, target = studio(1920, 1080, lens=50)
@@ -395,7 +397,7 @@ def ad_modes():
         exit_t = eio(prog(f, 338, 372))
         p.rotation_euler = (TILT, 0, REST - spin + nudge + 0.06 * math.sin(f / 30 * 1.3) + 3 * exit_t)
         p.location = (tag_x(f), 0, lerp(-0.7, 0, eout(prog(f, 0, 60))) + 0.08 * math.sin(f / 30 * 1.7) + 7.5 * exit_t)
-        # LED: green during the intro, then each mode's colour (quick cross-fade), green again at the end
+        # LED: 内演时绿色,然后每种模式的颜色(快速交叉淡出),最后绿色绿色绿色
         col = srgb(GREEN)
         for k, (_, c, _) in enumerate(MODES):
             s = B0 + BEAT * k
@@ -409,7 +411,7 @@ def ad_modes():
     return update, "Tag Modes (16x9)", 8.0, [0, 45, 115, 185, 250, 300, 360, 420]
 
 # =====================================================================================
-# Ad 2 - "Tap. Meet. Friends."  (16:9)
+# AD 2 -"塔普,见面,朋友" (16: 9)
 # =====================================================================================
 def ad_tap():
     cam, target = studio(1920, 1080, lens=50)
@@ -428,7 +430,7 @@ def ad_tap():
     pulses += [Pulse(252 + d, GREEN, lambda f: (1.9, 1.2, 0.0), r0=2.0, r1=7.0, dur=55, peak=0.6) for d in (0, 12)]
 
     def update(f):
-        # the two tags glide in, tap, bounce apart, then leave to the sides
+        # 两条狗牌滑翔 滑进去 拍进 散开 向两边走
         come = eout(prog(f, 0, 55)); touch = eio(prog(f, 66, TOUCH)); back = eout(prog(f, TOUCH, TOUCH + 24))
         leave = eio(prog(f, 176, 208))
         gap = lerp(lerp(lerp(9.5, 2.3, come), 1.6, touch), 1.95, back) + 9 * leave
@@ -438,7 +440,7 @@ def ad_tap():
             p.rotation_euler = (TILT, 0.06 * math.sin(f / 30 * 1.3 + sgn), -sgn * 0.38 + sgn * 0.5 * (1 - come))
             hit = 5.0 * (1 - prog(f, TOUCH, TOUCH + 26)) * (f >= TOUCH)
             set_led(t, srgb(GREEN), 2.4 + hit, 1.0)
-        # the phone rises in, shows the scan, the match, then Mochi's friend page
+        # 电话在电话中上升, 显示扫描, 匹配, 然后莫知的朋友页面
         ph = phone["pivot"]
         up = eout(prog(f, 192, 232)); down = eio(prog(f, 340, 372))
         ph.location = (1.9, -0.5, lerp(-8.5, -0.05, up) - 8.5 * down)
@@ -452,7 +454,7 @@ def ad_tap():
     return update, "Tap to Meet (16x9)", 22.0, [0, 40, 92, 104, 150, 230, 270, 320, 400]
 
 # =====================================================================================
-# Ad 3 - "Lost Mode"  (9:16, for phones and social)
+# Ad 3 - “低模式”(9:16,用于电话和社会) 3 -
 # =====================================================================================
 def ad_lost():
     cam, target = studio(1080, 1920, lens=50)
@@ -475,7 +477,7 @@ def ad_lost():
         p.location = (0, 0, lerp(-0.6, 0.3, eout(prog(f, 0, 50))) + 0.08 * math.sin(f / 30 * 1.7) + 9 * out)
         p.rotation_euler = (TILT, 0, REST + 0.5 * (1 - eout(prog(f, 0, 60))) + 0.07 * math.sin(f / 30 * 1.2) + 0.3 * math.sin(math.pi * prog(f, RED_AT, RED_AT + 26)))
         col = mixc(srgb(GREEN), srgb(RED), prog(f, RED_AT - 4, RED_AT + 4))
-        beat = 0.5 + 0.5 * math.cos(2 * math.pi * max(0, f - RED_AT) / 28)   # lost mode blinks
+        beat = 0.5 + 0.5 * math.cos(2 * math.pi * max(0, f - RED_AT) / 28)   # 失去模式闪烁模式
         set_led(tag, col, 2.4 + (5.0 * beat if f >= RED_AT else 0) + 6.0 * (1 - prog(f, RED_AT, RED_AT + 18)) * (f >= RED_AT), 1.0)
         ph = phone["pivot"]; up = eout(prog(f, 166, 206)); down = eio(prog(f, 360, 386))
         ph.scale = (1.55,) * 3
@@ -489,8 +491,61 @@ def ad_lost():
         hud.update(f); hud.fades(f)
     return update, "Lost Mode (9x16)", 42.0, [0, 40, 70, 120, 200, 240, 285, 340, 410]
 
-# ---------- build, render, encode ----------
-update, title, music_at, test_frames = {"modes": ad_modes, "tap": ad_tap, "lost": ad_lost}[AD]()
+# =====================================================================================
+# Ad 4 - “ 活地图” 及其快速过滤器( 16: 9, 12 s, 紧切)
+# =====================================================================================
+def ad_map():
+    cam, target = studio(1920, 1080, lens=50)
+    hud = Hud(cam)
+    shots = ["map_0_lucky", "map_1_friends", "map_2_parks", "map_3_vets", "map_4_alerts", "map_5_alert_card"]
+    phone = build_phone("Phone", [os.path.join(APP, s + ".png") for s in shots])
+    PX = 2.0                                                  # 手机摆在画面中央偏右，文字放在左边
+    # 每个过滤器一拍; 颜色 = 地图上过滤器针的颜色
+    FILTERS = [("Friends", ORANGE, 162), ("Dog parks", "#34A853", 444), ("Vets", BLUE, 726), ("Lost alerts", RED, 1008)]
+    B0, BEAT, CARD = 62, 34, 204                              # 第一次轻触、两次轻触之间的帧，以及走失卡片
+    hud.text("Live map.", 0.15, -0.40, 0.08, align="LEFT", a=6, b=58)
+    hud.text("Follow Lucky's walk, live.", 0.055, -0.40, -0.08, color=GREY, bold=False, align="LEFT", a=12, b=58)
+    hud.text("One tap shows", 0.05, -0.40, 0.31, color=GREY, bold=False, align="LEFT", a=B0 - 6, b=CARD - 4)
+    for k, (word, col, _) in enumerate(FILTERS):
+        hud.text(word + ".", 0.115, -0.40, 0.17 - 0.145 * k, color=col, align="LEFT", a=B0 + BEAT * k + 4, b=CARD - 4)
+    hud.text("Help find\nlost dogs nearby.", 0.11, -0.40, 0.02, align="LEFT", a=CARD + 4, b=268)
+    hud.end_card(278)
+    pulses = [Pulse(B0 + BEAT * k + 6, c, lambda f: (PX, 1.2, 0.0), r0=3.0, r1=4.8, dur=40, peak=0.45) for k, (_, c, _) in enumerate(FILTERS)]
+    pulses.append(Pulse(CARD + 4, RED, lambda f: (PX, 1.2, 0.0), r0=3.0, r1=4.8, dur=40, peak=0.55))
+
+    # 指针: 屏幕上软白点, 按下每个过滤按钮, 然后红色针
+    SW, SH, D = 2.449, 5.3, 0.3                               # 屏幕大小和电话深度(如在建设-手机中)
+    def on_screen(px, py):                                    # 将截图的像素坐标转换为手机屏幕上的点坐标
+        return ((px / 1170 - 0.5) * SW, -D / 2 - 0.012, (0.5 - py / 2532) * SH)
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=0.15, fill_type="NGON", rotation=(math.pi / 2, 0, 0))
+    dot = adopt(bpy.context.active_object, phone["pivot"]); dot.visible_shadow = False
+    m, _, dot_fade = glow_mat("Touch", "#FFFFFF", 1.0); dot.data.materials.append(m)
+    taps = [(B0 + BEAT * k, on_screen(x, 1860)) for k, (_, _, x) in enumerate(FILTERS)] + [(CARD - 4, on_screen(342, 1165))]
+
+    def update(f):
+        ph = phone["pivot"]
+        up = eout(prog(f, 0, 30)); down = eio(prog(f, 262, 284))
+        ph.location = (PX, -0.5, lerp(-8.5, -0.05, up) - 8.5 * down)
+        ph.rotation_euler = (math.radians(4), 0, lerp(-0.5, -0.14, up) + 0.035 * math.sin(f / 30 * 0.9))
+        # 屏幕: 每一个过滤器开关在开关刚开关后, 最后一个打开丢失的狗卡
+        for k, sw in enumerate(phone["swaps"]):
+            t0 = B0 + BEAT * k + 4 if k < 4 else CARD
+            sw.default_value = eio(prog(f, t0, t0 + 5))
+        a, s = 0.0, 1.0
+        for t, pos in taps:
+            if t - 9 <= f <= t + 10:
+                dot.location = pos
+                a = 0.6 * min(prog(f, t - 9, t - 3), 1 - prog(f, t + 3, t + 10))
+                s = lerp(1.25, 0.8, eio(prog(f, t - 5, t))) + 0.5 * eout(prog(f, t, t + 10))
+        dot_fade.default_value = a; dot.scale = (s, s, s)
+        for pu in pulses: pu.update(f)
+        cam.location = (lerp(-0.8, 0.8, eio(f / (LENGTH - 1))), lerp(-17.5, -15.8, eio(f / (LENGTH - 1))), 0.9)
+        target.location = (0, 0, 0)
+        hud.update(f); hud.fades(f)
+    return update, "Live Map (16x9)", 56.0, [10, 40, 66, 100, 134, 170, 214, 250, 300, 340]
+
+# - - - - - - - 构建,转换,编码 - - - - -
+update, title, music_at, test_frames = {"modes": ad_modes, "tap": ad_tap, "lost": ad_lost, "map": ad_map}[AD]()
 
 def on_frame(sc, depsgraph=None):
     update(sc.frame_current)
@@ -501,14 +556,14 @@ t0 = time.time()
 for i, f in enumerate(frames):
     path = os.path.join(FRAMES, "%04d.png" % f)
     if MODE == "full" and os.path.exists(path):
-        continue                                             # already rendered: lets a stopped render carry on
+        continue                                             # 已经完成: 让已停止的音效使音效变为音效
     scene.frame_set(f)
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
     print("frame %d  (%d/%d, %.0f s)" % (f, i + 1, len(frames), time.time() - t0), flush=True)
 
 if MODE == "full":
-    # Put the frames and the music on the Video Editor timeline of a new scene and save the MP4.
+    # 将框架和音乐放入新场景的视频编辑时间表中,并保存 MP4。
     out_mp4 = os.path.join(PROJ, "Good Friend Dog - Blender Ad - " + title + ".mp4")
     w, h = scene.render.resolution_x, scene.render.resolution_y
     ed = bpy.data.scenes.new("Edit")
@@ -517,12 +572,12 @@ if MODE == "full":
     ed.frame_start, ed.frame_end = 1, LENGTH
     ed.view_settings.view_transform = "Standard"
     se = ed.sequence_editor_create()
-    strips = se.strips if hasattr(se, "strips") else se.sequences   # renamed in Blender 4.4+
+    strips = se.strips if hasattr(se, "strips") else se.sequences   # 以 Blender 4. 4+ 重新命名
     names = ["%04d.png" % f for f in range(LENGTH)]
     img = strips.new_image("frames", os.path.join(FRAMES, names[0]), channel=2, frame_start=1)
     for n in names[1:]: img.elements.append(n)
     snd = strips.new_sound("music", BGM, channel=1, frame_start=1 - int(music_at * FPS))
-    # keep only the 15 s we want, then fade the music in and out
+    # 保持15秒,然后音乐在音乐中和外消散,我只要15秒,我只要15秒,我只要15
     snd.frame_final_start, snd.frame_final_end = 1, LENGTH + 1
     for fr, vol in ((1, 0.0), (12, 1.0), (LENGTH - 40, 1.0), (LENGTH, 0.0)):
         snd.volume = vol; snd.keyframe_insert("volume", frame=fr)

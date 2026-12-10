@@ -1,96 +1,104 @@
-// screens/MyDogScreen.js — Tab "My Dog": logo, photo, Normal / Lost switch, info, photos, the tag light, tip
+// screens/MyDogScreen.js - 狗牌 " " " " " " " " " " "My Dog: 标志、照片、正常/丢失开关、 IS、照片、狗牌灯光、提示 : : 标志、照片、 普通/ 丢失开关、 地图
 //
-// WHAT THIS SCREEN SHOWS
-//   The home page of the app. From top to bottom: the logo + title with a gear (Settings),
-//   a search bar (Tips), the dog's photo card, the Normal / Lost switch, an info card
-//   (vaccine, owner, phone) you can edit in place, a strip of photos, the tag card
-//   (which colour the real tag shows), the tip of the day, and two buttons (Live map, Tag demo).
+// 这闪闪闪的
+//   应用程序的主页。 从上到下: 带有齿轮的标志 + 标题( 设置),
+//   搜索栏 (Tips) 、 狗的照片卡、 正常/ 丢失开关、 anUNEP卡
+//   (真空、所有者、手机) 你可以编辑在位置, 一连条照片,狗牌卡
+//   显示真实狗牌的颜色、 一天的端点、 两个按钮( 活图、 标记演示)。
 //
-// HOW THE USER GETS HERE
-//   It is the first tab in the bottom tab bar ("My Dog"). It is the first screen of the
-//   My Dog "stack" (a pile of screens: Settings, Tips, Lost... open on top of it and
-//   "goBack" returns here).
+// 使用者怎么到这里的
+//   这是底部标签栏中的第一个标签(")My Dog这是第一个屏幕
+//   My Dog "堆叠" (一堆屏幕: 设置、提示、丢失... 打开了它上面 )
+//   "goBack" 返回这里 "。
 //
-// WHAT DATA IT READS / CHANGES
-//   Everything comes from the virtual tag (data/tagSimulator.js), a pretend version of the
-//   real hardware. The screen READS it with getTag() and CHANGES it by calling functions
-//   such as setStatus, setTagMode, setProfile and setDogPhoto.
+// 数据变化/变化和变化
+//   虚拟狗牌( V) 代表所有东西( E) 、 或 标注 、 或 标注 、 或data/tagSimulator.js))的假版本
+//   屏幕上显示的硬件 getTag(通过调用功能改变调用功能),
+//   诸如,例如, 例如, setStatus, setTagMode, setProfile 和 setDogPhoto.
 //
-// KEY IDEAS (plain words)
-//   - Screen component: a function that returns what to draw (JSX, the HTML-like code).
-//   - navigation: an object React Navigation gives every screen; navigation.navigate("Name")
-//     opens another screen.
-//   - State (useState): a value the screen remembers; when it changes, the screen redraws.
-//   - Subscribing to the tag: we keep a copy of the tag in state and ask the tag to call
-//     setTag every time it changes, so the screen always shows the latest values.
-//   - StyleSheet: all the looks (sizes, colours, spacing) are kept at the bottom in `styles`.
+// 主要选举(用方字)
+//   - 屏幕组件:返回绘图内容的函数( JSX, 和, 和, 和, 和 HTML- 类似代码))
+//   - 导航:物体反应导航使每个屏幕都得到; · 导航:物体反应导航使每个屏幕都得到; · 导航:物体反应导航使每个屏幕都得到; · navigation.navigate("名字") ) 冰, 冰冻 冰冻 冰
+//     打开另一个屏幕。
+//   - 国家()useState:一个屏幕会记住的值;如果屏幕发生变化,屏幕会重新绘制。
+//   - 签署狗牌: 我们保存狗牌副本, 并请求狗牌呼叫
+//     setTag 每次变化时,屏幕总是显示最新的值。
+//   - 样式示:所有外观(大小、颜色、间距)都保留在底部 `styles`.
 
-// useEffect = run some code after the screen appears; useState = remember a value
+// useEffect = 在屏幕显示后运行一些代码; = = 显示屏幕后运行一些代码; = 显示屏幕后运行一些代码; = useState = 记得一个值
 import { useEffect, useState } from "react";
-// The basic building blocks from React Native (boxes, text, pictures, scrolling, text boxes)
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-// LinearGradient = a box whose colour fades from one colour to another
+// 基本组成部分, React Native (框、文本、图片、滚动、文本框)
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+// 线性Gradident = 颜色从一种颜色淡化到另一种颜色的框
 import { LinearGradient } from "expo-linear-gradient";
-// Ionicons = a ready-made set of small icons (gear, camera, map...)
+// Ioncons = 一组简易小图标(齿、相机、地图...) : :
 import { Ionicons } from "@expo/vector-icons";
-// theme = the app's shared colours and spacing (one place to change the look)
+// 主题 = 应用程序共享颜色和间距(一个地方更改外观)
 import { theme } from "../theme";
-// The virtual tag: read it (getTag), listen to it (onTagChange) and change it (the set... functions).
-// "setMode as setTagMode" just gives setMode a clearer local name on this screen.
+// 虚拟狗牌:读读( )getTag你应当倾听,它,onTagChange并更改它(设定的... 函数)。
+// "setMode 以 setTagMode"只要给 setMode 在此屏幕上显示一个更明确的本地名称。
 import { getTag, onTagChange, setMode as setTagMode, setStatus, setProfile, setDogPhoto, activeDog } from "../data/tagSimulator";
-// Our own reusable pieces (components) that this screen is built from
-import TagModePicker from "../components/TagModePicker";
-import OwnerAvatar from "../components/OwnerAvatar";
-import PhotoStrip from "../components/PhotoStrip";
-import pickPhoto from "../components/pickPhoto";
-import { DogLogo } from "../components/Brand";
-import { BlinkLed, PopIn, PressScale } from "../components/Motion";
-import { tipOfTheDay } from "../data/explore";
+// 屏幕自用可再使用部件(部件),此屏幕是用
+import TagModePicker from "../components/TagModePicker"; // 狗牌颜色的可翻阅的“书页”
+// "你确定吗?"弹出(弹出),我说:"你确定吗?""iOS 电话提示 来 window.confirm )) ) (Web上) (Web上)
+import { confirm } from "../components/confirm";
+import OwnerAvatar from "../components/OwnerAvatar"; // 整轮所有人图片:照片或首字母
+import PhotoStrip from "../components/PhotoStrip"; // 与狗狗最初几张照片一行
+import pickPhoto from "../components/pickPhoto"; // 打开文件取取器/照片库
+import { DogLogo } from "../components/Brand"; // 我们画的狗标志
+import { BlinkLed, PopIn, PressScale } from "../components/Motion"; // 动画:闪光、流行、挤压
+import { tipOfTheDay } from "../data/explore"; // 每天挑一条不同的狗小费狗的狗狗的
 
-// Normal / Lost, always at hand under the photo. Lost: the tag flashes red with "I AM LOST" and friends are alerted.
-// A small sub-component (a piece of screen with its own function). It gets two "props"
-// (inputs) from the parent: `lost` (true/false) and `onChange` (a function to call when tapped).
-// It does not change anything itself; it just tells the parent "the user picked normal / lost"
-// (data goes down as props, events go up as callbacks).
-function StatusSwitch({ lost, onChange }) {
-  // Two halves side by side. `lost ? A : B` is a ternary: "if lost, use A, otherwise B".
-  // It picks which half is highlighted and which colours the icon and text get.
-  return (
+// 正常/ 丢失, 总是在照片下手头。 丢失: 狗牌闪亮红 与“ I AM LOST ” 和朋友被提醒。
+// 小子组件( 带有自身功能的屏幕块), 它有两个“ 部件 ”
+// 母体(输入) : : : : : : : : : : : `lost` (真/假)和(真/假)和 `onChange` (在使用时呼叫功能)
+// 并不改变任何事物本身; 它只告诉母体“ 用户选择正常/ 丢失” 、 和 水 、 水
+// (数据以道具形式下降,事件以回调形式上升),我猜你应该知道
+function StatusSwitch({ lost, onChange }) { // 损失和损失的和 onChange 是从父系的,
+  // 并肩两半,我...,我...,我...,我...,我...,我...,我... `lost ? A : B` 是一个永久的:“如果丢失,使用A,否则B”。
+  // 它选择哪一半被加亮,哪个颜色图标和文本获取。
+  return ( // 绘制开关的两半
     <View style={styles.statusTrack}>
+      {/* 普通半为半: 向父“ 正常” 说明母“ 正常” ; 向未丢失的方表示白 */}
       <PressScale onPress={() => onChange("normal")} accessibilityLabel="Status: normal" scaleTo={0.96} outerStyle={styles.flex} style={[styles.statusItem, lost ? null : styles.statusNormalOn]}>
+        {/* 图标: 丢失时灰色,正常时绿色 */}
         <Ionicons name="home" size={17} color={lost ? "#8E8E93" : "#248A3D"} />
+        {/* 普通: 绿色选择, 灰色其它 */}
         <Text style={lost ? styles.statusText : styles.statusTextNormal}>Normal</Text>
       </PressScale>
+      {/* 损失一半: 告诉父母“ 丢失” ; 丢失时红色 */}
       <PressScale onPress={() => onChange("lost")} accessibilityLabel="Status: lost" scaleTo={0.96} haptic="heavy" outerStyle={styles.flex} style={[styles.statusItem, lost ? styles.statusLostOn : null]}>
+        {/* 图标:丢失时红色上白色,否则红色 */}
         <Ionicons name="alert-circle" size={18} color={lost ? "#FFFFFF" : "#FF3B30"} />
+        {/* 丢失的单词: 选择时白色, 灰色, 否则 */}
         <Text style={lost ? styles.statusTextLost : styles.statusText}>Lost</Text>
       </PressScale>
     </View>
   );
 }
 
-// Short month names for the tip card's date. getMonth() gives 0..11, so MONTHS[0] = "JAN".
+// 短月的提示卡日期名字 getMonth(给0.11,所以MONTHS[0] ="JAN"。
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
-// The info rows on My Dog (icon, colour, label, field). All of them are edited here (Edit → Done):
-// the vaccine is saved on the dog, owner and phone on your account (the same as Settings › your account).
-// Keeping the rows in a list means the card is drawn with one .map() instead of copying the
-// same code three times. `key` is the name of the field in the data.
+// 连接的行数 My Dog (象牙、颜色、标签、字段)所有这些文件均编辑在这里(编辑 成交): 、
+// 疫苗在狗、主人和电话上都保存在你的账户上(与Set 、你的账户相同)。
+// 将行保留在列表中意味着卡片用.map () 来绘制,而不是复制
+// 同样的代码三次。 `key` 是数据中字段的名称。
 const INFO = [
-  { key: "vaccine", label: "Vaccine", icon: "shield-checkmark-outline", color: "#34A853" },
-  { key: "ownerName", label: "Owner", icon: "person-outline", color: "#E8782F" },
-  { key: "ownerPhone", label: "Phone", icon: "call-outline", color: "#0A84FF" },
+  { key: "vaccine", label: "Vaccine", icon: "shield-checkmark-outline", color: "#34A853" }, // 疫苗行(绿色防护)
+  { key: "ownerName", label: "Owner", icon: "person-outline", color: "#E8782F" }, // 拥有者行( 橙色人)
+  { key: "ownerPhone", label: "Phone", icon: "call-outline", color: "#0A84FF" }, // 电话行 (蓝色电话)
 ];
 
-// How fast the LED blinks in each mode (milliseconds per blink; 0 = steady)
+// 有多快多快多快多 LED 每个模式的闪烁( 每闪烁毫米; 0 = 稳)
 const LED_SPEED = { friend: 0, identity: 2400, lost: 500, checkin: 900 };
 
-// The leading picture of a card row + its texts
-// (A helper for a "picture · texts · arrow" row. It is not used on this screen at the
-// moment, but kept so it can be reused.) `small ? <Text/> : null` means: only draw the
-// small line if there is one; null = draw nothing.
-function RowContent({ left, title, sub, small }) {
-  return (
+// 纸牌行+其文字的主要图片
+// (用于“图片 / 文本 / 箭头 ” 行的助手。此屏幕上没有使用此助手
+// 时间, 但保留着, 以便重新使用 `small ? <Text/> : null` 表示:仅绘制
+// 如果有一条小线,则小线; null = 画不画。
+function RowContent({ left, title, sub, small }) { // 反面: 图片、标题、子行、小行
+  return ( // 绘制一行
     <View style={styles.row}>
       {left}
       <View style={styles.rowInfo}>
@@ -103,97 +111,118 @@ function RowContent({ left, title, sub, small }) {
   );
 }
 
-// The screen itself. "export default" lets App.js import it and put it in the tab bar.
-// { navigation } is given to us by React Navigation, so we can open other screens.
-export default function MyDogScreen({ navigation }) {
-  // A copy of the (virtual) tag; it calls setTag at every change
-  // useState(getTag()) starts the copy with the tag's current values.
+// 屏幕本身 App.js 导入后将其放入标签栏。
+// {导航}是通过反应导航给我们的, 所以我们可以打开其他屏幕。
+export default function MyDogScreen({ navigation }) { // 整个 My Dog 页 次 页
+  // 虚拟狗牌(虚拟)副本;它调用 setTag 变化
+  // useState(getTag() 以狗牌当前值开始副本。
   const [tag, setTag] = useState(getTag());
-  // useEffect with [] runs once, when the screen first appears. Here we "subscribe":
-  // we hand setTag to the tag, and the tag calls it whenever something changes
-  // (another screen, a timer, a demo button...). Calling setTag redraws this screen.
+  // useEffect 屏幕首次出现时, 使用一次运行。 我们在这里“ 订阅 ” :
+  // 我们手手手 setTag 狗牌,狗牌在有变化时使用
+  // (另一个屏幕、计时器、演示按钮) 呼叫 setTag 重新画这个屏幕
   useEffect(() => {
-    onTagChange(setTag);
+    onTagChange(setTag); // 狗牌将调用 setTag 变化
   }, []);
-  // Today's date (for the tip card) and today's tip (a new one each day)
-  const today = new Date();
-  const tip = tipOfTheDay();
+  // 今日日期(上下卡)和今日日期(每日新)
+  const today = new Date(); // 今天的约会 e.g12月9日
+  const tip = tipOfTheDay(); // 今日的线索
 
-  // Editing Lucky's info on the page: a draft copy while typing, saved with Done
-  const [editing, setEditing] = useState(false);
-  const dog = activeDog(tag); // the dog chosen in Settings › My dogs
-  // the values in the info card: the vaccine is the dog's, owner and phone are the owner's
-  // `...tag.profile` (spread) copies every field of the profile into a new object,
-  // then we add the dog's vaccine next to them.
+  // 页面上的编辑 Luckucky 的 ExIC : 打印时的草稿副本, 以 Done 保存
+  const [editing, setEditing] = useState(false); // 假 = 显示文本, 真实 = 显示文本框
+  const dog = activeDog(tag); // 狗在设置中被选中,我的狗
+  // 疫苗是狗的, 车主和电话是车主的
+  // `...tag.profile` (分散) 将剖析档的每个字段复制为新对象,
+  // 然后我们把狗的疫苗加在它们旁边,我再加点狗的
   const info = { ...tag.profile, vaccine: dog.vaccine };
-  // `editing` = are the text boxes open? `draft` = what the user has typed so far
-  // (kept apart so nothing is saved until Done is pressed).
+  // `editing` 文本框打开了吗? `draft` = 用户迄今输入的内容
+  // (在按下 Done 键之前,将无任何保存)
   const [draft, setDraft] = useState(info);
-  // Edit pressed: start the draft from the saved values and open the text boxes
+  // 编辑 : 从保存的值中开始草稿, 打开文本框
   function startEditing() {
-    setDraft(info);
-    setEditing(true);
+    setDraft(info); // 将保存的值复制到草稿中
+    setEditing(true); // 打开文本框
   }
-  // Done pressed: send the draft to the tag (the "real" data) and close the text boxes
+  // 完成按下: 将草稿发送到标记( “ 真实” 数据) 并关闭文本框
   function saveInfo() {
-    // setProfile puts the vaccine on the dog and the owner's name + phone on the account
+    // setProfile 将疫苗放入狗身上 车主的名字+电话放入账户
     setProfile({ vaccine: draft.vaccine, ownerName: draft.ownerName, ownerPhone: draft.ownerPhone });
-    setEditing(false);
+    setEditing(false); // 再次关闭文本框
   }
 
-  // Normal / Lost: Lost opens the Lost screen (map, strangers' taps, Found)
-  // `lost` is true when the chosen dog is reported lost
+  // 正常/ 丢失: 丢失打开丢失屏幕( 地图、 陌生人的自控、 找到)
+  // `lost` 当所选狗被报告丢失时为真
   const lost = dog.status === "lost";
-  // Called by the switch. Lost: mark the dog lost (if it is not already) and open the Lost
-  // screen. Normal: only change something if the dog was lost (so tapping Normal twice does nothing).
-  function changeStatus(status) {
-    if (status === "lost") {
-      if (!lost) setStatus("lost");
-      navigation.navigate("Lost");
-    } else if (lost) setStatus("normal");
+  // 被开关和狗牌卡调用 来 来
+  // 团队反馈(2026年12月): 滑到Lost Lost报失狗失灵 并打开了失失屏,所以它
+  // 意外发生,现在:,
+  // 丢失( 尚未丢失的狗): 请先询问 (“ 报告丢失 ” )。 只有“ 报告丢失 ” 标记它并打开屏幕。
+  // - 丢失(狗已经迷失): 重新打开丢失屏。
+  // - 正常(狗迷路):问“幸运找到了吗?”然后回到正常状态。正常两次就什么都不做。
+  function changeStatus(status) { // 状态为“正常”或“丢失”
+    if (status === "lost") { // 用户选择的用户
+      if (lost) { // 狗已经迷路了吗????
+        navigation.navigate("Lost"); // 刚刚打开了失掉的屏幕
+        return; // 站在这里,不用问,我不需要,我不需要
+      }
+      confirm( // 问"你确定吗?" 首先
+        { title: "Report " + dog.name + " lost?", message: "The tag turns red and your friends get an alert.", yes: "Report Lost", danger: true }, // 问题、其文本和红色按钮
+        () => { // 仅在用户点击失败时运行
+          setStatus("lost"); // 标记狗丢失( 标记变为红色) 灰 灰 灰
+          navigation.navigate("Lost"); // 然后显示“丢失屏幕”
+        }
+      );
+    } else if (lost) { // 狗丢失时, 选择正常
+      confirm({ title: dog.name + " is found?", message: "The tag goes back to normal and the alert ends.", yes: "Found" }, () => setStatus("normal")); // 问"找到?";是 = 恢复正常
+    }
   }
-  // A colour on the tag card: Lost works like the switch; the others light up the tag now (not while lost)
-  function chooseMode(id) {
-    if (id === "lost") changeStatus("lost");
-    else if (!lost) setTagMode(id);
+  // 狗牌卡上的颜色。 丢失的颜色和开关一样。 狗丢失时的另一种颜色=快速方式
+  // 换成“ 找到 ”, 然后回到正常状态, 照亮所选的颜色。 否则, 现在就点亮它。
+  function chooseMode(id) { // id = 所调用标记颜色
+    if (id === "lost") changeStatus("lost"); // 失灵的作品和开关一模一样
+    else if (lost) { // 狗丢失时的另一种颜色
+      confirm({ title: dog.name + " is found?", message: "The tag goes back to normal and the alert ends.", yes: "Found" }, () => { // 问一问狗狗是否被发现
+        setStatus("normal"); // 损失的
+        setTagMode(id); // 然后点亮所选颜色颜色
+      });
+    } else setTagMode(id); // 而不是迷路:立即点亮它
   }
 
-  // A new profile photo: the file picker on the web (the photo library on a phone, see pickPhoto)
-  // `async` / `await`: picking a photo takes time (the user is choosing), so we wait for the
-  // answer. If the user cancels, `photo` is empty and we change nothing.
+  // 新的简介照片:网上文件取取器(电话照片库,请查看 pickPhoto)
+  // `async` / `await`: 选择照片需要时间( 用户选择), 所以我们等待
+  // 如果用户取消, 则。, 等 `photo` 空空无一物,我们一无所有。
   async function changePhoto() {
-    const photo = await pickPhoto();
-    if (photo) setDogPhoto(photo);
+    const photo = await pickPhoto(); // 等待所选照片( 或什么都没有)
+    if (photo) setDogPhoto(photo); // 仅当选中照片时另存
   }
 
-  // What to draw. ScrollView = the page can scroll up and down when it is taller than the phone.
-  // PopIn (our Motion helper) makes each section fade/pop in; `delay` staggers them one after another.
-  return (
+  // 绘图。滚动查看 = 当页面比电话高时, 页面可以滚动上下滚动。
+  // PopIn(我们的动议助手)使每一部分淡化/流行; `delay` 互相交错 来 来来来来去去去 来来来
+  return ( // 绘制页面
     <ScrollView style={styles.screen}>
       <View style={styles.content}>
-        {/* Header: the logo + "My Dog" on the left, the Settings gear on the right */}
+        {/* 标题:标志+ ", 指标:标志+ ",标标标+My Dog左边 右边的设置装置 */}
         <PopIn style={styles.header}>
           <View style={styles.brand}>
             <DogLogo size={42} />
             <Text style={styles.title}>My Dog</Text>
           </View>
           <View style={styles.headerButtons}>
-            {/* Settings: a gear (messages have their own tab) */}
+            {/* 设置: 齿轮( 消息有他们自己的标签) */}
             <PressScale onPress={() => navigation.navigate("Settings")} accessibilityLabel="Settings" scaleTo={0.85} style={styles.gear}>
               <Ionicons name="settings-outline" size={25} color={theme.tint} />
             </PressScale>
           </View>
         </PopIn>
 
-        {/* Search bar: opens the Tips screen */}
+        {/* 搜索栏:打开提示屏幕 */}
         <PressScale onPress={() => navigation.navigate("Tips")} accessibilityLabel="Search dog tips" scaleTo={0.98} style={styles.searchBar}>
           <Ionicons name="search" size={17} color={theme.muted} />
           <Text style={styles.searchText}>Search tips</Text>
         </PressScale>
 
-        {/* Photo card with the name on a dark fade; tap to edit the profile */}
-        {/* The dark fade (LinearGradient) sits over the bottom of the photo so the white name is readable.
-            The age line says "year" for 1 and "years" otherwise (a ternary). */}
+        {/* 以暗淡淡淡暗色上的名称显示名的相片卡; 点击编辑配置文件 */}
+        {/* 暗淡( LinearGradent) 坐在照片底部, 白名可以读取。
+            年龄线上写着一岁。 */}
         <PopIn delay={80}>
           <PressScale style={styles.photoCard} onPress={() => navigation.navigate("EditProfile")} accessibilityLabel={"Edit " + dog.name + "'s profile"} scaleTo={0.97}>
             <Image source={dog.photo} style={styles.photo} />
@@ -209,88 +238,107 @@ export default function MyDogScreen({ navigation }) {
                 <Text style={styles.vaccineText} numberOfLines={1}>{dog.vaccine}</Text>
               </View>
             </LinearGradient>
-            {/* Change the profile photo (camera button, top right) */}
+            {/* 更改配置文件照片( 相机按钮, 右上角) */}
             <PressScale onPress={changePhoto} accessibilityLabel={"Change " + dog.name + "'s photo"} scaleTo={0.85} outerStyle={styles.cameraSpot} style={styles.camera}>
               <Ionicons name="camera" size={19} color="#FFFFFF" />
             </PressScale>
           </PressScale>
         </PopIn>
 
-        {/* Normal / Lost, one tap away */}
+        {/* 正常/ 丢失, 一次启动 */}
         <PopIn delay={100}>
+          {/* 开关丢失, 调用 changeStatus 敲敲敲 */}
           <StatusSwitch lost={lost} onChange={changeStatus} />
+          {/* 狗迷路了,豆豆豆腐 My Dog 红色明显保持红色( 团队反馈, 2026年12月: 离开红色 Lost)
+              屏幕, My Dog 不再丢失。 打开 = = 返回到丢失屏幕, 找到 = 离开 丢失。 */}
+          {lost ? ( // 此红卡仅在丢失时绘制
+            <View style={styles.lostCard}>
+              <Ionicons name="alert-circle" size={24} color="#FFFFFF" />
+              <Text style={styles.lostCardText}>{dog.name} is lost</Text>
+              {/* 打开: 返回到“ 丢失的屏幕” */}
+              <Pressable onPress={() => navigation.navigate("Lost")} accessibilityLabel="Open the Lost screen" style={({ pressed }) => [styles.lostCardButton, { opacity: pressed ? 0.6 : 1 }]}>
+                <Text style={styles.lostCardButtonText}>Open</Text>
+              </Pressable>
+              {/* 找到: 问“ 找到”, 通过 changeStatus */}
+              <Pressable onPress={() => changeStatus("normal")} accessibilityLabel={dog.name + " is found"} style={({ pressed }) => [styles.lostCardButton, { opacity: pressed ? 0.6 : 1 }]}>
+                <Text style={styles.lostCardButtonText}>Found</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </PopIn>
 
-        {/* Lucky's key facts, edited right here (Edit → type → Done) */}
-        {/* INFO.map draws one row per item of the INFO list. `i > 0 ? line : null` puts a thin
-            line between rows (not above the first). While editing, each row shows a TextInput;
-            typing makes a NEW draft object ({ ...draft, [row.key]: t } = copy the draft and
-            replace just this one field). Otherwise the row shows the saved value as text.
-            The bottom button says Edit or Done and calls startEditing or saveInfo. */}
+        {/* 幸运的关键事实, 编辑于此( Edidi type Done) */}
+        {/* INFO.map INFO 列表中的每一项绘制一行。 `i > 0 ? line : null` 薄薄
+            行之间的行( 而非第一行以上)。 编辑时, 每行显示文本输入;输入( TextInput);输入
+            键入生成新对象草稿 ({...草稿, [)row.key~ ~ ~ ~ = 复制草稿 ~ ~ ~ ~
+            仅替换此字段。 否则, 则该行将保存的值显示为文本。
+            下按钮显示编辑或完成并调用 startEditing 或 saveInfo. */}
         <PopIn delay={120} style={styles.whiteGroup}>
-          {INFO.map((row, i) => (
+          {INFO.map((row, i) => ( // INFO 中每个项目一行
             <View key={row.key}>
               {i > 0 ? <View style={styles.line} /> : null}
               <View style={styles.whiteRow}>
-                {/* The Owner row shows the owner's own picture (the same one as in Settings); the others an icon */}
+                {/* 拥有者行显示所有者自己的图片( 与在设置中相同); 其它则显示图标 */}
                 {row.key === "ownerName" ? (
-                  <OwnerAvatar name={tag.profile.ownerName} photo={tag.profile.ownerPhoto} size={24} />
+                  <OwnerAvatar name={tag.profile.ownerName} photo={tag.profile.ownerPhoto} size={24} /> // 所有人的照片或首字母
                 ) : (
-                  <Ionicons name={row.icon} size={22} color={row.color} />
+                  <Ionicons name={row.icon} size={22} color={row.color} /> // 图标和颜色
                 )}
                 <Text style={styles.infoLabel}>{row.label}</Text>
-                {editing ? (
-                  <TextInput
-                    value={draft[row.key]}
-                    onChangeText={(t) => setDraft({ ...draft, [row.key]: t })}
+                {editing ? ( // 编辑: 文本框, 其它文本
+                  <TextInput // 框中键入
+                    value={draft[row.key]} // 显示此行的草稿值
+                    onChangeText={(t) => setDraft({ ...draft, [row.key]: t })} // 每个按键都制作新对象草稿
                     style={styles.infoInput}
-                    accessibilityLabel={row.label}
-                    placeholder={row.label}
+                    accessibilityLabel={row.label} // 屏幕阅读器读取行的名称
+                    placeholder={row.label} // 框为空时灰色提示灰色提示
                     placeholderTextColor="#C7C7CC"
                   />
                 ) : (
-                  <Text style={styles.infoValue} numberOfLines={1}>{info[row.key]}</Text>
+                  <Text style={styles.infoValue} numberOfLines={1}>{info[row.key]}</Text> // 不编辑: 保存值作为文本
                 )}
               </View>
             </View>
           ))}
           <View style={styles.line} />
+          {/* 按钮 : 编辑打开框, Done 保存 */}
           <PressScale onPress={editing ? saveInfo : startEditing} accessibilityLabel={editing ? "Save Lucky's info" : "Edit Lucky's info"} scaleTo={0.98} style={styles.editRow}>
             <Text style={styles.editText}>{editing ? "Done" : "Edit"}</Text>
           </PressScale>
         </PopIn>
 
-        {/* Photos: the owner's gallery of this dog (friends can see it too) */}
-        {/* `dog.gallery || []` = use the gallery, or an empty list if there is none yet.
-            Tapping opens the Gallery screen; we pass only the dog's id (+ the back-link label)
-            as params, and the Gallery screen finds the dog itself. */}
+        {/* 照片:狗的主人的画廊(朋友也能看到),豆, 玉米豆 */}
+        {/* `dog.gallery || []` = 使用画廊,如果没有空列表,则使用空列表。
+            塔普普普打开画廊屏幕; 我们只通过狗的 ID (+后链接标签)Name
+            画廊屏幕发现狗本身,我看,狗狗是狗的,我看,狗狗是狗的 */}
         <PopIn delay={140}>
-          <PhotoStrip
-            photos={dog.gallery || []}
-            onPress={() => navigation.navigate("Gallery", { id: dog.id, back: "My Dog" })}
-            empty="Add the first photo"
-            accessibilityLabel={"Open " + dog.name + "'s photos"}
+          <PhotoStrip // 狗的照片的条纹
+            photos={dog.gallery || []} // 全部照片, 或空列表
+            onPress={() => navigation.navigate("Gallery", { id: dog.id, back: "My Dog" })} // 启动: 打开狗的画廊
+            empty="Add the first photo" // 尚未显示照片时显示文字
+            accessibilityLabel={"Open " + dog.name + "'s photos"} // 由屏幕阅读者宣读
           />
         </PopIn>
 
-        {/* The real tag on the collar: the light it shows now, what each colour means, tap one to set it */}
+        {/* 领子上真正的狗牌: 灯光现在显示, 每种颜色意味着什么, 点击一个来设置它 */}
         <PopIn delay={160} style={styles.tagCard}>
-          {/* Top line: a blinking light in the tag's current colour, "LUCKY'S TAG", and the battery.
-              The battery icon is picked with two ternaries: under 10% empty, under 50% half, else full. */}
+          {/* 上行: 狗牌当前颜色中的闪光, “Lucky's” TAG电池和电池
+              电池图标用两个年假选择:在 \ 空下,在 \ 一半下,其他全。 */}
           <View style={styles.tagTop}>
+            {/* 狗牌颜色中的光, 以此模式的速度闪烁 */}
             <BlinkLed color={tag.led} speed={LED_SPEED[tag.mode]} size={10} />
             <Text style={styles.tagLabel}>{dog.name.toUpperCase()}'S TAG</Text>
             <Ionicons name={tag.battery < 10 ? "battery-dead" : tag.battery < 50 ? "battery-half" : "battery-full"} size={18} color={tag.battery < 10 ? "#D2604F" : "#8E8E93"} />
             <Text style={styles.tagBattery}>{tag.battery}%</Text>
           </View>
-          {/* The team's TAG design: the modes are pages of a book; the open page is the big card with the
-              mode's name and what it means (a lost dog's tag stays Lost) */}
+          {/* 球队的球队的 TAG 设计:模式是书页的页面;打开页面是带有
+              模式模式的名称及其含义(丢失的狗狗牌将留在丢失) */}
           <TagModePicker selected={tag.mode} onSelect={chooseMode} dimOthers={lost} />
           <Text style={styles.tagHint}>Swipe or tap to set the light on the tag</Text>
         </PopIn>
 
-        {/* Daily dog tip with today's date (a new tip every day) */}
-        {/* Tapping it opens Tips with { query: tip.title }, so the Tips screen starts searched for this tip */}
+        {/* 每日狗狗提示,随今天的日期(每天新提示) */}
+        {/* 正在用 { 查询 来打开提示 :!!!!!!!!! tip.title },所以提示屏幕开始搜索此提示 */}
         <PopIn delay={200}>
           <PressScale onPress={() => navigation.navigate("Tips", { query: tip.title })} accessibilityLabel="Open the daily dog tip" scaleTo={0.97} style={styles.tipShadow}>
             <View style={styles.tipCard}>
@@ -306,14 +354,16 @@ export default function MyDogScreen({ navigation }) {
           </PressScale>
         </PopIn>
 
-        {/* Plain white buttons (no backgrounds): live map, tag demo (Lost is the switch under the photo) */}
+        {/* 白白按钮( 无背景) : 现场地图、 狗牌演示( Lost 是照片下的开关) */}
         <PopIn delay={240} style={styles.whiteGroup}>
+          {/* 打开 Live 地图屏幕 */}
           <PressScale onPress={() => navigation.navigate("LiveMap")} accessibilityLabel="Open the live map" scaleTo={0.98} style={styles.whiteRow}>
             <Ionicons name="map-outline" size={22} color="#34A853" />
             <Text style={styles.whiteText}>Live map</Text>
             <Text style={styles.arrow}>›</Text>
           </PressScale>
           <View style={styles.line} />
+          {/* 打开虚拟狗牌演示 */}
           <PressScale onPress={() => navigation.navigate("TagDemo")} accessibilityLabel="Open the virtual tag demo" scaleTo={0.98} style={styles.whiteRow}>
             <BlinkLed color={tag.led} speed={LED_SPEED[tag.mode]} size={14} />
             <Text style={styles.whiteText}>Tag demo</Text>
@@ -325,48 +375,48 @@ export default function MyDogScreen({ navigation }) {
   );
 }
 
-// All the looks of this screen in one place. StyleSheet.create checks them and lets us
-// write style={styles.title} in the JSX above. Numbers are sizes in points (like pixels).
-// flexDirection "row" = children side by side; gap = space between children;
-// flex: 1 = take all the space left over.
-// Note: a few styles below (badge..., mode..., led..., tagScreen, thumb, mapIcon, tagIcon, day...)
-// are left over from earlier designs and are not used by the JSX right now.
+// 屏幕上的所有图案都放在一个地方 来 StyleSheet.create 检查他们,让我们
+// 写样式={styles.title{在上文JSX中。数字是点大小(如像素)。
+// flexDirection “row”=儿童并肩工作;差距=儿童之间的空间;
+// 弹性:1=全部占用剩下的空间,我再拿,我再
+// 注:下面几个样式(baco..., mode..., led..., ), tagScreen拇指, 拇 mapIcon, tagIcon日 日 ), 日 ) ) 日 日
+// 原设计中遗留下来的,目前JSX没有使用。
 const styles = StyleSheet.create({
-  // Page and header
+  // 页面和页眉
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: theme.space, paddingTop: 54, gap: 12, paddingBottom: 30 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   title: { fontSize: 34, fontWeight: "bold", color: theme.text },
-  gear: { width: 40, height: 40, alignItems: "center", justifyContent: "center" }, // iOS: a plain tint-coloured icon, no circle
+  gear: { width: 40, height: 40, alignItems: "center", justifyContent: "center" }, // iOS:一个平色的图标,无圆,没有圆,没有圆
   headerButtons: { flexDirection: "row", gap: 8 },
   badgeDot: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#FF3B30", alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 2, borderColor: "#F5F5F7" },
   badgeText: { fontSize: 10, fontWeight: "bold", color: "#FFFFFF" },
-  // White cards with rows (the info card and the bottom buttons)
+  // 带行的白卡( 台牌 内卡和底按钮)牌牌( 台牌 内卡 和 底按钮
   whiteGroup: { backgroundColor: "#FFFFFF", borderRadius: theme.radius },
   whiteRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 48, paddingHorizontal: 16 },
   whiteText: { flex: 1, fontSize: 17, color: theme.text },
   redText: { color: "#FF3B30" },
-  // the label keeps its size; the value / text box takes the rest and never grows past the card (minWidth 0)
+  // 标签保持其大小; 值/文字框取其他部分, 永远不要长过卡( ) ( )minWidth 0)
   infoLabel: { flexShrink: 0, width: 78, fontSize: 17, color: theme.text },
   infoValue: { flex: 1, minWidth: 0, fontSize: 17, color: "#8E8E93", textAlign: "right" },
   infoInput: { flex: 1, minWidth: 0, width: "100%", fontSize: 17, color: theme.text, textAlign: "right", paddingVertical: 6, outlineStyle: "none" },
   editRow: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   editText: { fontSize: 17, color: theme.tint },
-  // the thin grey line between rows (hairlineWidth = the thinnest line the screen can draw)
+  // 行( 平整行) 之间的薄灰色线( 平整行)hairlineWidth 屏幕可以绘制的最薄线)
   line: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginLeft: 52 },
-  // Search bar: the iOS search field (light grey, corner radius 10, 36 tall)
+  // 搜索栏: iOS 搜索字段( 浅灰色, 角半径 10, 36 高)Name
   searchBar: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, borderRadius: 10, paddingHorizontal: 8, backgroundColor: theme.fill },
   searchText: { flex: 1, fontSize: 17, color: theme.muted },
-  // Tip of the day card (shadow on the outside, the date square on the left)
+  // 日卡小费( 外面阴影, 左边日期方) Name Name Name Name
   tipShadow: { borderRadius: theme.radius },
   tipCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.card, borderRadius: theme.radius, padding: 12 },
   tipDate: { width: 58, height: 64, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   tipDay: { fontSize: 26, fontWeight: "bold", color: "#FFFFFF" },
   tipMonth: { fontSize: 11, fontWeight: "bold", color: "#FFE0B8", letterSpacing: 1 },
   tipLabel: { fontSize: 11, fontWeight: "bold", color: "#E8782F", letterSpacing: 0.5, marginBottom: 2 },
-  // Photo card: overflow "hidden" cuts the photo to the rounded corners;
-  // photoFade uses position "absolute" to sit on top of the photo, stuck to its bottom edge
+  // 照片卡:溢出“隐藏”将照片切至圆角;:
+  // photoFade 使用“ 绝对” 位置来坐在照片上, 粘在底边缘边
   photoCard: {
     height: 200,
     borderRadius: theme.radius,
@@ -390,13 +440,13 @@ const styles = StyleSheet.create({
   photoNames: { flexShrink: 1, minWidth: 0, marginRight: 10 },
   vaccinePill: { flexDirection: "row", alignItems: "center", gap: 5, maxWidth: "50%", backgroundColor: "rgba(255,255,255,0.25)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   vaccineText: { flexShrink: 1, fontSize: 12, fontWeight: "bold", color: "#FFFFFF" },
-  // Tag card (top line with light + battery, the mode line, the hint)
+  // 标记卡( 带有光+电池、 模式线、 提示的顶部线条)
   tagCard: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 12, gap: 10 },
   tagTop: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2 },
   tagLabel: { flex: 1, fontSize: 13, color: theme.muted },
   tagBattery: { fontSize: 13, fontWeight: "600", color: "#8E8E93" },
   tagHint: { fontSize: 12, color: "#8E8E93", textAlign: "center" },
-  // the four colours, two a row
+  // 四个颜色,两个一行
   modeGrid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
   modeCell: { width: "50%", padding: 4 },
   mode: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: "#3A3A3C", backgroundColor: "#2C2C2E" },
@@ -405,16 +455,21 @@ const styles = StyleSheet.create({
   modeName: { fontSize: 15, fontWeight: "bold", color: "#F5F5F7" },
   modeMeaning: { fontSize: 12, color: theme.darkMuted, marginTop: 1 },
   flex: { flex: 1 },
-  // Normal / Lost switch, drawn like a large iOS segmented control: grey track (radius 9),
-  // the chosen side is a white thumb with a soft shadow (Normal) or solid system red (Lost)
+  // 正常/ 丢失的开关, 抽成大 iOS 分段控制:灰色轨道(弧线9),
+  // 选定方为带有软阴影( 常规) 或固态系统红色( Lost) 的白拇指(
   statusTrack: { flexDirection: "row", padding: 2, borderRadius: 9, backgroundColor: "#E3E3E8" },
   statusItem: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 36, borderRadius: 7 },
   statusNormalOn: { backgroundColor: "#FFFFFF", shadowColor: "#000000", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
   statusLostOn: { backgroundColor: "#FF3B30" },
+  // 开关下的红色“ 幸运丢失” 牌: 图标、 单词、 之后两个白按钮
+  lostCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FF3B30", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  lostCardText: { flex: 1, color: "#FFFFFF", fontSize: 17, fontWeight: "700" },
+  lostCardButton: { backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 14, height: 32, justifyContent: "center" },
+  lostCardButtonText: { color: "#FF3B30", fontSize: 15, fontWeight: "600" },
   statusText: { fontSize: 15, fontWeight: "500", color: "#3C3C43" },
   statusTextNormal: { fontSize: 15, fontWeight: "600", color: "#248A3D" },
   statusTextLost: { fontSize: 15, fontWeight: "600", color: "#FFFFFF" },
-  // The round camera button, pinned to the photo's top-right corner
+  // 被钉在照片右上角的圆环相机按钮
   cameraSpot: { position: "absolute", top: 12, right: 12 },
   camera: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" },
   ledRow: { flexDirection: "row", alignItems: "center", gap: 8 },

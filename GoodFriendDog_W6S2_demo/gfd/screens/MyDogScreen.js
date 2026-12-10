@@ -1,17 +1,17 @@
-// screens/MyDogScreen.js — Tab "My Dog": profile + health card + LOST button
+// screens/MyDogScreen.js - 标签 " " " "My Dog": 剖面图+健康卡+LOST按钮",
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
 import { myDog } from "../data/mock";
 
 export default function MyDogScreen() {
-  // State: is the dog lost? Starts from the mock data.
-  // In W7S1 the button will also call Node-RED: POST /dog/{id}/lost
+  // 状态: 狗是否丢失了? 从模拟数据开始。
+  // W7S1 中,按钮也会调用 Node-RED:POST/dog/{id}/丢失
   const [lost, setLost] = useState(myDog.lost);
 
   return (
     <View style={styles.screen}>
-      {/* Lost banner: shown only when lost is true */}
+      {/* 丢失的横幅: 仅在丢失为真时才显示 */}
       {lost ? (
         <View style={styles.banner}>
           <Text style={styles.bannerText}>LOST MODE ON</Text>
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   vaccine: { color: theme.success, fontWeight: "bold", fontSize: 16 },
   value: { color: theme.text, fontSize: 16 },
   button: {
-    marginTop: "auto", // pushes the button to the bottom
+    marginTop: "auto", // 将按钮按到底部
     borderRadius: theme.radius,
     padding: theme.space,
     alignItems: "center",

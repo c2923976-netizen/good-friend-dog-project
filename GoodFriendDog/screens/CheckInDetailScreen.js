@@ -1,4 +1,4 @@
-// screens/CheckInDetailScreen.js — one check-in, found by id
+// screens/CheckInDetailScreen.js - 一份入帐,由ID发现
 import { StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
 import { CHECKINS, FRIENDS } from "../data/mock";
@@ -6,7 +6,7 @@ import { CHECKINS, FRIENDS } from "../data/mock";
 export default function CheckInDetailScreen({ route }) {
   const checkin = CHECKINS.find((c) => c.id === route.params.id);
 
-  // friendId 0 = no friend (e.g. a vet visit)
+  // friendId =无朋友(无朋友)e.g. 兽医访问)
   const friend = FRIENDS.find((f) => f.id === checkin.friendId);
 
   return (

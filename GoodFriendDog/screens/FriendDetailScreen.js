@@ -1,4 +1,4 @@
-// screens/FriendDetailScreen.js — reads the id and finds the friend in ONE data source
+// screens/FriendDetailScreen.js - 阅读了该身份,并在一个数据源中找到了朋友
 import { StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
 import { FRIENDS, CHECKINS } from "../data/mock";
@@ -6,7 +6,7 @@ import { FRIENDS, CHECKINS } from "../data/mock";
 export default function FriendDetailScreen({ route }) {
   const friend = FRIENDS.find((f) => f.id === route.params.id);
 
-  // Walks together: the check-ins with this friend (filter, W5S2)
+  // 一起走:与这位朋友的入住(过滤器, W5S2)
   const walks = CHECKINS.filter((c) => c.friendId === friend.id);
 
   return (

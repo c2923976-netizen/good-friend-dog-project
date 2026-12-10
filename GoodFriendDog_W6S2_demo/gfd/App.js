@@ -1,4 +1,4 @@
-// App.js — Good Friend Dog (Group 3): tabs, with a stack inside two tabs (W6S1, E4)
+// App.js — Good Friend Dog (组 3) 标签: 标签, 两标签内有堆叠 (W6S1, E4)
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -15,13 +15,13 @@ const FriendsStack = createNativeStackNavigator();
 const CheckInStack = createNativeStackNavigator();
 const MyDogStack = createNativeStackNavigator();
 
-// Same header colours everywhere, from theme.js
+// 各页标题栏统一使用 theme.js 中的颜色
 const headerStyle = {
   headerStyle: { backgroundColor: theme.primary },
   headerTintColor: "#FFFFFF",
 };
 
-// Tab 1: one screen, inside a stack only to get the same header
+// 标签1: 1 : 一种屏幕, 在一个堆叠中只取同一张信头
 function MyDogTab() {
   return (
     <MyDogStack.Navigator screenOptions={headerStyle}>
@@ -30,7 +30,7 @@ function MyDogTab() {
   );
 }
 
-// Tab 2: list → detail
+// 标签表2:列表 详细
 function FriendsTab() {
   return (
     <FriendsStack.Navigator screenOptions={headerStyle}>
@@ -38,14 +38,14 @@ function FriendsTab() {
       <FriendsStack.Screen
         name="FriendDetail"
         component={FriendDetailScreen}
-        // Title from the params (W6S1, E4 line 24)
+        // 参数标题 (W6S1, E4 line 24)
         options={({ route }) => ({ title: route.params.name })}
       />
     </FriendsStack.Navigator>
   );
 }
 
-// Tab 3: list → detail
+// 标签表3:列表 详细
 function CheckInTab() {
   return (
     <CheckInStack.Navigator screenOptions={headerStyle}>
@@ -58,7 +58,7 @@ function CheckInTab() {
 export default function App() {
   return (
     <NavigationContainer>
-      {/* headerShown: false → one header only (W6S1, slide 23) */}
+      {/* headerShown: 假 仅一个页眉 (W6S1, slide 23) */}
       <Tab.Navigator
         screenOptions={{
           headerShown: false,

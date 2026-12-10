@@ -1,73 +1,74 @@
-// screens/DogResultScreen.js — Tap › Dog result: the other dog and the interaction
-// Params: id (the dog) and interactionId (flowchart: navigate with { dogId, interactionId }).
+// screens/DogResultScreen.js - 踢踏、狗结果:另一只狗和互动
+// 帕拉姆:id(狗)和 interactionId (流程图: 以 { 导航 { 运行 ) dogId, interactionId }).
 //
-// HOW YOU GET HERE: Tap tab › Scan › tap the result card. TapScreen calls
-// navigation.navigate("DogResult", { id, interactionId }), which pushes this screen on the Tap stack.
-// DATA: reads the dog from FRIENDS (mock data) using the id, and tag.meets (puzzle pieces per
-// friend) from the virtual tag. It changes nothing itself; the scan already recorded the meeting.
-// (interactionId is passed in but not shown yet; in W7 it will identify the meeting on the server.)
-// KEY IDEAS:
-// - Route params: only the id travels between screens; we look the dog up with FRIENDS.find.
-// - State + useEffect: keep a live copy of the virtual tag (the standard pattern in this app).
-// - Small reusable components (BackButton, InfoRow, PillButton...) keep this file short.
-// - StyleSheet: looks at the bottom, using shared colours from theme.js.
+// 连接卡 扫描 窃听结果卡 录音卡 电话
+// navigation.navigate("狗",{id,]{id,] ("狗"),我...,我...,我...,我...,我.........,我 interactionId ),它推这个屏幕 在塔普堆。
+// DATA:读取狗 从FRIENDS(模拟数据) 使用该id, tag.meets (每
+// ) 友人)。 它不会改变任何事物; 扫描已经记录了会议。
+// (interactionId 被通过但尚未显示; W7 中,它会识别服务器上的会议
+// 入门要点：
+// - 路路参数:只有ID在屏幕之间行走;我们用狗的狗狗狗 FRIENDS.find.
+// - 州+ useEffect:保留一个虚拟狗牌的实时副本(此应用程序的标准模式)。
+// - 小型可重复使用部件( 背盘按钮、 信息记录、 皮尔按钮... ) 保持文件简短。
+// - 样式示示:用来自的颜色 theme.js.
 //
-// iOS STYLE (Dec 2026, team request): grey grouped page (theme.background), white groups with
-// radius 12 and no shadows, a small grey UPPERCASE label like an iPhone Settings header,
-// and the brand orange (theme.tint) only as the accent.
-import { useEffect, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
-// theme = the app's shared colours and spacing (one place to change the whole look).
+// iOS STYLE (Dec 2026, 团队请求): 灰色分组页 ()theme.background))))),白组
+// 12 半径无阴影, 小型灰 UPPERCASASE 标签, 如 iPhone 设置信头, 木头
+// 和橙色的品牌() 和 橙theme.tint仅作为口音。
+import { useEffect, useState } from "react"; // 反应钩:状态和运行时效果
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native"; // 构建构件
+// 主题 = 应用程序共享颜色和间距(一个可以改变整个外观的地方)。
 import { theme } from "../theme";
-import { FRIENDS } from "../data/mock";
-// TagScreen draws what the physical tag shows (a blinking colour per mode).
+import { FRIENDS } from "../data/mock"; // 朋友狗(我们唯一的数据源)
+// TagScreen 绘制物理狗牌显示的颜色( 每个模式闪烁的颜色)。
 import TagScreen from "../components/TagScreen";
-import { getTag, onTagChange } from "../data/tagSimulator";
-// PuzzleBoard = the Friendship Puzzle: the friend's photo in 4 pieces, one per meeting.
+import { getTag, onTagChange } from "../data/tagSimulator"; // 读取虚拟狗牌并跟随其更改
+// 谜语Board = 友谊谜:朋友的照片四张,每次会议一张。
 import PuzzleBoard from "../components/PuzzleBoard";
-import BackButton from "../components/BackButton";
-// InfoRow = one "label ........ value" row inside a white card.
+import BackButton from "../components/BackButton"; // ",踢踏"后链接
+// InfoRow = 白卡内的一个“ 标签.. ” 值行。
 import InfoRow from "../components/InfoRow";
-import PillButton from "../components/PillButton";
-// LinearGradient is used only for the photo's soft bottom fade (part of the picture, not a decoration).
+import PillButton from "../components/PillButton"; // 大圆四重键
+// 线性Gradicent 仅用于照片软底部淡化( 照片的一部分, 而不是装饰)。
 import { LinearGradient } from "expo-linear-gradient";
-import { PuzzleDogs } from "../components/Brand";
-// BlinkLed = a small blinking light; PopIn = content that pops into view after a short delay.
+import { PuzzleDogs } from "../components/Brand"; // 两只狗一半(我们的标志艺术)
+// BlinkLed = 闪烁的小型光; PopIn = 短暂延迟后打开的显示内容。
 import { BlinkLed, PopIn } from "../components/Motion";
 
-export default function DogResultScreen({ route, navigation }) {
-  // Find the scanned dog by the id we received in the route params.
+export default function DogResultScreen({ route, navigation }) { // 持有 TapScreen 发送的参数
+  // 找到在路线参数上 我们收到的身份识别器的扫描犬 找到扫描犬
   const dog = FRIENDS.find((f) => f.id === route.params.id);
-  // true when this dog is reported lost (then a red "Lost" badge is shown).
+  // 当这只狗被报告丢失时, 真实的( 然后显示红色的“ Lost” 徽章)。
   const lost = dog.status === "lost";
 
-  // Puzzle pieces come from the virtual tag (this meeting already added one)
-  // Standard pattern: start with the current tag, then redraw whenever the tag changes.
-  const [tag, setTag] = useState(getTag());
-  useEffect(() => {
-    onTagChange(setTag);
-  }, []);
+  // 虚拟狗牌中的拼图拼图(本次会议已添加了一个) 、
+  // 标准模式: 以当前标记开始, 每当标记更改时重新绘制。
+  const [tag, setTag] = useState(getTag()); // 本地保存的狗牌状态
+  useEffect(() => { // 第一次绘图后运行一次
+    onTagChange(setTag); // 狗牌电话 setTag 屏幕重新草图
+  }, []); // [ ]=仅一次
 
-  // LAYOUT, top to bottom:
-  // 1. Big photo of the dog that fades into the grey page.
-  // 2. Back button ("Tap") and, if lost, a red Lost badge.
-  // 3. Dog name (large title) and breed.
-  // 4. "MET" group: puzzle dogs + blinking green light + the tag showing Friend (green).
-  // 5. Puzzle group: orange "+1" puzzle piece and the Friendship Puzzle board.
-  // 6. White group: owner name and vaccine date.
-  // 7. Orange button to message the owner.
-  return (
+  // 劳尤特,从上到下:,
+  // 1. 狗的大照片,该照片将淡入灰色页。
+  // 2. 后键(“塔普”)和(如果丢失)红色“丢失”徽章。
+  // 3. 狗名(大标题)和繁殖。
+  // 4. “MET”组:拼图狗+闪绿灯+显示朋友(绿色)的狗牌。
+  // 5. 谜组:橙色 " +1 " 拼图和友谊谜题板。,我
+  // 6. 白组:所有人姓名和疫苗日期。
+  // 7. 橙色按钮给所有人发短信。
+  return ( // 屏幕绘制什么
     <ScrollView style={styles.screen}>
-      {/* Hero photo fading into the page */}
-      {/* The gradient goes from see-through to the page colour and sits on top of the photo's bottom edge */}
+      {/* 热血的光照逐渐淡入页面 */}
+      {/* 梯度从直观到页面颜色, 并坐在照片底边缘的顶端绿色 */}
       <View>
         <Image source={dog.photo} style={styles.hero} />
         <LinearGradient colors={["rgba(242,242,247,0)", theme.background]} style={styles.heroFade} />
       </View>
       <View style={styles.content}>
         <View style={styles.topRow}>
+          {/* goBack() 返回到磁屏 */}
           <BackButton label="Tap" onPress={() => navigation.goBack()} />
-          {/* Ternary: show the red badge only when the dog is lost, otherwise nothing (null) */}
+          {/* 食堂:只当狗失落时显示红色警徽,否则就什么都不(null) */}
           {lost ? <Text style={styles.badgeLost}>● Lost</Text> : null}
         </View>
 
@@ -76,54 +77,54 @@ export default function DogResultScreen({ route, navigation }) {
           <Text style={styles.sub}>{dog.breed}</Text>
         </View>
 
-        {/* "MET" group; it pops in 80 ms after the screen opens */}
+        {/* “ MET” 组; 屏幕打开后80米内弹出 */}
         <PopIn delay={80} style={styles.groupCard}>
           <View style={styles.darkTop}>
             <View style={styles.ledRow}>
-              {/* the two puzzle dogs, clicked together */}
+              {/* 这两只拼图狗, 一起点击 */}
               <PuzzleDogs size={34} joined />
               <Text style={styles.groupLabel}>MET</Text>
             </View>
-            <BlinkLed color="#5E9450" speed={900} size={10} />
+            <BlinkLed color="#3E7032" speed={900} size={10} />
           </View>
-          {/* both tags light up green: Friend */}
+          {/* 两个狗牌都点亮绿色:朋友 */}
           <TagScreen mode="friend" />
         </PopIn>
 
-        {/* New puzzle piece */}
-        {/* tag.meets[dog.id] = how many times Lucky has met this dog = how many pieces are shown */}
+        {/* 新建拼图拼图 */}
+        {/* tag.meets[dog.id=幸运碰到这只狗多少次 = 显示多少块 = = = = = 幸运遇到了这只狗 = 显示多少块块 = */}
         <PopIn delay={160} style={styles.groupCard}>
           <Text style={styles.newPiece}>🧩 +1</Text>
           <PuzzleBoard photo={dog.photo} name={dog.name} pieces={tag.meets[dog.id] || 0} size={44} />
         </PopIn>
 
-        {/* White info group. `last` on the final row means "no separator line under it" */}
+        {/* 白种人组。 `last` 最后一行中指“在“单线”下没有“单线”“单线”“单线”“ */}
         <View style={styles.card}>
           <InfoRow label="Owner" value={dog.ownerName} />
           <InfoRow label="Vaccine" value={dog.vaccineValidUntil} valueColor={theme.success} last />
         </View>
 
-        {/* After a meeting the two owners can chat: open this dog's chat in the Messages tab */}
-        {/* split(" ")[0] takes the owner's first name ("Marco Rossi" -> "Marco").
-            navigate("Messages", { screen: "Chat", ... }) switches tab AND opens Chat inside it;
-            initial: false keeps the chats list underneath so Back returns to it. */}
+        {/* 见面后,两位老板可以聊天:在“消息”标签中打开这只狗的聊天 */}
+        {/* ("")[0] 采用业主的名 ("Marco Rossi" - > "Marco")。
+            导航( “ 消息” ) { 屏幕 : “ 电子 ”,...} 开关标签并打开内部聊天; / 屏幕 :
+            首字母缩写: 假将聊天列表保留在下面, 所以返回返回到它。 */}
         <PillButton title={"Message " + dog.ownerName.split(" ")[0]} onPress={() => navigation.navigate("Messages", { screen: "Chat", params: { id: dog.id }, initial: false })} />
       </View>
     </ScrollView>
   );
 }
 
-// STYLES. Colours come from theme.js where possible so all screens match.
+// 颜色来自 theme.js 可能的话,所有屏幕都匹配。
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  // Hero photo across the full width; the fade is placed on top of it with position "absolute"
-  // (taken out of the normal layout and pinned to the left, right and bottom edges).
+  // 穿过整个宽度的英雄照片; 淡色被置于上面, 位置为“ 绝对”
+  // (从正常布局中取出,并钉在左、右和下边缘)。
   hero: { width: "100%", height: 280 },
   heroFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 90 },
   content: { padding: theme.space, paddingBottom: 30, gap: 14 },
-  // Back button on the left, badge on the right (space-between pushes them apart).
+  // 左侧的后退按钮,右侧的徽章(空格间将它们分开)。
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  // The red "Lost" capsule: iOS red text on a very light red background.
+  // 红色的"Lost"胶囊:,我...,我...,我 iOS 红色文字, 以非常浅红色背景为单位。
   badgeLost: {
     fontSize: 13,
     fontWeight: "600",
@@ -134,18 +135,18 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     overflow: "hidden",
   },
-  // Name (iOS large title: 34 bold) and breed (secondary grey).
+  // 姓名(姓名)iOS 大标题:34个粗体)和繁殖(第二灰色)。
   title: { fontSize: 34, fontWeight: "bold", color: theme.text },
   sub: { fontSize: 17, color: theme.muted, marginTop: 2 },
-  // A white iOS group with some padding inside (used for the "MET" and the puzzle groups).
+  // 白白 iOS 组内有一些嵌入布( 用于“ MET” 和拼图组)。
   groupCard: { backgroundColor: theme.card, borderRadius: theme.radius, padding: 16, gap: 12 },
-  // Top line of the "MET" group: dogs + label on the left, blinking light on the right.
+  // “MET”组的顶行:左侧有狗+标签,右侧有闪光。
   darkTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  // Small grey UPPERCASE label, like an iOS section header (13 pt).
+  // 小型灰 UPPERCASE 标签,例如 iOS 区域标题(13 pt)。
   groupLabel: { fontSize: 13, fontWeight: "600", color: theme.muted, letterSpacing: 0.5 },
   ledRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  // White info group for the InfoRows (the rows bring their own padding and hairlines).
+  // InfoRows 的白组( 列自带毛线和毛线)。
   card: { backgroundColor: theme.card, borderRadius: theme.radius, overflow: "hidden" },
-  // "+1" in the brand orange: the new puzzle piece from this meeting.
+  // ”+1,在品牌橙色: 本次会议的新拼图。
   newPiece: { fontSize: 17, fontWeight: "600", color: theme.tint },
 });

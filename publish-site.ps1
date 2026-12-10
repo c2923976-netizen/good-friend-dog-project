@@ -1,41 +1,41 @@
-﻿# Publish the Good Friend Dog website to GitHub Pages (https://<you>.github.io/good-friend-dog/)
+﻿# 出版 Good Friend Dog 网站到网站 GitHub 页(页)https://<you>.github.io/good-friend-dog/)
 #
-# ---------- Beginner's guide ----------
-# Which program runs it: Windows PowerShell (the blue command window).
-# How to run: right-click the file > "Run with PowerShell", or in a
-#   PowerShell window type:   .\publish-site.ps1
-# What it does: takes the finished (already built) web app from the
-#   "good-friend-dog" folder and uploads it to GitHub, then switches on
-#   GitHub Pages, GitHub's free web hosting, so anyone can open the app
-#   at a normal web address.
+# - - - - - 初学者指南 - - - - - - - - - - - - - -
+# 哪个程序运行它: Windows PowerShell( 蓝色命令窗口)。
+# 如何运行: 右单击文件 " " 使用 PowerShell 运行", 或以
+#   PowerShell 窗口类型 :.\ popblish-site.ps1
+# 其作用: 从
+#   "好友狗"文件夹 上传到 GitHub,然后开关
+#   GitHub 页面 GitHub免费网络托管,所以任何人都可以打开应用程序
+#   通常的网址。
 #
-# Key words:
-# - git = a program that keeps a history of a folder's files. Each saved
-#   snapshot is a "commit".
-# - repository ("repo") = a folder tracked by git. One copy lives on
-#   GitHub's servers ("origin"), and you can have a copy on your PC.
-# - gh = GitHub's own command-line tool (sign-in, settings, API calls).
-# - $name = a variable (a named box holding a value).
-# - $LASTEXITCODE = the result of the last outside program: 0 means it
-#   worked, anything else means it failed.
-# - throw "..." = stop the script right here and show this error message.
+# 关键词:
+# - git = 保存文件夹文件历史的程序。保存
+#   即时快照是"承诺",我
+# - 仓库(“repo”) = 由 Git 追踪的文件夹。 一份副本在
+#   GitHub服务器 (“发端人”), 您可以在个人电脑上有一个副本。
+# - gh= = 来 GitHub的自命令行工具( 签名、 设置、 API (电话) 塞 索 索 索 索 索 索 索 索 索 索 索 索 索
+# - 美元=变量(一个标注的框,持有一个值)。
+# - 美元外观=最后一项外部方案的结果:0表示
+#   工作,任何其它 意味着它失败。
+# - 扔... = 停止脚本在这里,并显示错误信息。
 #
-# Stop on the first error instead of carrying on with a broken state.
+# 停止第一个错误而不是继续以打破状态。
 $ErrorActionPreference = "Stop"
-# $site = the built website to publish (input; never changed here).
-# $work = a new, temporary folder for the git copy (must not exist yet).
-# $repo = the name of the repository on GitHub.
-$site = "C:\Users\anhua\Desktop\CPD\Group Project\good-friend-dog"   # built website (do not edit)
-$work = "C:\Users\anhua\Desktop\CPD\Group Project\gfd-pages-repo-942e9ac9"    # temp git working copy
+# 美元=用于出版的既定网站(投入;此处从未改变)。
+# $work = git 副本的新临时文件夹( 尚未存在 )。
+# $repo=存储处的名称 GitHub.
+$site = "C:\Users\anhua\Desktop\CPD\Group Project\good-friend-dog"   # 已经建立的网站( 不编辑)
+$work = "C:\Users\anhua\Desktop\CPD\Group Project\gfd-pages-repo-942e9ac9"    # 临时静静按工作副本
 $repo = "good-friend-dog"
 
-# 1. Tools + sign-in
-# Check git and gh are installed (Get-Command looks for a program); if
-# not, stop and say how to install them.
-# "gh auth status" checks you are signed in to GitHub (*> $null hides its
-# text output). "gh auth setup-git" lets git use that same sign-in when
-# uploading. Finally ask GitHub for your user name ($login), which is
-# part of the web address and the repository address.
+# 1. 工具+签入
+# 检查 git 和 gh 是否安装( Get- Command 查找程序); 如果
+# 停止并说怎么安装它们。
+# 签署“ h 指定身份” 检查 GitHub (* 美元元值隐藏于其
+# 文本输出))
+# 上上上上上。 最后询问 GitHub 用于用户名( login),即
+# 网站地址和存储处地址的一部分。
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "git missing: winget install --id Git.Git -e  (then reopen the terminal)" }
 if (-not (Get-Command gh  -ErrorAction SilentlyContinue)) { throw "gh missing: winget install --id GitHub.cli -e  (then reopen the terminal)" }
 gh auth status *> $null
@@ -44,39 +44,39 @@ gh auth setup-git
 $login = (gh api user --jq .login).Trim()
 Write-Host "GitHub user: $login"
 
-# 2. Clone the existing public repository into a new working copy.
-# "git clone" = download a copy of the repository from GitHub into $work.
-# The options make it small and fast:
-#   --depth 1           only the latest snapshot, not the whole history
-#   --filter=blob:none  do not download old file contents
-#   --no-checkout       do not unpack the files into the folder
-#   --branch main       use the "main" branch (the live version)
-# Result: a folder holding just git's bookkeeping (.git), ready to receive
-# the new files. Then move into that folder (Set-Location = cd) and check
-# we really are there, so nothing is copied to the wrong place.
+# 2. 将现有的公共存储库复制成一份新的工作副本。
+# “ 光克隆克隆” = 从 GitHub 变成“零用钱” 黑 黑白
+# 选项使它变小和快速 : 、
+#   - - -只深入1个最新快照, 而不是整个历史
+#   --filter=blob:无不下载旧文件内容
+#   -- --不检查退出,不将文件解包到文件夹
+#   --branch 主机使用“ main” 分支( 直播版本)
+# 结果: 仅持有 Git 簿记(. git) 的文件夹, 即可接收
+# 新建文件,然后移动到该文件夹(Set-LOPation = cd)并检查
+# 我们真的在那里 所以没有东西被复制到错误的地方,我...,我...,我...
 if (Test-Path -LiteralPath $work) { throw "Checkout already exists: $work" }
 git clone --depth 1 --filter=blob:none --no-checkout --branch main "https://github.com/$login/$repo.git" $work
 if ($LASTEXITCODE -ne 0) { throw "Git clone failed." }
 Set-Location -LiteralPath $work
 if ((Get-Location).Path -ne $work) { throw "Unexpected checkout location." }
-# 3. Replace old site with the new build (keep .git)
-# Safety check: apart from .git, the folder must be empty. Then copy every
-# file of the built site into it. .nojekyll (an empty file) is copied
-# separately to be sure: it tells GitHub Pages NOT to run its "Jekyll"
-# processing, which would hide folders starting with "_" (like _expo).
+# 3. 用新建筑取代旧场地(保留.git)
+# 安全检查: 除. git 之外, 文件夹必须是空的。 然后复制每件
+# 复制已建站点文件
+# 单独确定:它指 GitHub 页面不运行其“ Jekyll”
+# 处理, 它将隐藏以“ _” (类似_ expo) 开头的文件夹。
 if (Get-ChildItem -Force | Where-Object { $_.Name -ne ".git" }) { throw "Expected an empty publishing checkout." }
 Copy-Item -Path "$site\*" -Destination $work -Recurse -Force
 Copy-Item -Path "$site\.nojekyll" -Destination $work -Force
 
-# 4. Stage everything (assets/node_modules = icon fonts, must be included)
-# "git config": set the name and e-mail recorded on the commit (here a
-#   private GitHub "noreply" address, so no real e-mail is published).
-# "git add -A": "stage" every new, changed and deleted file = mark them
-#   to go into the next snapshot.
-# "git add -f": force-add files that a .gitignore rule would otherwise
-#   skip (node_modules is usually ignored, but the icon fonts are needed).
-# Then compare: number of files in the site vs. number git will track.
-# If they differ, some files were left out, so stop and show git status.
+# 4. 阶段性一切(资产/节点-模块=图标字体,必须包括)
+# “ Git 配置 ” : 设置在承诺上记录的名称和电子邮件( 这里
+#   私人 GitHub 地址“没有回覆”,所以没有发布真正的电子邮件。
+# “Git 加 - A” : 每个新文件、 更改和删除的“ 阶段” = 标记
+#   进入下一个快照。
+# “Git add -f”: 强制添加文件,否则... gitignore 规则会
+#   跳过( 通常忽略节点_ 模块, 但需要图标字体)。
+# 然后比较:网站的文件数量与 Git 的编号将会跟踪。
+# 如果有差异,有些文件被遗漏,所以停下来显示Git状态。
 git config user.name $login
 git config user.email "$login@users.noreply.github.com"
 git add -A
@@ -86,39 +86,39 @@ $staged = (git ls-files | Measure-Object).Count
 Write-Host "Files: expected $expected, staged $staged"
 if ($staged -ne $expected) { git status --ignored; throw "File count mismatch - some files were ignored." }
 
-# 5. Commit + push
-# "git commit": save the staged files as a new snapshot with a message.
-#   If nothing changed since last time there is nothing to commit - that
-#   is fine, so it only prints a note.
-# "git push": upload the snapshot to GitHub (origin), branch main.
-#   -u remembers that link for next time. If upload fails, stop.
+# 5. 提交 + 推键
+# “ 指定执行” : 保存已显示的文件, 将此保存为含有消息的新快照。
+#   如果自上次没有任何变化,没有什么可承诺——
+#   还可以,所以它只打印一张纸条。
+# “ 直接推 ” : 上传快照到 GitHub (原产),分会长。
+#   - 下次记得那个链接,如果上传失败,就停,别说了,别说了
 git commit -m "Update Good Friend Dog website"
 if ($LASTEXITCODE -ne 0) { Write-Host "Nothing new to commit." }
 git push -u origin main
 if ($LASTEXITCODE -ne 0) { throw "Git push failed." }
 
-# 6. Turn on GitHub Pages (only if not on yet)
-# First ask GitHub whether Pages is already set up for this repo. If not
-# (the question fails), send a request (POST) to switch it on, serving
-# the site from the main branch, top folder ("/").
+# 6. 开启 GitHub 页数( 仅如果尚未在)
+# 第一次询问 GitHub 是否为此回邮设置了页面。 如果没有
+# 发送请求(POST), 请求将其打开, 服务
+# 主分支的站点, 顶端文件夹 ("/")。
 gh api "repos/$login/$repo/pages" *> $null
 if ($LASTEXITCODE -ne 0) { gh api -X POST "repos/$login/$repo/pages" -f "source[branch]=main" -f "source[path]=/" | Out-Null }
 
-# 7. Wait for the live site and check key files
-# GitHub takes a minute or more to publish. So pick 4 files that prove the
-# site works: the home page, the app's main JavaScript file, a dog photo,
-# and the icon font. Their exact names contain random-looking codes that
-# change with each build, so they are looked up in the $site folder.
+# 7. 等待现场现场并检查关键文件
+# GitHub 发布需要一分钟或更多分钟的时间。 所以选择 4 个文件来证明
+# 工作站点:主页,应用程序的主 JavaScript 档案,狗的照片,你拍的,你拍的狗照片,你拍的狗照片,
+# 图标字体。它们的确切名称包含随机外观代码,
+# 每一个建筑都随结构变化, 所以在美元文件夹中查找它们。
 $base = "https://$login.github.io/$repo"
 $js = (Get-ChildItem "$site\_expo\static\js\web\*.js").Name
 $photo = (Get-ChildItem "$site\assets\assets\dogs\lucky.*.jpg").Name
 $font = (Get-ChildItem "$site\assets\node_modules" -Recurse -Filter "Ionicons*.ttf").FullName.Substring($site.Length).Replace('\','/')
 $paths = @("/", "/_expo/static/js/web/$js", "/assets/assets/dogs/$photo", $font)
-# From here, errors (e.g. "page not found yet") must not stop the script.
-# Check up to 12 times, 30 seconds apart (6 minutes): ask the web server
-# for each file (HEAD = ask without downloading); status 200 = "OK".
-# $fails = the files not ready yet. Stop waiting as soon as all are OK.
-# Then print the live address (green) or what is still failing (yellow).
+# 从这里错误 (e.g“页面尚未找到”)不能停止脚本。
+# 最多检查12次, 间隔30秒( 6分钟) : 询问网络服务器, 地址:
+# 每个文件(HEAD=不下载请求);状态 200 = "OK"。
+# $fuls = 文件尚未准备。 等一切正常后先停止等待。
+# 然后打印直播地址(绿色)或仍然失灵的东西(黄)。
 $ErrorActionPreference = "Continue"
 for ($i = 0; $i -lt 12; $i++) {
   Start-Sleep -Seconds 30

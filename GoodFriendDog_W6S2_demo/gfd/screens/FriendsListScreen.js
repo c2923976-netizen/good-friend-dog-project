@@ -1,11 +1,11 @@
-// screens/FriendsListScreen.js — Tab "Friends", first screen of the stack
+// screens/FriendsListScreen.js - 标签“朋友”,堆叠的第一屏幕
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
 import { FRIENDS } from "../data/mock";
 import DogCard from "../components/DogCard";
 
 export default function FriendsListScreen({ navigation }) {
-  // Empty state (W6S1, slide 27): no data is not an error
+  // 空状态状态状态 (W6S1, slide 27):没有数据不是错误
   if (FRIENDS.length === 0) {
     return (
       <View style={styles.screen}>
@@ -26,7 +26,7 @@ export default function FriendsListScreen({ navigation }) {
             name={item.name}
             breed={item.breed}
             ownerName={item.ownerName}
-            // Pass only the id (W6S1, slide 9)
+            // 只通过 ID (W6S1, slide 9)
             onPress={() =>
               navigation.navigate("FriendDetail", { id: item.id, name: item.name })
             }

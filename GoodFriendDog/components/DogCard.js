@@ -1,4 +1,4 @@
-// components/DogCard.js — one reusable row: used in the Friends list
+// components/DogCard.js - 一个可重复使用行:用于“朋友”列表
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
 

@@ -5,110 +5,110 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Good Friend Dog – Film</title>
 <!--
-  ad_apple.html — the main 74-second "Good Friend Dog" film, as a web page.
+  ad_apple.html - 主体74秒 "Good Friend Dog"电影,作为一个网页。
 
-  WHAT IT IS
-    There is no video file inside this page. Instead, JavaScript draws every frame of the film
-    onto a <canvas> (a blank drawing surface) 60 times a second, while music made by bgm.js plays.
+  它是什么
+    此页面中没有视频文件。 相反, JavaScript 绘制影片的每一框架
+    a/ a/ <canvas> (空白绘图表面) 上,每秒60次,而音乐制作者 bgm.js 播放
 
-  HOW THE FILES FIT TOGETHER
-    - ad_apple.html (this file): the pictures, the scene timeline, playback and recording.
-    - bgm.js: loaded below with <script src="bgm.js">; it composes the music in code.
-    - assets/...: the photos, app screenshots, Blender tag renders and optional video clips.
-    - tools/record.js: opens this page in a hidden Chrome and saves the film as an MP4.
+  如何在文件上如何
+    - ad_apple.html (这个文件):图片,现场时间表, 播放和录音。
+    - bgm.js: 装入下面的 < src=>bgm.js" >; 它以代码形式组成音乐。
+    -资产/...:照片、应用程序截图、Blender狗牌、可选视频剪辑。
+    - tools/record.js:在隐藏的页面中打开此页面 Chrome 并保存该影片为MP4。
 
-  HOW TO RUN
-    Open this file in Google Chrome. It plays by itself; click the picture to replay WITH sound
-    (browsers block sound until you click). If images don't load from a double-clicked file,
-    Chrome may need the --allow-file-access-from-files flag (record.js sets it automatically).
-    To make an MP4: in PowerShell, $env:AD_PAGE = "ad_apple.html"; node tools/record.js film.mp4
+  如何运行
+    在 Google 中打开此文件 Chrome它自己播放;单击图片重放声音
+    (浏览器块组声音直到单击为止) 如果图像不从双击文件上装入,
+    Chrome 可能需要 -- Allow-file- access-file-file 旗( 需要 -- 允许文件进入文件) ()record.js ) 自动设置)。
+    制作MP4:在PowerShell中,$env:,我做一个MP4:,我做一个MP4:,我做一个MP4:,我做一个MP4AD_PAGE = "ad_apple.html"; 节点 tools/record.js film.mp4
 -->
-<!-- CSS: fonts and layout. The canvas is always centred on a black background. -->
+<!-- CSS:字体和布局。画布总是以黑色背景为中心。 -->
 <style>
-  /* Helvetica Neue from this computer, close to the look of Apple's films */
-  /* "AdSans" is a nickname: each @font-face says "for this weight, use this font installed on the computer" (local). */
+  /* 离苹果电影的外观很近 苹果电影的外观 苹果电影的外观 */
+  /* ”AdSans”是一个昵称:每个@font-face 都说, “对于这个重量,请使用电脑上安装的字体”(本地)。 */
   @font-face { font-family: "AdSans"; font-weight: 300; src: local("Helvetica Neue Light"), local("HelveticaNeue-Light"); }
   @font-face { font-family: "AdSans"; font-weight: 400; src: local("Helvetica Neue"), local("HelveticaNeue"), local("Helvetica Neue Roman"), local("HelveticaNeue-Roman"); }
   @font-face { font-family: "AdSans"; font-weight: 500; src: local("Helvetica Neue Medium"), local("HelveticaNeue-Medium"); }
   @font-face { font-family: "AdSans"; font-weight: 700; src: local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"); }
-  /* fill the window, black, no scrollbars; the canvas sits in the exact middle (fit() below sets its size) */
+  /* 填充窗口, 黑色, 没有滚动条; 画布坐于正中间( 适合) 下方, 大小由下面的大小决定) */
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000; cursor: pointer; }
 </style>
 </head>
 <body>
-<!-- The drawing surface. It is always 1920×1080 pixels inside (Full HD); CSS only scales how big it looks. -->
+<!-- 绘图表面。 它始终是 1920 × 1080 等素( Full HD); ) CSS 只能衡量它看起来有多大,我看它看起来有多大,我看它看起来有多大 -->
 <canvas id="c" width="1920" height="1080" aria-label="Good Friend Dog film (click to replay)"></canvas>
-<!-- Load the music composer first, so window.composeBGM exists when the film script below needs it. -->
+<!-- 先装入音乐作曲家, 所以, window.composeBGM 当下面的电影脚本需要它时, 即存在。 -->
 <script src="bgm.js"></script>
 <script>
-// Good Friend Dog — a one-minute product film in the style of Apple's launch films.
-// render(t) draws the frame at t seconds; tools/record.js records it to MP4.
-// Real-life scenes: AI stills (assets/real), animated with slow camera moves.
-// The tag: Blender renders (assets/tag3d, made by tools/tag3d.py).
+// Good Friend Dog - 一分钟的产品片 苹果的发射电影风格。
+// 向(t) 绘制框架的秒数; tools/record.js 将它记录到 MP4。
+// 现实生活场景:AI静态(资产/真实),摄像动作缓慢,动画动画。
+// 狗牌: Blender 制成 (资产/狗牌3d, 由工具/ 制成)tag3d.py).
 //
-// KEY IDEAS (plain English)
-//   - Canvas: a rectangle of pixels we paint on with code ("fill this colour", "draw this image
-//     here", "write this text there"). Each frame we paint the whole picture again from scratch.
-//   - render(t): the heart of the film. Give it a time in seconds (e.g. 12.3) and it paints exactly
-//     what the film looks like at that moment. Because a frame depends ONLY on t, we can jump to
-//     any moment, play it live, or record it, and it always looks the same.
-//   - requestAnimationFrame(fn): asks the browser "call fn just before you next update the screen"
-//     (about 60 times a second). Calling it again from inside fn makes a smooth animation loop.
-//   - Web Audio / AudioContext: the browser's sound system. Its clock (AC.currentTime) counts
-//     seconds of sound actually played, and is very accurate, so we use it as the film's clock.
-//   - MediaRecorder: a browser feature that records a live stream (here: the canvas + the music)
-//     into a video file.
-//   - async / await / Promise: a Promise is a result that arrives later (e.g. "image loaded").
-//     Inside an "async" function, "await" waits for it before moving to the next line.
+// 关键应用项目(英文)
+//   - 画画: 我们用代码绘制像素的矩形( “ 填充此颜色 ” ), 绘制此图像
+//     这里写下文字,每个框架,我们从头开始画出整个图画。
+//   - 拍摄的心。 给它一个时间秒( 时间) ( 时间)e.g. 12.3)和它精确的油漆
+//     电影在那一刻是什么样子。因为一个框架仅取决于 t,我们可以跳到
+//     随时随地 现场播放 或记录 总是看起来一样 听起来很像
+//   - requestAnimationFrame(年):请浏览器在您下次更新屏幕前先拨打电话 ”,请问浏览器“请在您更新屏幕之前先拨打 ”
+//     以内部 $ $ $ $ $ $ $ $ $ $ $ $ (大约每秒60 次) $ $ $ $ $ $
+//   - Web 音频/音频Text:浏览器的音频系统。时钟()AC.currentTime) 数 数 数 数 数 数 数 数 数 数 数 数 数 数 数 数 数 数 数 数 数
+//     声音秒的播放 并且非常精确 所以我们用它作为电影的时钟 来
+//   - 媒体调控:一个浏览器功能,记录一个活流(此处:画布+音乐)
+//     进入视频文件。
+//   - 停止/等待/承诺:承诺是后来的结果(Async / wait/ promis:a promision is a rese.g. " 装上图像 " )。
+//     在“async”函数中,“wait”在移动到下一行之前等待。
 //
-// W, H = the size of the film in pixels. FADE = how long (seconds) one scene cross-fades into the next.
+// W, H = 胶片的像素大小。 FADE = 下一个场景的交叉点持续多久( 秒)。
 const W = 1920, H = 1080, FADE = 0.5;
 const canvas = document.getElementById("c");
-// ctx = the "paintbrush" for the canvas. It is "let" (not const) because render() sometimes swaps
-// it for a second, off-screen brush while drawing a cross-fade (see render below).
+// ctx = 画布的“ 刷子”。 它为“ let”( 不是 平坦), 因为有时会转换 ()
+// 画一个横刷,用屏幕刷,用画来画一个横刷(见下文)。
 let ctx = canvas.getContext("2d");
-// The font list: try AdSans (Helvetica Neue) first, then fall back to fonts Windows has.
+// 字体列表: 先尝试 AdSans (Helvetica Neue), 然后返回到 Windows 的字体。
 const FONT = '"AdSans", "Helvetica Neue", "Segoe UI Variable Display", "Segoe UI", sans-serif';
-// Apple-style colours: near-black for text on white, and a soft grey for the smaller lines.
+// 苹果风格的颜色:白色文字近黑色,小线的灰色则软灰色。
 const INK = "#1D1D1F", GREY = "#86868B";
-// The tag's 360° turn is 120 separate pictures (spin_000.png … spin_119.png), shown like a flip-book.
+// 狗牌的360度转弯是120张不同的图片(请查看InfoFinland上的),请查看InfoFinland上的spin_000.png … spin_119.png),显示为一本翻转簿。
 const SPIN_FRAMES = 120;
 
-// ---------- assets ----------
-// FILES: every picture the film needs, as "short name: file path". The code refers to the short names.
+// ---------- 资源 ----------
+// FILES: 电影需要的每张照片, 都以“ short name: file path ” 的形式。 代码指的是短名。
 const FILES = {
-  // app screenshots
+  // 应用屏幕抓图
   mydog: "assets/app/mydog.png", tap: "assets/app/tap.png", tap_found: "assets/app/tap_found.png",
   result: "assets/app/result.png", chats: "assets/app/chats.png", chat: "assets/app/chat.png",
   checkins_top: "assets/app/checkins_top.png", settings: "assets/app/settings.png",
   lost_alert: "assets/app/lost_alert.png", friend_lost: "assets/app/friend_lost.png", lost: "assets/app/lost.png",
   coco: "assets/coco.jpg",
-  // real-life scenes
+  // 真实生活场景 真实生活场景
   dogs_meet: "assets/real/dogs_meet.png", shiba_tag: "assets/real/shiba_tag.png", bench_phone: "assets/real/bench_phone.png",
   lost_street: "assets/real/lost_street.png", stranger_tap: "assets/real/stranger_tap.png", reunion: "assets/real/reunion.png",
-  // the tag (Blender)
+  // 狗牌 (Blender)
   mode_friend: "assets/tag3d/mode_friend.png", mode_identity: "assets/tag3d/mode_identity.png",
   mode_lost: "assets/tag3d/mode_lost.png", mode_checkin: "assets/tag3d/mode_checkin.png",
 };
-// Add the 120 spin pictures to the list: "spin0" → spin_000.png, "spin1" → spin_001.png, ...
+// 添加 120 个旋转图片到列表中 : “ spin0 ” spin_000.png"斯皮1" spin_001.png, ...
 for (let i = 0; i < SPIN_FRAMES; i++) FILES["spin" + i] = "assets/tag3d/spin_" + String(i).padStart(3, "0") + ".png";
-// Moving versions of the real-life scenes (AI video made from the stills above).
-// Any clip that is missing simply falls back to its still photo.
+// 实况实况移动版(大赦国际视频,由上述的静脉制作)。
+// 任何缺少的剪辑 都完全回到了它的照片,我...,我...,我...............
 const CLIP_NAMES = ["dogs_meet", "shiba_tag", "bench_phone", "lost_street", "stranger_tap", "reunion"];
-// IMG and VID start empty and are filled by loadAll(): IMG["coco"] = the loaded picture, VID["reunion"] = the video.
+// IMG 和VID 开始空空,填充时, 空空开始, 填充时填满了: loadAll() IMG[“coco”]=上载图片,VID[“双胞胎”)=视频。
 const IMG = {};
 const VID = {};
-// App screens with a dark background: their phone status bar (the "9:41") must be drawn in white.
+// 深底程序屏幕: 其电话状态栏 (“ 9: 41 ”) 必须用白字绘制。
 const DARK = { tap: true, tap_found: true, lost: true };
-// loadAll() loads every picture, every video clip and the music before the film starts.
-//   Output: one Promise that finishes when everything is ready (or fails if a picture is missing).
-//   Each file gets its own Promise; Promise.all waits for all of them together.
-//   Why wait? If the film started first, scenes would flash blank while their pictures arrived.
+// loadAll影片开始前, 将所有图片、视频片段和音乐都载入影片。
+//   产出:一个承诺在一切准备就绪(或如果缺少图片,则失败)时完成。
+//   每一档案都有自己的承诺; 鱼 鱼 鱼 鱼 鱼 鱼 Promise.all 等待他们所有人一起等待。
+//   为何要等?如果电影先开始,当电影到来时,场景会闪烁。。,电影会闪烁。
 function loadAll() {
   const images = Object.entries(FILES).map(([k, src]) => new Promise((ok, fail) => {
     const im = new Image();
-    im.onload = () => createImageBitmap(im).then((b) => { IMG[k] = b; ok(); }); // decode now, so playback never stutters
+    im.onload = () => createImageBitmap(im).then((b) => { IMG[k] = b; ok(); }); // 现在解码,所以重放 永远不要流着
     im.onerror = () => fail(new Error("missing " + src));
     im.src = src;
   }));
@@ -116,44 +116,44 @@ function loadAll() {
     const v = document.createElement("video");
     v.muted = true; v.playsInline = true; v.preload = "auto";
     v.oncanplaythrough = () => { v.oncanplaythrough = null; VID[k] = v; ok(); };
-    v.onerror = () => ok(); // no clip: use the still
-    setTimeout(ok, 10000); // never wait forever for a clip
+    v.onerror = () => ok(); // 无剪辑:使用静音
+    setTimeout(ok, 10000); // 永远永远不要等待一个剪辑
     v.src = "assets/clips/" + k + ".mp4";
   }));
-  // the soundtrack (bgm.js), composed once at load; without it the film is silent
+  // 音轨 (, ), 和bgm.js)),由一次装货组成;没有它,电影是安静的
   const music = window.composeBGM ? composeBGM().then((b) => { MUSIC = b; }).catch((e) => console.warn("no music:", e)) : null;
   return Promise.all([...images, ...clips, music]);
 }
-// MUSIC = the finished soundtrack (an AudioBuffer from bgm.js), AC = the live AudioContext (the
-// browser's sound system). Both start empty. audioCtx() creates AC the first time it is needed and
-// reuses it after that. 48000 matches the music's sample rate, so no conversion is needed.
+// MUSIC = 完成的音轨( 音频缓存自 bgm.js),AC=实况音频通,
+// 浏览器的音响系统)。 两者都开始空。 audioCtx(a) 首次需要设立AC, 和
+// 在那之后再用。
 let MUSIC = null, AC = null;
 const audioCtx = () => AC || (AC = new AudioContext({ sampleRate: 48000 }));
 
-// ---------- helpers ----------
-// Small maths tools used for all the animation. "p" is progress: 0 = start of a move, 1 = end.
-// clamp: keep a number between a and b (default 0..1).
+// ---------- 辅助函数 ----------
+// 用于所有动画的小型数学工具。
+// 控件: 在 a 和 b 之间保留数字( 默认为 0. 1)。
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-// lerp ("linear interpolation"): the value p of the way from a to b. lerp(100, 200, 0.5) = 150.
+// rip ("线性单极化"): 从a到b. lerp(100, 20, 0. 5) = perceive = perceive
 const lerp = (a, b, p) => a + (b - a) * p;
-// "Easing" curves bend p so motion looks natural instead of robotic:
-//   outCubic starts fast and gently slows to a stop (used for things appearing).
-//   inOut / sine start slowly, speed up, and slow down again (used for camera moves and fades).
+// 运动看起来自然而不是机器人:, 慢慢的曲线弯曲, 运动看起来自然, 转弯,
+//   outCubic 开始快速, 慢慢地减速到停止( 用于出现事物)。
+//   inOut / 时间开始缓慢、 加速、 并再次减慢( 用于相机移动和淡化 )。
 const outCubic = (p) => 1 - Math.pow(1 - p, 3);
 const inOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 const sine = (p) => -(Math.cos(Math.PI * p) - 1) / 2;
-// prog: how far through an animation we are. Starts at "start" seconds, lasts "len" seconds;
-// gives 0 before it, 1 after it, and a value in between during it.
+// Prog: 动画我们有多远。 从“ 开始” 秒开始, 持续“ len” 秒; 秒
+// 给 0 给它之前的 0, 给它之后的 1, 和中间之间的值。
 const prog = (t, start, len) => clamp((t - start) / len);
-// rr: start a rounded-rectangle shape on canvas brush c (it is then filled, stroked or used as a clip).
+// rr: 在画布刷 c 上启动圆形反向形状( 然后填充、 中击或用作剪贴)。
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
 
-// text that fades and rises in (and can fade out)
-//   str = the words, x/y = where (y is the text's baseline), o = options:
-//   t (the scene's time; if left out the text is simply shown), delay (when to appear),
-//   out (when to fade away), size, weight (boldness), color, align, spacing, shadow.
-//   The text fades in over 0.9 s while sliding up 22 pixels into place.
-//   ctx.save()/ctx.restore() make sure these font and colour settings don't leak into later drawing.
+// 文字在(并可以淡出)中淡出并升起(并可以淡出)
+//   str = 字, x/y = 在那里(y是文本的基准), o = 选项:
+//   t (现场时间; 如果遗漏文本仅显示), 延迟( 出现时), : :
+//   外(当消逝时)、大小、重量(粗体)、颜色、排列、间距、阴影。
+//   文字在滑动22 像素后, 以0. 9 秒以上的速度淡化。
+//   ctx.save()/ctx.restore,确保这些字体和颜色设置不会渗入到稍后的绘图中。
 function text(str, x, y, o) {
   const t = o.t, delay = o.delay || 0;
   let a = t === undefined ? 1 : outCubic(prog(t, delay, 0.9));
@@ -170,10 +170,10 @@ function text(str, x, y, o) {
   ctx.restore();
 }
 
-// a still photo with a slow camera move: zoom z0→z1, looking from point c0 to c1 (0..1 of the image)
-//   (the "Ken Burns" effect). im = picture or video, t = scene time, dur = how long the move takes.
-//   The image is scaled to cover the whole screen, then zoomed and shifted; the clamp stops it
-//   from ever sliding far enough to show a black edge.
+// a 照片,其摄像头动作缓慢: 缩放 z0z1, 从点 C0 到 c1 (图像的0. 1)
+//   (Ken Burns效应) Im = 图片或视频, t = 现场时间, dur = 移动需要多长时间。
+//   图像被缩放到覆盖整个屏幕, 然后缩放并移动; 夹停止Name
+//   一直滑到足以显示黑边的地步 黑边
 function film(im, t, dur, z0, z1, c0, c1) {
   const p = sine(clamp(t / dur));
   const iw = im.videoWidth || im.width, ih = im.videoHeight || im.height;
@@ -185,14 +185,14 @@ function film(im, t, dur, z0, z1, c0, c1) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(im.ref, x, y, w, h);
 }
-// a real-life scene: the moving clip if there is one (kept in step with the film's clock), else the still
-// usedClips remembers which clips were drawn in the current frame, so render() can pause the others.
+// 真实生活中的场景:如果有动画片片段(与电影时钟相仿),片片段
+// usedClips 记住在当前框架中绘制的剪辑, 所以 Madel () 可以暂停其它剪辑。
 const usedClips = new Set();
-// clips played slower than real time (shiba_tag zooms into the face near its end, under the words)
+// 弹夹播放慢于实时(在单词下, 将图像放大到接近尾端的脸上)
 const CLIP_RATE = { shiba_tag: 0.6 };
-// footage(key, ...): draws the real-life scene "key". Same other inputs as film(). A video plays on its own clock, which can drift from the film's clock.
-//   So each frame we work out where the video SHOULD be (want) and, if it is more than 0.25 s off,
-//   jump it there. (Small differences are left alone, because jumping a video often looks jerky.)
+// 片段( keys,...) : 绘制真实存在的场景“ key ”。 和影片( ) 一样, 其它输入也与影片( ) 一样。 视频播放在自己的时钟上, 可以从电影时钟中流出。
+//   所以每个框架我们都在设计视频应该放在哪里(想要) 如果超过0.25秒 来个大点的 来个大点
+//   跳到那里
 function footage(key, t, dur, z0, z1, c0, c1) {
   const v = VID[key];
   if (!v) return film(IMG[key], t, dur, z0, z1, c0, c1);
@@ -202,12 +202,12 @@ function footage(key, t, dur, z0, z1, c0, c1) {
   const want = clamp(t * rate, 0, v.duration - 0.05);
   if (v.paused) { v.currentTime = want; v.play().catch(() => {}); }
   else if (Math.abs(v.currentTime - want) > 0.25) v.currentTime = want;
-  // the clip already moves, so the camera only drifts a little
+  // 剪辑已经动了,所以相机只漂了一点
   film(v, t, dur, 1.0, 1.0 + (z1 - z0) * 0.35, [0.5, 0.5], [lerp(0.5, c1[0], 0.35), lerp(0.5, c1[1], 0.35)]);
 }
-// for still frames: seek each clip on screen at time t and wait for it
-//   Used by record.js --stills. Moving a video to a new time ("seeking") is not instant, so this
-//   returns a Promise that finishes only when every clip has arrived at the right frame.
+// 用于静态框架:在时间 t 上查找屏幕上的每个剪辑,然后等待
+//   使用 record.js - stills. 将视频移动到新时间 (“ 寻找” ) 不是瞬间, 所以此
+//   a 承诺返回只有在每一段剪辑都达到正确框架时才结束。
 window.prepareAt = async function (t) {
   const waits = [];
   SCENES.forEach((s) => {
@@ -221,9 +221,9 @@ window.prepareAt = async function (t) {
   await Promise.all(waits);
 };
 
-// darken one side so words stay readable on the photo
-//   side = "left", "bottom" or anything else for right; strength = how dark at the edge (0..1).
-//   It paints a gradient from see-through black at the edge to fully clear further in.
+// 使一面黑暗,让文字在照片上保持可读性
+//   = "左", "下方" 或其它右方的任何东西; 强度 = 边缘( 2. 1) 的暗度。
+//   它画出一个梯度,从边缘的透视黑,到更清楚的更清楚。
 function shade(side, strength = 0.6) {
   let g;
   if (side === "left") { g = ctx.createLinearGradient(0, 0, W * 0.6, 0); }
@@ -232,18 +232,18 @@ function shade(side, strength = 0.6) {
   g.addColorStop(0, "rgba(0,0,0," + strength + ")"); g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
-// fill: paint the whole frame one colour (the plain white or black scene backgrounds).
+// 填充: 给整个框架涂上一种颜色( 普通白或黑景背景)。
 function fill(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
 
-// ---------- iPhone-style frame around an app screenshot (drawn once per screen) ----------
-// SH/SW = screen height/width in pixels (keeping the iPhone's 390×844 shape), BEZ = black border,
-// BAND = metal edge, M = empty margin around it so the drop shadow has room.
+// ---------- iPhone- 围绕一个应用程序截图( 每屏幕一次的拖线) -- -- -- -- -- -- -- -- -- -- --
+// SH/SW = 屏幕高度/宽度,像素(保留) iPhone390x844形状) BEZ = 黑边框 = 黑色边框 = = 黑色边框 = =
+// BAND=金属边缘 M=周围空隙 所以投影的影子有空间 投影的影子
 const SH = 860, SW = Math.round(SH * 390 / 844), BEZ = 13, BAND = 5, M = 80;
-// PHONES is a cache: each finished phone picture is kept here, so it's drawn once, not 60 times a second.
+// 手机系统是一个缓存: 每一个完成的电话图片都保存在这里, 所以它只画了一次, 不是每秒60次。
 const PHONES = {};
-// phone(key, shadow) draws a phone showing screenshot IMG[key] on its own small off-screen canvas
-//   and returns it. Layers, back to front: shadow + metal band, black glass, the screenshot
-//   (clipped to rounded corners), a fake status bar ("9:41" and battery), the Dynamic Island.
+// 自动的小型离屏幕画布上绘制一个显示截图的 IMG[Key] 的电话NameNameNameNameName
+//   返回。图层, 返回到前面: 阴影+金属带、 黑玻璃、 屏幕截图
+//   假状态栏 ("9: 41"和电池) 动态岛 水 水 水 水 水 水 水 水 水 水 水 水 水 水 水
 function phone(key, shadow = true) {
   const id = key + (shadow ? "" : "_n");
   if (PHONES[id]) return PHONES[id];
@@ -251,7 +251,7 @@ function phone(key, shadow = true) {
   const bw = SW + 2 * (BEZ + BAND), bh = SH + 2 * (BEZ + BAND);
   c.width = bw + 2 * M; c.height = bh + 2 * M;
   const p = c.getContext("2d");
-  // titanium band
+  // 钛带
   p.save();
   if (shadow) { p.shadowColor = "rgba(0,0,0,0.22)"; p.shadowBlur = 60; p.shadowOffsetY = 30; }
   const band = p.createLinearGradient(M, M, M + bw, M + bh);
@@ -259,7 +259,7 @@ function phone(key, shadow = true) {
   rr(p, M, M, bw, bh, 72); p.fillStyle = band; p.fill();
   p.restore();
   rr(p, M + BAND, M + BAND, bw - 2 * BAND, bh - 2 * BAND, 67); p.fillStyle = "#050505"; p.fill();
-  // screen
+  // 屏幕
   const sx = M + BAND + BEZ, sy = M + BAND + BEZ;
   p.save();
   rr(p, sx, sy, SW, SH, 54); p.clip();
@@ -275,9 +275,9 @@ function phone(key, shadow = true) {
   PHONES[id] = c;
   return c;
 }
-// drawPhone: put a ready-made phone on the film, centred at (cx, cy), scaled by s, with opacity a.
-//   "over" is an optional second screen faded on top with opacity overA, so the app can appear
-//   to change screens (e.g. "tap" → "tap_found").
+// drawPhone:在影片中放上一个便携手机, 以( cx, cy)为中心, 以s为尺度, 以不透明为主。
+//   "过"是可选的第二幕 由不透明而消退的顶部 overA,使应用程序可以出现
+//   用于切换画面，例如从 "tap" 切换到 "tap_found"。
 function drawPhone(key, cx, cy, s = 1, a = 1, over, overA = 0, shadow = true) {
   const c = phone(key, shadow);
   ctx.save();
@@ -287,11 +287,11 @@ function drawPhone(key, cx, cy, s = 1, a = 1, over, overA = 0, shadow = true) {
   if (over && overA > 0) { ctx.globalAlpha *= overA; const o = phone(over, shadow); ctx.drawImage(o, -o.width / 2, -o.height / 2); }
   ctx.restore();
 }
-// rise: the "slide up and fade in" motion for phones. Returns a (opacity 0..1) and dy (how many
-// pixels below its final spot it still is: 120 at the start, 0 at the end).
+// 返回 a (不透明 0. 1) 和 dy (有多少个)
+// 其最后位置下方的象素,它仍然是:开始时120,最后0)。
 function rise(t, delay, len = 1.1) { const p = outCubic(prog(t, delay, len)); return { a: p, dy: (1 - p) * 120 }; }
 
-// the tag render (1000×1000, transparent) centred at (cx, cy)
+// 以 (cx, cy) 居中的标记值为( 1000x1000, 透明)
 function drawTag(im, cx, cy, size, a = 1) {
   ctx.save(); ctx.globalAlpha *= a;
   ctx.imageSmoothingQuality = "high";
@@ -299,26 +299,26 @@ function drawTag(im, cx, cy, size, a = 1) {
   ctx.restore();
 }
 
-// ---------- scenes ----------
-// Each scene is one function that takes t = seconds since THAT scene began (not since the film
-// began) and paints the whole frame. The SCENES list further down puts them in order.
-// 1 — black, words only
+// ---------- 场景 ----------
+// 每场景都是一个函数, 需要t=秒, 因为自该场景开始( 而不是自电影开始)
+// 开始),并油漆整个框架。 SCENES 列表进一步下移, 将它们排列为整齐。
+// 1 - 黑色,仅字词
 function opening(t) {
   fill("#000");
   text("Every dog says hello.", W / 2, 520, { t, delay: 0.4, size: 92, color: "#F5F5F7" });
   text("In their own way.", W / 2, 620, { t, delay: 1.5, size: 92, color: GREY });
 }
 
-// 2 — two dogs meet in the park
+// 2 -2 -2只狗在公园碰面
 function meet(t) {
   footage("dogs_meet", t, 5.5, 1.0, 1.14, [0.5, 0.5], [0.5, 0.42]);
   shade("bottom", 0.55);
   text("Now their tags do too.", W / 2, 960, { t, delay: 1.4, size: 72, color: "#fff", shadow: true });
 }
 
-// 3 — the tag: a full turn on white
-//   Flip-book: from 0.2 s to 4.0 s, f counts from 0 up to 119, so each frame shows the next spin
-//   picture. The tag also slides up 60 px and fades in during the first 0.8 s.
+// 3 - 狗牌 - 3 - 狗牌: 白的全开
+//   翻翻本: 从 0.2 s 到 4. 0 s, f 数从 0 到 119, 所以每个框架都显示下一旋转
+//   狗牌还向上滑动60 px,并在头0.8秒期间淡出。,请您看看。
 function tagReveal(t) {
   fill("#FFFFFF");
   const f = Math.round(clamp((t - 0.2) / 3.8) * (SPIN_FRAMES - 1));
@@ -328,22 +328,22 @@ function tagReveal(t) {
   text("Small tag. Big friendships.", W / 2, 240, { t, delay: 3.1, size: 42, weight: 500, color: GREY });
 }
 
-// 4 — four colours, four modes (black)
-//   MODES: for each mode, its tag picture, title, sub-line and glow colour (as "red,green,blue").
+// 4 - 4 4 色,四种模式(黑色)
+//   MODES:针对每种模式,其狗牌图象、标题、分线和彩色(红、绿、蓝)。
 const MODES = [
   { key: "mode_friend", word: "Friend.", sub: "Green when it meets a friend.", glow: "52,199,89" },
   { key: "mode_identity", word: "Identity.", sub: "Blue says who they are.", glow: "10,132,255" },
   { key: "mode_lost", word: "Lost.", sub: "Red when they need help.", glow: "255,59,48" },
   { key: "mode_checkin", word: "Check-in.", sub: "Yellow at the park and the vet.", glow: "255,204,0" },
 ];
-//   Each mode is on screen for 1.55 s (STEP). i = which mode we're on (0..3), local = time within it.
-//   draw() paints one mode: a coloured glow behind the tag, then the tag. While a new mode fades in,
-//   the previous one fades out underneath it, so the colours dissolve into each other.
+//   每个模式在1.55秒(STEP)的屏幕上。
+//   绘制一个模式: 狗牌后面的彩色光, 然后狗牌。 当新模式在淡出时,
+//   上一个颜色从下面消失, 颜色会相互溶化。
 function modes(t) {
   fill("#000");
   const STEP = 1.55;
   const i = clamp(Math.floor(t / STEP), 0, 3), local = t - i * STEP;
-  const mix = i > 0 ? clamp(local / 0.35) : 1; // quick cross-dissolve into each colour
+  const mix = i > 0 ? clamp(local / 0.35) : 1; // 快速交叉解析每种颜色
   const draw = (m, a) => {
     if (a <= 0) return;
     const g = ctx.createRadialGradient(640, 560, 0, 640, 560, 520);
@@ -353,7 +353,7 @@ function modes(t) {
   };
   if (i > 0 && mix < 1) draw(MODES[i - 1], 1 - mix);
   draw(MODES[i], i === 0 ? outCubic(prog(t, 0, 0.6)) : mix);
-  // the mode's name and line fade in with its colour
+  // 模式模式的名称和行的颜色随颜色淡化
   const m = MODES[i];
   const ta = i === 0 ? outCubic(prog(t, 0.3, 0.6)) : clamp(local / 0.3);
   ctx.save(); ctx.globalAlpha = ta;
@@ -363,7 +363,7 @@ function modes(t) {
   ctx.restore();
 }
 
-// 5 — Lucky wearing it
+// 5 - 幸运戴它 - 幸运戴它
 function wearing(t) {
   footage("shiba_tag", t, 5.0, 1.0, 1.2, [0.55, 0.5], [0.66, 0.62]);
   shade("left", 0.7);
@@ -371,14 +371,14 @@ function wearing(t) {
   text("when it meets one.", 140, 595, { t, delay: 1.0, size: 80, color: "#fff", align: "left", shadow: true });
 }
 
-// 6 — Tap, in the app (white)
-//   The phone rises in; at 2.4 s the "found" screen fades over the "tap" screen and a green ring
-//   grows outward from the phone and fades (q goes 0→1 over 1.4 s: bigger radius, less opacity).
+// 6 - 塔普, 在应用程序中( 白色)
+//   电话在2.4秒时,“发现”屏幕在“图”屏幕和绿环上消失
+//   由电话向外增长,淡化(q去0.1+1.4秒:大半径,减少不透明)。
 function tapApp(t) {
   fill("#FFFFFF");
   const ph = rise(t, 0.1);
   const found = prog(t, 2.4, 0.35);
-  if (found > 0) { // a soft green pulse when the tags connect
+  if (found > 0) { // 当狗牌连接时软绿色脉冲
     const q = prog(t, 2.4, 1.4);
     ctx.save(); ctx.beginPath(); ctx.arc(1450, 560, 300 + q * 420, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(52,199,89," + (0.5 * (1 - q)) + ")"; ctx.lineWidth = 6; ctx.stroke(); ctx.restore();
@@ -389,14 +389,14 @@ function tapApp(t) {
   text("See who your dog just met.", 174, 650, { t, delay: 1.3, size: 42, weight: 500, color: GREY, align: "left" });
 }
 
-// 7 — on the bench, chatting with the other owner
+// 7 - 在板凳上,与另一所有人聊天
 function bench(t) {
   footage("bench_phone", t, 5.0, 1.04, 1.18, [0.45, 0.45], [0.52, 0.38]);
   shade("bottom", 0.55);
   text("Say hi to the human, too.", W / 2, 960, { t, delay: 0.8, size: 72, color: "#fff", shadow: true });
 }
 
-// 8 — Messages (white)
+// 8 - 信件( 白)
 function messages(t) {
   fill("#FFFFFF");
   const a = rise(t, 0.15), b = rise(t, 0.4);
@@ -406,10 +406,10 @@ function messages(t) {
   text("Plan the next walk together.", W / 2, 215, { t, delay: 0.9, size: 40, weight: 500, color: GREY });
 }
 
-// 9 — the friendship puzzle (white)
-//   A phone on the left; on the right a 2×2 grid of grey tiles. The photo of Coco is cut into four
-//   quarters, and every 0.45 s (from 1.2 s) one quarter pops into its tile, like puzzle pieces.
-//   side/sx/sy pick the largest centred square from the photo; drawImage then copies one quarter of it.
+// 9 - 友谊拼图( 白色)
+//   左边的电话;右边的2x2格格灰砖。可可的照片被切成四块
+//   每0.45秒(1.2秒)四分之一的 弹进它的瓷砖,就像拼图碎片。
+//   从照片上取出最大的中心方形; drawImage 然后复制四分之一的 来
 function puzzle(t) {
   fill("#FFFFFF");
   const ph = rise(t, 0.1);
@@ -433,24 +433,24 @@ function puzzle(t) {
   text("Four meetings. Best friends.", 1372, 760, { t, delay: 3.1, size: 40, weight: 500, color: GREY, align: "left" });
 }
 
-// 10 — lost, at dusk
+// 10 - 损失, 黄昏
 function lostStreet(t) {
   footage("lost_street", t, 5.0, 1.0, 1.16, [0.5, 0.5], [0.66, 0.45]);
   shade("left", 0.65);
-  // up in the sky: in the clip the dog walks across the middle of the frame
+  // 飞在天空中,弹夹里 狗走过框架中间
   text("If they ever wander off,", 140, 190, { t, delay: 0.7, size: 80, color: "#fff", align: "left", shadow: true });
 }
 
-// 11 — a stranger taps the red tag
+// 11 - 一个陌生人敲红狗牌
 function stranger(t) {
   footage("stranger_tap", t, 5.0, 1.02, 1.16, [0.55, 0.55], [0.7, 0.58]);
   shade("bottom", 0.6);
   text("anyone can help them home.", W / 2, 960, { t, delay: 0.5, size: 72, color: "#fff", shadow: true });
 }
 
-// 12 — Lost mode in the app (black)
-//   A red glow that gently pulses (Math.sin makes it go up and down smoothly), two phones rising in,
-//   and at 2.8 s the second phone changes to the "friend lost" screen.
+// 12 - 应用程序( 黑色) 中丢失模式
+//   轻轻的红光( 轻轻的) 脉冲( 红光)Math.sin 以两部电话的升起,汁的升起,的升起,的升起,
+//   并在2.8秒处将第二个电话更改为“朋友丢失”屏幕。
 function lostApp(t) {
   fill("#000");
   const g = ctx.createRadialGradient(W / 2, 700, 0, W / 2, 700, 800);
@@ -463,14 +463,14 @@ function lostApp(t) {
   text("Every friend nearby is alerted at once.", W / 2, 215, { t, delay: 0.9, size: 40, weight: 500, color: GREY });
 }
 
-// 13 — home
+// 13 - 家
 function reunion(t) {
   footage("reunion", t, 5.5, 1.0, 1.12, [0.5, 0.5], [0.45, 0.4]);
   shade("bottom", 0.45);
   text("Home.", W / 2, 960, { t, delay: 1.0, size: 110, color: "#fff", shadow: true });
 }
 
-// 14 — every day (white)
+// 14 - 每天(白)
 function everyday(t) {
   fill("#FFFFFF");
   const a = rise(t, 0.1), b = rise(t, 0.3), c = rise(t, 0.5);
@@ -481,7 +481,7 @@ function everyday(t) {
   text("One app for every day together.", W / 2, 215, { t, delay: 0.9, size: 40, weight: 500, color: GREY });
 }
 
-// 15 — end card (white)
+// 15 - 端卡(白)卡
 function endCard(t) {
   fill("#FFFFFF");
   const e = outCubic(prog(t, 0.1, 1.2));
@@ -491,10 +491,10 @@ function endCard(t) {
   text("Concept film · CPD Group 3", W / 2, 1010, { t, delay: 1.8, size: 24, weight: 500, color: GREY, spacing: "0px" });
 }
 
-// Lengths sit on the music's 120 BPM grid (beat 0.5 s, bar 2 s): every scene starts on a beat,
-// and the big moments start on a bar — tag reveal 8 s, modes 14 s, lost 44 s, reunion 58 s, end card 68 s.
-// THE TIMELINE: the scenes in order. dur = how long each lasts (seconds), draw = the function that
-// paints it, clip = the video it uses (if any; needed by prepareAt). To re-time the film, change dur here.
+// 音乐120 BPM格格(0.5秒,2秒)的长度: 每一场景都是在拍打中开始的, 来,来,来,来,来,来
+// 开始在酒吧上的大时刻--狗牌显示8秒, 模式14秒,损失44秒, 团聚58秒,结束卡68秒。
+// 时间线: 场景按顺序排列
+// 涂漆、剪剪片 = 其使用的视频(如果有的话;需要 prepareAt重新时间拍摄,在这里改变
 const SCENES = [
   { dur: 3.5, draw: opening },
   { dur: 5.5, draw: meet, clip: "dogs_meet" },
@@ -512,23 +512,23 @@ const SCENES = [
   { dur: 5.5, draw: everyday },
   { dur: 6.0, draw: endCard },
 ];
-// Work out when each scene starts. Each scene starts FADE (0.5 s) before the previous one ends,
-// so the two overlap for a cross-fade. E.g. opening 0–3.5 s, meet starts at 3.0 s, tag at 8.0 s ...
-// DURATION is the total length of the film (74 s).
+// 每场比赛开始后 都会有结果 上次比赛结束前 FADE(0.5秒) 来 来 来 来 来 来 来
+// ,因此,两个重叠的交叉淡出。 E.g打开 0-3.5 s, 开会开始于 3. 0 s, 标记在 8. 0............, 开始于 3. 0 s, 标记在 8. 0......,
+// 电影总长度(74秒)是电影的长度。
 let acc = 0;
 SCENES.forEach((s, i) => { s.start = acc; acc += s.dur - (i < SCENES.length - 1 ? FADE : 0); });
 const DURATION = acc;
 
-// ---------- compose a frame (cross-fade between scenes) ----------
-// "layer" is a hidden second canvas. A scene that is fading in is painted there first, then
-// copied onto the real canvas partly see-through, on top of the scene that is ending.
+// - - - - - - 组成一个框架( 场景间交叉淡出) - - - - - - - ~!
+// 层层是隐藏的第二幅画布, 正在消失的场景首先被涂漆, 然后
+// 复制到真实的画布上 部分是透视 部分是翻过的 在即将结束的场景上
 const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
 const layerCtx = layer.getContext("2d");
 const mainCtx = ctx;
-// render(t): paint the film's frame at t seconds (since the start of the film). Input: t. Output: none
-//   (it paints the canvas). For every scene that is on screen at t (one, or two during a fade), it
-//   calls that scene's draw function with the scene's own local time. The incoming scene is drawn
-//   on the hidden layer and blended in with growing opacity. Also used by record.js for stills.
+// 翻转(t):在t秒处(自电影开始以来)将电影框架涂漆成图(自电影开始以来)。输入: t. 输出: 无
+//   屏幕上的每一场景 都在 T (一或两场,在淡化时), 都, 或
+//   即刻调用现场的绘图功能, 与本地时间相匹配。 即将到来的场景是
+//   隐居的层层,与日益隐蔽的层层混合, record.js 给静脉注射 来点静脉 来点静脉 倒叶子 倒
 function render(t) {
   ctx = mainCtx; ctx.globalAlpha = 1;
   usedClips.clear();
@@ -542,27 +542,27 @@ function render(t) {
       ctx.globalAlpha = sine(local / FADE); ctx.drawImage(layer, 0, 0); ctx.globalAlpha = 1;
     } else s.draw(local);
   });
-  // stop clips that are no longer on screen
+  // 停止已不在屏幕上的剪剪剪
   Object.entries(VID).forEach(([k, v]) => { if (!usedClips.has(k) && !v.paused) v.pause(); });
-  // fade out at the very end
+  // 最终消退
   const out = prog(t, DURATION - 0.6, 0.6);
   if (out > 0) { ctx.globalAlpha = out; fill("#FFFFFF"); ctx.globalAlpha = 1; }
 }
 
-// ---------- play in the window (click to replay) ----------
-// fit: make the canvas as big as fits in the window without stretching it. Runs at start and on resize.
+// - - - - - - - 在窗口中播放( 点击重放) - - - - - - - - - - - -
+// 合适: 使画布与窗口一样大, 且不拉伸。 运行在开始和调整大小。
 function fit() { const k = Math.min(innerWidth / W, innerHeight / H); canvas.style.width = W * k + "px"; canvas.style.height = H * k + "px"; }
 addEventListener("resize", fit); fit();
-// The music is the clock: while it plays, the picture follows the audio's own time, so they never drift.
-// Browsers only let sound start after a click, so the first autoplay may be silent: click to replay with music.
-// t0 = when playback started on the ordinary page clock (milliseconds; used if there is no music),
-// playing = is the animation loop running, song = the sound currently playing,
-// a0 = the time on the audio clock at which the song starts.
+// 音乐是时钟,播放时,图片是照着音频自己的时间,所以它们不会漂移。
+// 浏览器只允许点击后开始声音, 所以第一个自动播放可能没有音量: 点击可重放音乐。
+// t0 = 当重播开始于普通页面时( 毫秒; 如果没有音乐则使用)
+// 播放 = 是动画循环运行, 歌曲 = 声音当前播放, = 音响正在播放,
+// a0 = 歌曲开始时音频时钟上的时间。
 let t0 = 0, playing = false, song = null, a0 = 0;
-// startMusic(dest): (re)start the soundtrack from the beginning. dest = where the sound goes:
-//   the speakers by default, or the recorder when recording. It stops any song already playing,
-//   and does nothing if there is no music or the browser hasn't allowed sound yet.
-//   The song is booked to start 0.1 s from now, so it starts exactly on time, not late.
+// startMusic(dest): (重新): 从头开始录音
+//   默认情况下, 或录音机, 或录音机, 停止播放任何歌曲, 或录音机。 或录音机
+//   如果没有音乐或者浏览器还不允许声音 也什么都不做 听起来不错
+//   歌曲订为从现在开始开始0.1秒, 所以它准时开始, 而不是迟到。
 function startMusic(dest) {
   if (song) { try { song.stop(); } catch (e) {} song = null; }
   if (!MUSIC) return;
@@ -571,24 +571,24 @@ function startMusic(dest) {
   song = ac.createBufferSource(); song.buffer = MUSIC; song.connect(dest || ac.destination);
   a0 = ac.currentTime + 0.1; song.start(a0);
 }
-// lead: how far the picture runs ahead of the audio clock. Live, sound reaches the speakers outputLatency late,
-// so the picture waits for it; in a recording Chrome stamps the canvas frames ~0.13 s after the music (measured), so it runs ahead.
+// 引导: 图片在音频钟前的距离。 现场, 声音到达发言者手中, 聲音传到喇叭 outputLatency 很晚了,
+// 于是,图画等待它,在录制中, 在里, 里, Chrome 音乐后(测量),布布框的印记 ~0.13 s, 然后再行。
 const REC_LEAD = 0.13;
-// clock(now, lead): the film time to show right now, in seconds.
-//   If music is playing: seconds of audio since the song started (+ lead). This keeps picture and
-//   sound locked together. If not: seconds since t0 on the page clock (now is in milliseconds).
+// 时钟( 现在, 铅): 电影播放时间, 以秒计。
+//   如果播放音乐, 音乐会播放: 歌曲开始( + 铅) 后音频秒数。 这保存图片和
+//   声音锁定在一起。 如果没有: 页面时钟 t0 的秒( 现在为毫秒)。
 const clock = (now, lead = 0) => (song ? AC.currentTime - a0 + lead : (now - t0) / 1000);
-// play: start the film from the beginning (called on load and on every click).
+// 播放: 从头开始播放影片( 点击时请在负载和每次点击中)。
 function play() {
   t0 = performance.now(); startMusic();
-  // sound not allowed yet: start again, with music, the moment the browser lets it
+  // 尚不允许声音 : 重新开始, 以音乐开始, 浏览器允许它的时刻
   if (MUSIC && audioCtx().state !== "running") AC.resume().then(() => { t0 = performance.now(); startMusic(); }).catch(() => {});
   if (!playing) { playing = true; requestAnimationFrame(tick); }
 }
-// tick: one step of the animation loop. The browser calls it ~60 times a second (via
-//   requestAnimationFrame) with now = the current time in ms. It reads the clock, draws that frame,
-//   and asks for the next tick until the film is over. The negative lead holds the picture back by
-//   the speaker delay (outputLatency), so what you see matches what you hear.
+// 选项卡:动动画环的一步。浏览器每秒调它~60倍(通过)
+//   requestAnimationFrame) = 以 ms 计时的当前时间。 它读取时钟, 绘制框架, 和
+//   并请求在电影结束前再下一个滴答。 负铅将图片保留在
+//   发言者的延延()()()()()()(outputLatency)所以你所看到的与所听到的吻合。
 function tick(now) {
   const t = clock(now, -(AC && (AC.outputLatency || AC.baseLatency) || 0));
   render(clamp(t, 0, DURATION - 0.001));
@@ -596,15 +596,15 @@ function tick(now) {
 }
 canvas.addEventListener("click", play);
 
-// ---------- recording (tools/record.js): canvas + music → MP4 with Chrome's own encoder ----------
-// recordAd: play the film once in real time and record it. Called by record.js.
-//   Output: a Promise that gives { size, frames, seconds, audio } when done; the video itself is
-//   left in window.adBlob for record.js to copy out with readBlob.
-//   1) captureStream(30) turns the canvas into a live 30-frames-per-second video stream.
-//   2) If there is music, it is routed into a "MediaStreamDestination" (an audio stream, not the
-//      speakers) and its audio track is added next to the video track.
-//   3) A MediaRecorder records both into an MP4 (H.264 video, AAC audio, 14 Mbit/s video quality).
-//   4) Every frame, render the film at the audio clock + REC_LEAD; stop 0.3 s after the end.
+// - - - - - - - - - - -记录()tools/record.js: 调幅 + 音乐 + MP4 和: : Chrome自己的编码编码器 -- -- -- -- --- Name, Name, Name, Name,
+// recordAd:播放这部电影一次实时并记录下来 record.js.
+//   输出: 一项承诺, 完成时给出 { 大小、 框架、 秒、 音频} ; 视频本身
+//   左侧 window.adBlob 用于 花 花 花 花 record.js 复制 readBlob.
+//   1) captureStream(30) 将画布变成每秒30个框架的实况视频流。
+//   2) (2) 如果有音乐,它就会被转成“MediaStreamDstation”(音频流,而不是,例如:,
+//      音频音轨加在视频音轨旁。
+//   3) 媒体记录将两种记录都录为MP4(H.264视频、AAC音频、14 Mbit/s视频质量)。
+//   (4) 每个框架, 将影片在音频时钟+ REC_LEAD;在结尾处停止0.3秒。
 window.recordAd = async function () {
   const tracks = canvas.captureStream(30).getVideoTracks();
   let dest = null;
@@ -620,8 +620,8 @@ window.recordAd = async function () {
     });
     const chunks = [];
     let frames = 0;
-    // The recorder hands over the video in pieces (every 1000 ms, see rec.start(1000)); collect them.
-    // When it stops, glue the pieces into one file (a Blob) and finish the Promise with a summary.
+    // 录音机将录像片片段(每1000米,可查看), rec.start(1,500)); 收集。
+    // 当它停止时,将碎片粘合在一起,然后用摘要完成承诺。
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = () => { window.adBlob = new Blob(chunks, { type: "video/mp4" }); done({ size: window.adBlob.size, frames, seconds: DURATION, audio: !!dest }); };
     render(0);
@@ -637,25 +637,25 @@ window.recordAd = async function () {
     requestAnimationFrame(step);
   });
 };
-// the soundtrack on its own, as a WAV (record.js --bgm)
+// 音轨本身,作为WAV(WAV)(WAV)(WAV)(WArecord.js -- 7米)
 window.bgmWav = function () { window.adBlob = bgmToWav(MUSIC); return window.adBlob.size; };
-// readBlob: hand record.js one piece of the finished file (len bytes starting at byte "from").
-//   Only text can travel from the page back to Node, so the bytes are converted to base64 text.
-//   They are converted 32 KB (0x8000) at a time because passing millions of bytes to fromCharCode at once is more than the browser allows.
+// readBlob手 手:手:手 record.js 已完成文件的一小块( 从字节“ from” 开始的字节中, 以 lenn byte 开始)。
+//   只有文本才能从页面返回节点, 所以字节会被转换为基数64 文本。
+//   将32 KB( 0x8800) 转换为, fromCharCode 一次是超过浏览器允许的。
 window.readBlob = async function (from, len) {
   const buf = new Uint8Array(await window.adBlob.slice(from, from + len).arrayBuffer());
   let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   return btoa(s);
 };
 
-// ---------- start-up: this is the first thing that actually runs ----------
-// A chain of steps, each waiting for the one before (.then = "when that's done, do this"):
-//   1) load the four font weights (if that fails, carry on anyway with the fallback font);
-//   2) loadAll(): pictures, clips and music;
-//   3) mark the page ready (record.js waits for window.adReady), note whether the font was found,
-//      then play. If the page is being driven by record.js (navigator.webdriver is true), it only
-//      draws the first frame and waits to be told what to do.
-//   If anything fails, the error is saved in window.adError so record.js can report it.
+// - - - - - -启动:这是第一件真正运行 - - - - - - - - - -
+// 每一步都等待着之前的一步(.完后,做这个) :好,好,好,我先把那个放进去
+//   1) 装载四个字体的重量(如果不成功,则随后退字体继续); : :
+//   2) loadAll() 图片、剪辑和音乐; 、
+//   3) 标记已准备好的页面()record.js 等待等待 window.adReady)),请注意是否找到字体, 我...,我...,我...,我...,我...,我...
+//      如果页面被 record.js (navigator.webdriver 真理是真实的,它只是真实的,
+//      绘制第一个框架,等待被告知应做什么。
+//   如果有任何失败,错误保存在,如果有错误,则错误在 window.adError 如此 record.js 能够报告。
 Promise.all([300, 400, 500, 700].map((w) => document.fonts.load(w + " 40px AdSans")))
   .catch(() => {})
   .then(loadAll)

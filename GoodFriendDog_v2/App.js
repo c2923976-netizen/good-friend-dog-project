@@ -1,106 +1,106 @@
-// App.js — Good Friend Dog (Group 3), version 2: five tabs, a stack inside three of them (W6S1, E4)
+// App.js — Good Friend Dog (组3)第二版 5个标签,其中3个里面有堆 (W6S1, E4)
 //
-// Navigation map
-//   My Dog     : MyDogHome → EditProfile, MyDogHome → Lost, MyDogHome → Gallery { id }
-//   Friends    : FriendsList → FriendDetail { id } → Gallery { id }
-//   Tap        : TapHome → DogResult { id, interactionId }
-//   Messages   : MessagesList (chats, like Messenger) → Chat { id }
-//   Check-ins  : one screen
+// 导航图图
+//   My Dog     我的DogHome 编辑文件,我的DogHome 迷失,我的DogHome ~ 画廊 {id }
+//   朋友:朋友名单 朋友 朋友 细节 id * 艺廊 * id * 朋友 朋友
+//   录音: 塔普·哈姆里·杜格·里特 {id, {d interactionId }
+//   消息: 消息列表( 聊天, 像送信者一样) { 聊天 { id }
+//   报到:一个屏幕
 //
-// What this file is for: App is the main component. index.js starts it, and every screen
-// of the app is shown inside it. App decides:
-//   1. show the Welcome (splash) screen first, then the real app;
-//   2. the five tabs at the bottom, and which screens can open inside each tab;
-//   3. the notification banner that slides down over every screen;
-//   4. the red number (badge) of unread messages on the Messages tab.
+// 此文件要用于什么: App 是主组件。 index.js 开始,每屏幕
+// 应用软件的内侧显示。决定:,我决定:,我决定:
+//   1. 先显示欢迎( splash) 屏幕, 再显示真正的应用程序; : : : :
+//   2. 底部的5个标签,每个标签内可打开哪些屏幕;
+//   3. 在每个屏幕上贴上通知横幅,以滑落;
+//   4. 信件标签上未读信件的红色编号(baco)。
 //
-// Key ideas for beginners:
-// - A "component" is a function whose name starts with a capital letter and that returns
-//   what to draw, written in JSX (HTML-like tags such as <Tab.Screen ... />).
-// - "props" are the values you give a component in its tag, like settings:
-//   <WelcomeScreen onDone={...} /> gives WelcomeScreen a prop called onDone.
-//   Data goes DOWN through props; a function prop (a "callback") lets the child tell the
-//   parent that something happened (events go UP).
-// - "state" (useState) is a value a component remembers between redraws. When you change it
-//   with its "set..." function, React draws the component again with the new value.
-// - "useEffect(() => {...}, [])" runs some code once, right after the component first appears.
-// - Navigation: a "Tab navigator" is the bar of tabs at the bottom. A "Stack navigator" is a
-//   pile of screens inside one tab: opening a screen puts it on top, Back takes it off.
+// 给初学者的要点：
+// - “组件”是指其名称以大写字母开头并返回
+//   以JSX书写的绘图(JSX)画(JSX)(JSX)画(JSHTML- 类似标签的标签,例如 <_##########Tab.Screen ... />).
+// - “属性”是指您给其狗牌中一个组件的值,比如设置:,你应该知道, 你
+//   欢迎光临欢迎 onDone{...} / > 给欢迎Screen一个叫做 propen 的道具 onDone.
+//   数据通过道具向下下传入数据;函数道具(“回召”)让孩子告诉
+//   父(父)知道发生了一些事情(活动会起伏)。
+// - “国家”(“国家”)(“国家”);, useState是一个值,一个元素的元素在重新绘制之间会记住。当您更改它时
+//   与“ 设置... ” 函数相配合, 反应会再次用新值来绘制组件。
+// - "useEffect() = > {...}, []" 运行过某种代码一次, 位于组件首出现后。
+// - 导航:“塔布导航器”是底部的标签栏。“塔克导航器”是,
+//   在一个标签内放上屏幕: 打开屏幕, 屏幕放上, 后退取下来。
 
-// Navigation building blocks from the React Navigation library:
-//   NavigationContainer: wraps all navigation and keeps track of which screen is open
-//   createNavigationContainerRef: a "handle" to navigate from outside the screens
-//   getFocusedRouteNameFromRoute: tells which screen is open inside a tab's stack
+// React导航库的导航构件:默导航库
+//   导航容器: 包绑所有导航并记录屏幕打开的跟踪
+//   createNavigationContainerRef: 从屏幕外导航的“手”
+//   getFocusedRouteNameFromRoute:告诉 标签页码中打开的屏幕
 import { NavigationContainer, createNavigationContainerRef, getFocusedRouteNameFromRoute } from "@react-navigation/native";
-// The pile-of-screens navigator (one per tab)
+// 屏幕导航器堆叠式导航器( 每标签页一)
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-// The tab bar at the bottom of the app
+// 应用程序底端的制表栏下的制表栏
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-// A ready-made set of icons (paw, people, chat bubbles...)
+// 一组现成的图标(掌、人、聊天泡泡...),
 import { Ionicons } from "@expo/vector-icons";
-// React "hooks": useState = remember a value, useEffect = run code when the component appears
+// 反应“ hooks ” : useState = 记住一个值, = 记住一个值, useEffect = 显示组件时运行代码
 import { useEffect, useState } from "react";
-// StyleSheet.hairlineWidth = the thinnest line the screen can draw (used for the tab bar's top line)
+// StyleSheet.hairlineWidth = 屏幕可以绘制的最薄线( 用于标签栏的顶线)
 import { StyleSheet } from "react-native";
-// The virtual dog tag: getTag() reads it now, onTagChange() asks to be told about every change
+// 虚拟狗狗牌:, 好吃的, 好吃的 getTag(现在读), onTagChange(要求了解每项变化
 import { getTag, onTagChange } from "./data/tagSimulator";
-// The phone's top bar (clock, battery): lets us choose dark or light text
+// 手机顶端的栏( 时, 电池, 电池) : 让我们选择暗或光文字
 import { StatusBar } from "expo-status-bar";
-// Measures the "safe area" (the space taken by the notch / status bar on a real phone)
+// 测量“安全区”(实际电话中由Notch/状态栏占用的空间)
 import { SafeAreaProvider } from "react-native-safe-area-context";
-// Our own component: on a wide web window it draws the app inside an iPhone picture
+// 我们自己的组件: 在宽广的网络窗口上 它在 iPhone 图片
 import PhoneFrame from "./components/PhoneFrame";
 
-// Every screen of the app. Each file in screens/ exports one screen component.
-import MyDogScreen from "./screens/MyDogScreen";
-import EditProfileScreen from "./screens/EditProfileScreen";
-import LostScreen from "./screens/LostScreen";
-import FriendsListScreen from "./screens/FriendsListScreen";
-import FriendDetailScreen from "./screens/FriendDetailScreen";
-import TapScreen from "./screens/TapScreen";
-import DogResultScreen from "./screens/DogResultScreen";
-import ChatScreen from "./screens/ChatScreen";
-import CheckInsScreen from "./screens/CheckInsScreen";
-import TagDemoScreen from "./screens/TagDemoScreen";
-import LiveMapScreen from "./screens/LiveMapScreen"; // LiveMapScreen.web.js on the web
-import WelcomeScreen from "./screens/WelcomeScreen";
-import TipsScreen from "./screens/TipsScreen";
-import SettingsScreen from "./screens/SettingsScreen";
-import AccountScreen from "./screens/AccountScreen";
-import MessagesScreen from "./screens/MessagesScreen";
-import GalleryScreen from "./screens/GalleryScreen";
-// The notification that slides down from the top (e.g. "Lucky met Coco")
+// 应用程序的每个屏幕。 屏幕中的每个文件/ 输出一个屏幕组件。
+import MyDogScreen from "./screens/MyDogScreen"; // My Dog 主页主页
+import EditProfileScreen from "./screens/EditProfileScreen"; // 编辑狗的配置文件 +同步
+import LostScreen from "./screens/LostScreen"; // "我的黑狗不见了"页面
+import FriendsListScreen from "./screens/FriendsListScreen"; // 友狗列表
+import FriendDetailScreen from "./screens/FriendDetailScreen"; // 朋友的页面
+import TapScreen from "./screens/TapScreen"; // 扫描标记
+import DogResultScreen from "./screens/DogResultScreen"; // 扫描结果
+import ChatScreen from "./screens/ChatScreen"; // 与所有者进行一次聊天
+import CheckInsScreen from "./screens/CheckInsScreen"; // 步行和兽医看病
+import TagDemoScreen from "./screens/TagDemoScreen"; // 虚拟狗牌演示( 不需要硬件)NameNameName
+import LiveMapScreen from "./screens/LiveMapScreen"; // LiveMapScreen.web.js 网上
+import WelcomeScreen from "./screens/WelcomeScreen"; // 启动时启动屏幕
+import TipsScreen from "./screens/TipsScreen"; // 搜索时的狗提示
+import SettingsScreen from "./screens/SettingsScreen"; // 应用程序、标记和服务器设置
+import AccountScreen from "./screens/AccountScreen"; // 房主账户+我的狗
+import MessagesScreen from "./screens/MessagesScreen"; // 聊天列表
+import GalleryScreen from "./screens/GalleryScreen"; // 一条狗的相光网
+// 从上向下幻灯片的通知( 通知)e.g"幸运的相遇可可") 鸡尾酒 鸡
 import AlertBanner from "./components/AlertBanner";
 
-// Make the tab navigator. Tab.Navigator is the bar, each Tab.Screen is one tab.
+// 做标签导航员 Tab.Navigator 是一个横线, 每一个 Tab.Screen 是一个标签。
 const Tab = createBottomTabNavigator();
 
-// Lets the notification banner (outside the tabs) open a friend's page
-// Why: normal screens get a `navigation` prop for free, but the banner is not a screen,
-// so it needs this "ref" (a handle connected to the NavigationContainer below).
+// 让通知横幅( 标签栏外) 打开朋友的页面
+// 为什么: 普通屏幕得到 `navigation` 免费的,但旗子不是屏幕, 而不是屏幕, 树枝,
+// 所以它需要这个“ ref”( 与下面的导航容器连接的控点)。
 const navigationRef = createNavigationContainerRef();
 
-// Tab bar icons (Ionicons; "-outline" when the tab is not selected)
-// An object: tab name → icon name. Names with a space or dash need quotes ("My Dog").
+// Tab 图标( 标签栏图标( 离子; 未选中标签时“ 外线 ” )
+// 对象: 标签名 图标名称。 带有空格或破折线的名称需要引号( )My Dog").
 const TAB_ICONS = {
-  "My Dog": "paw",
-  Friends: "people",
-  Tap: "radio",
-  Messages: "chatbubbles",
-  "Check-ins": "calendar",
+  "My Dog": "paw", // 一只爪子给狗自己买单
+  Friends: "people", // 朋友名单中的人
+  Tap: "radio", // 扫描标记的无线电无线电波
+  Messages: "chatbubbles", // 聊天用语音泡泡
+  "Check-ins": "calendar", // 散步和兽医探访日历
 };
-// One stack navigator per tab that has more than one screen.
-// Each stack remembers its own history, so switching tabs does not lose your place.
-const MyDogStack = createNativeStackNavigator();
-const FriendsStack = createNativeStackNavigator();
-const TapStack = createNativeStackNavigator();
-const MessagesStack = createNativeStackNavigator();
+// 每张标签上有一个有多个屏幕的书架导航器。
+// 每堆书架都记得自己的历史, 所以切换标签不会失去你的位置。
+const MyDogStack = createNativeStackNavigator(); // 屏幕的堆叠 My Dog 选项卡
+const FriendsStack = createNativeStackNavigator(); // 用于 FAF 标签的屏幕堆叠
+const TapStack = createNativeStackNavigator(); // 用于 Tap 标签的屏幕堆叠
+const MessagesStack = createNativeStackNavigator(); // 信件标签页的屏幕堆列
 
-// The look of the tab bar: the standard iOS tab bar (Dec 2026, team request).
-// - backgroundColor "#F9F9F9": Apple's almost-white bar colour
-// - a hairline on top (StyleSheet.hairlineWidth = the thinnest line the screen can draw) in the
-//   iOS separator grey "#C6C6C8"
-// - no shadow (elevation 0 on Android, shadowOpacity 0 on iPhone / web), no rounded or floating bar
+// 标签栏的外观:标准 iOS 选项卡栏(Dec 2026,团队请求)。
+// - backgroundColor #F9F9F9:苹果几乎白条形
+// - 上上(上)的发线()StyleSheet.hairlineWidth =屏幕可以绘制的最细的线条)
+//   iOS 单单单单词灰色 #C6C6C8"
+// - 没有阴影( 高0 开 Android, shadowOpacity 0 开于 iPhone / Web,无圆形或浮动栏
 const TAB_BAR = {
   backgroundColor: "#F9F9F9",
   borderTopWidth: StyleSheet.hairlineWidth,
@@ -108,168 +108,186 @@ const TAB_BAR = {
   elevation: 0,
   shadowOpacity: 0,
 };
-// The words under the tab icons: 10 pt, medium weight (500), like iOS
+// 标签图标下的单词: 10 pt, 中等重量 (500), 例如 iOS
 const TAB_LABEL = { fontSize: 10, fontWeight: "500" };
 
-// The screens draw their own big titles and back buttons,
-// so the stacks hide their header: headerShown: false (W6S1, E4)
+// 屏幕绘制他们自己的大标题和后键,
+// 以至堆叠隐藏其头目的: 木头 headerShown: 虚假 (W6S1, E4)
 
-// Tab 1: My Dog → Edit profile & sync, Lost mode, Virtual tag (demo without hardware)
-// A small component that returns a stack. Each <Screen> has:
-//   name: the name used to open it, e.g. navigation.navigate("Lost")
-//   component: the screen component to draw
-// The first screen in the list (MyDogHome) is the one shown when the tab opens.
-function MyDogTab() {
-  return (
+// 狗牌1: My Dog 编辑配置文件 = 同步、 丢失模式、 虚拟狗牌( 不带硬件的演示)Name
+// 返回堆叠的小组件。 每一个 < screen > 都有: :
+//   名称: 打开它所用的名称, 花生酱, e.g. navigation.navigate("Lost") ("Lost"),我...,我...,我...
+//   组件:要绘制的屏幕组件
+// 列表中的第一个屏幕( MyDogHome) 是标签打开时显示的屏幕。
+function MyDogTab() { // 排 My Dog 选项卡的堆叠
+  return ( // 此标签中的屏幕列表
     <MyDogStack.Navigator screenOptions={{ headerShown: false }}>
+      {/* MyDogHome 位居第一, 所以当标签打开时显示的页面 */}
       <MyDogStack.Screen name="MyDogHome" component={MyDogScreen} />
+      {/* 敲狗的照片打开 */}
       <MyDogStack.Screen name="EditProfile" component={EditProfileScreen} />
+      {/* 当狗被切换到丢失时打开 */}
       <MyDogStack.Screen name="Lost" component={LostScreen} />
+      {/* 虚拟狗牌演示 */}
       <MyDogStack.Screen name="TagDemo" component={TagDemoScreen} />
+      {/* 步行行走的现场地图 */}
       <MyDogStack.Screen name="LiveMap" component={LiveMapScreen} />
+      {/* 狗提示, 从搜索栏中 */}
       <MyDogStack.Screen name="Tips" component={TipsScreen} />
+      {/* 右上方的齿轮图标 */}
       <MyDogStack.Screen name="Settings" component={SettingsScreen} />
+      {/* 设置中的账户卡 */}
       <MyDogStack.Screen name="Account" component={AccountScreen} />
+      {/* 我的狗的照片我狗的照片 */}
       <MyDogStack.Screen name="Gallery" component={GalleryScreen} />
     </MyDogStack.Navigator>
   );
 }
 
-// Tab 4: the chats → one chat, with the friend's id
-// (the list opens "Chat" with params { id }, and ChatScreen reads route.params.id)
-function MessagesTab() {
-  return (
+// 4:聊天 和朋友的身份证聊天
+// (列表用 parms { id } 打开“ 字”, 查特 - 缩写 route.params.id)
+function MessagesTab() { // 信件标签牌的堆叠
+  return ( // 此标签中的屏幕列表
     <MessagesStack.Navigator screenOptions={{ headerShown: false }}>
+      {/* 第一个屏幕:聊天列表列表 */}
       <MessagesStack.Screen name="MessagesList" component={MessagesScreen} />
+      {/* 一次公开聊天 */}
       <MessagesStack.Screen name="Chat" component={ChatScreen} />
     </MessagesStack.Navigator>
   );
 }
 
-// Tab 2: list → detail, with the id
-// Gallery is listed here too, so a friend's photos open inside the Friends tab
-function FriendsTab() {
-  return (
+// 标签 2: 列表 详细 详细
+// 图片库也在这里列出, 所以朋友的照片在朋友标签中打开
+function FriendsTab() { // 朋友标签的堆叠
+  return ( // 此标签中的屏幕列表
     <FriendsStack.Navigator screenOptions={{ headerShown: false }}>
+      {/* 第一屏幕: 朋友狗列表 */}
       <FriendsStack.Screen name="FriendsList" component={FriendsListScreen} />
+      {/* 以 { id } 打开一个朋友的页面 : { */}
       <FriendsStack.Screen name="FriendDetail" component={FriendDetailScreen} />
+      {/* 朋友的照片 */}
       <FriendsStack.Screen name="Gallery" component={GalleryScreen} />
     </FriendsStack.Navigator>
   );
 }
 
-// Tab 3: scan a tag → the result
-function TapTab() {
-  return (
+// Tab 3: 扫描狗牌 结果
+function TapTab() { // 挂贴标签的堆叠
+  return ( // 此标签中的屏幕列表
     <TapStack.Navigator screenOptions={{ headerShown: false }}>
+      {/* 第一个屏幕:扫描仪 */}
       <TapStack.Screen name="TapHome" component={TapScreen} />
+      {/* 扫描犬,打开 {id}, 和 {id} 的 interactionId } */}
       <TapStack.Screen name="DogResult" component={DogResultScreen} />
     </TapStack.Navigator>
   );
 }
 
-// The screen shown now, found inside the nested navigation state
-// In:  the navigation "state" (a description of which tab and which screens are open).
-// Out: the name of the screen the user is looking at, e.g. "Lost".
-// Why: tabs contain stacks, so the state has states inside states (like folders in folders).
-// state.routes is the list of screens, state.index says which one is open.
-// If that screen has its own inner state (route.state), the function calls itself on it
-// (this is called "recursion") until it reaches the innermost screen.
-function focusedRouteName(state) {
-  const route = state.routes[state.index];
-  return route.state ? focusedRouteName(route.state) : route.name;
+// 屏幕显示, 屏幕现在显示, 屏幕在嵌套导航状态中被发现NameName
+// 中:导航“状态”(说明哪个标签和哪个屏幕是打开的)。
+// 外:用户正在查看的屏幕名称, e.g. "Lost".
+// 为什么 : 标签含有堆叠, 所以州有内部状态( 类似文件夹中的文件夹)。
+// state.routes 是屏幕列表, state.index 哪个是打开的。
+// 如果屏幕有其自身的内部状态( ) ( ), 则屏幕本身有内部状态 ( )route.state)))函数自号召它,该函数呼唤它自己
+// (这叫“递增”)直到它到达最深的屏幕。
+function focusedRouteName(state) { // 返回显示屏幕的名称
+  const route = state.routes[state.index]; // 此级别打开屏幕
+  return route.state ? focusedRouteName(route.state) : route.name; // 如果屏幕有内部屏幕, 深更深
 }
 
-// Screens with a black background: the status bar text turns white there
+// 黑色背景的屏幕: 状态栏文字在屏幕上变白
 const DARK_SCREENS = ["Tap", "TapHome", "Lost"];
 
-// The main component. "export default" makes it THE thing this file gives to others
-// (index.js imports it as App). It takes no props and returns the whole app.
+// 主要的部件
+// (index.js 将它导入为 App。 它不使用道具, 返回整个 app。
 export default function App() {
-  // State: the name of the screen on show (updated every time the user navigates)
+  // 状态: 显示中的屏幕名称(每次用户浏览时更新)
   const [screenName, setScreenName] = useState("MyDogHome");
-  const [entered, setEntered] = useState(false); // false: splash + welcome first
-  // true if the current screen is one of the dark ones (includes = "is it in the list?")
+  const [entered, setEntered] = useState(false); // 假的: 启动 + 欢迎先
+  // 如果当前屏幕是暗幕之一, 则为真实( 包括 = " 它是否在列表中?" )
   const dark = DARK_SCREENS.includes(screenName);
-  // Unread messages for the badge on the Messages tab
+  // 信件标签栏上徽章未读信件
   const [unread, setUnread] = useState(0);
-  // Runs once when App first appears (the empty [] means "only once").
+  // 第一次 App 出现时运行一次(空 [] 表示“ 只一次” )。
   useEffect(() => {
-    // count: a small function that adds up all unread numbers.
-    // t.unread looks like { 3: 1, 2: 0 } (friend id → unread count).
-    // Object.values takes just the numbers [1, 0]; reduce adds them up, starting from 0.
+    // 计数:一个小函数,将所有未读数字加在一起。
+    // t.unread 像是 {3: 1: 2: 0} (朋友id 未读数)。
+    // Object.values 仅取数字[1, 0]; 将数字加起来, 从 0开始。
     const count = (t) => Object.values(t.unread).reduce((sum, n) => sum + n, 0);
-    // Set the badge right now, from the tag as it is at the start
+    // 现在就设置徽章,从开始的狗牌开始
     setUnread(count(getTag()));
-    // "Subscribe": give the tag a listener (a function it will call on every change).
-    // So whenever a message arrives or a chat is read, the badge number updates by itself.
+    // “ 订阅” : 给狗牌一个听众( 它会调用每个更改的函数)。
+    // 所以每当消息到来或聊天被读到 徽章号码就会自动更新 周刊号码会自动更新 来
     onTagChange((t) => setUnread(count(t)));
-  }, []);
+  }, []); // [ ]=仅一次
 
-  // Before the user has "entered": show only the Welcome screen.
-  // WelcomeScreen calls onDone when it finishes; that sets entered to true,
-  // React draws App again, and this time the code below (the tabs) is used.
-  if (!entered) {
-    return (
+  // 在用户“进入”之前:只显示欢迎屏幕。
+  // 欢迎欢迎呼呼呼Screen onDone 当它完成的时候,那些集合,已输入真理;, 和 树木, 木偶,
+  // 再次反应绘图 App, 此时使用下面的代码( 标签)。
+  if (!entered) { // 还在飞吗?????
+    return ( // 只绘制欢迎屏幕
       <PhoneFrame darkStatus={false}>
         <StatusBar style="dark" />
+        {/* onDone 输入到真实的设置, 将打开到以下真实应用程序 */}
         <WelcomeScreen onDone={() => setEntered(true)} />
       </PhoneFrame>
     );
   }
 
-  // The real app. From the outside in:
-  //   SafeAreaProvider → PhoneFrame (iPhone picture on the web) → NavigationContainer
-  //   → Tab.Navigator (the five tabs), and AlertBanner on top of everything.
-  // `band` with no value is the same as band={true}: draw a coloured strip behind the status bar.
+  // 真正的应用程序。从外部到以下各处:
+  //   安全区域保护者 电话iPhone 图片在网上) 导航容器
+  //   → Tab.Navigator 并提醒班纳一切之上。
+  // `band` 无值与带={ true} 相同: 在状态栏后面绘制彩色条。
   return (
-    // SafeAreaProvider: lets the top band know how tall the phone's status bar is
+    // 安全区域保护者:让最顶级乐队知道手机的状态栏有多高
     <SafeAreaProvider>
     <PhoneFrame darkStatus={dark} band>
-    {/* Real phone: dark or light status bar text */}
-    {/* dark ? "light" : "dark" → white text on dark screens, black text on the others */}
+    {/* 实际电话: 深或光状态栏文字 */}
+    {/* 暗暗的? "光": "dark" 白白的文字 黑的文字 黑的文字 其它的 */}
     <StatusBar style={dark ? "light" : "dark"} />
-    {/* onStateChange runs every time the user moves to another screen: we save its name in state */}
+    {/* onStateChange 每次用户移动到另一个屏幕时, 用户每次运行运行到另一个屏幕: 我们保存它的名称在状态NameNameNameNameNameNameNameNameNameNameNameName */}
     <NavigationContainer ref={navigationRef} onStateChange={(state) => setScreenName(focusedRouteName(state))}>
-      {/* headerShown: false → no second header on the tabs (W6S1, slide 23) */}
-      {/* screenOptions is a function: React Navigation calls it for each tab (route), */}
-      {/* and it returns that tab's settings: colours, icon, whether the bar is hidden */}
+      {/* headerShown: 假 标签页上没有第二个页眉 (W6S1, slide 23) */}
+      {/* screenOptions 函数:对每个标签(路由)进行反应导航, */}
+      {/* 返回该标签的设置: 颜色、 图标、 是否隐藏栏 */}
       <Tab.Navigator
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          // Chosen tab: the app's orange tint; other tabs: iOS grey
-          tabBarActiveTintColor: "#E8782F",
-          tabBarInactiveTintColor: "#999999",
-          tabBarLabelStyle: TAB_LABEL,
-          // Inside a chat the tab bar hides, like Messenger (more room for the messages)
+        screenOptions={({ route }) => ({ // 每个标签一次调用一次; 路径 = 该标签
+          headerShown: false, // 屏幕绘制自己的标题
+          // 选中的标签: App 的橙色色色; 其他标签 : iOS 灰色
+          tabBarActiveTintColor: "#E8782F", // 选定标签栏的颜色
+          tabBarInactiveTintColor: "#999999", // 其它标签牌的颜色
+          tabBarLabelStyle: TAB_LABEL, // 图标下的小文字(上面定义的)图标(上面定义的)
+          // 在一个聊天的标签栏隐藏,像信使(为信件提供更多空间)
           tabBarStyle: getFocusedRouteNameFromRoute(route) === "Chat" ? { display: "none" } : TAB_BAR,
-          // The icon: a function that gets the colour, size and whether this tab is selected.
-          // Selected → "paw"; not selected → "paw" + "-outline" = "paw-outline" (an empty shape)
+          // 图标:一个函数,该函数获取颜色、大小和是否选中此标签。
+          // 选中 “ paw ” ; 未选中 “ paw” + “ 外线” = “ paw- outline” (空形状)
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons name={TAB_ICONS[route.name] + (focused ? "" : "-outline")} size={size} color={color} />
           ),
         })}
       >
-        {/* The five tabs, left to right. Three of them hold a stack (MyDogTab, FriendsTab...) */}
-        {/* Messages badge: unread > 0 ? unread : undefined → show the number only if there is one */}
+        {/* 五个标签, 左向右。 其中三个持有堆叠( MyDogTab, FriendTab...) */}
+        {/* 信件徽章: 未读 # 0? 未读 : 未定义 _ 显示数字, 仅当有 之一时 */}
         <Tab.Screen name="My Dog" component={MyDogTab} />
         <Tab.Screen name="Friends" component={FriendsTab} />
         <Tab.Screen name="Tap" component={TapTab} />
         <Tab.Screen name="Messages" component={MessagesTab} options={{ tabBarBadge: unread > 0 ? unread : undefined, tabBarBadgeStyle: { backgroundColor: "#FF3B30" } }} />
+        {/* 报到只有一个屏幕, 所以不需要堆叠 */}
         <Tab.Screen name="Check-ins" component={CheckInsScreen} />
       </Tab.Navigator>
     </NavigationContainer>
-    {/* Notifications (e.g. "Lucky met Coco 🐾") slide down over every screen; tap → that chat */}
-    {/* onOpen is a callback prop: AlertBanner calls it with the alert the user tapped */}
+    {/* 通知()e.g“ 幸运地遇见可可, ” ) 滑过每个屏幕; 点击那聊天 */}
+    {/* onOpen 是一个回调道具: 警告银行家使用用户所调用的提醒调用它 */}
     <AlertBanner
-      onOpen={(alert) => {
-        // Safety check: if navigation has not finished starting, do nothing
+      onOpen={(alert) => { // 警报=被窃听的通知
+        // 安全检查: 如果导航未完成启动, 什么都不做
         if (!navigationRef.isReady()) return;
-        // navigate("Tab", { screen, params }) opens a screen inside another tab.
-        // initial: false keeps the tab's first screen underneath, so Back still works.
-        // A lost dog → that dog's page (red card + map); a meeting or a message → the chat
-        if (alert.kind === "lost") navigationRef.navigate("Friends", { screen: "FriendDetail", params: { id: alert.friendId }, initial: false });
-        else navigationRef.navigate("Messages", { screen: "Chat", params: { id: alert.friendId }, initial: false });
+        // 导航(“Tab”, {屏幕, 参数 }) 在另一个标签中打开屏幕。
+        // 首首首端: 假的将标签首个屏幕保存在下面, 所以 Back 仍然有效。
+        // 一只丢失的狗 狗的页面(红卡+地图);会议或信息 聊天
+        if (alert.kind === "lost") navigationRef.navigate("Friends", { screen: "FriendDetail", params: { id: alert.friendId }, initial: false }); // 朋友的页面丢失提示
+        else navigationRef.navigate("Messages", { screen: "Chat", params: { id: alert.friendId }, initial: false }); // 否则,聊天
       }}
     />
     </PhoneFrame>

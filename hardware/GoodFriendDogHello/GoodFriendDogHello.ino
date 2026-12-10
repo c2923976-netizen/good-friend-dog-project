@@ -1,10 +1,21 @@
-// Start the USB serial connection so the computer can read the message.
-void setup() {
+// GoodFriendDogHello.ino 首先是测试: 董事会是否还活着 和计算机交谈?。
+//
+// 指纹: "你好,幸运!" 每一秒 USB 仅此而已。菜。
+// 董事:见工作室XAO ESP32C3(任何ESP32董事会工程),不需要其他部件。
+// 如何测试: 上传到 Arduino 出(机上) XIAO_ESP32C3,即董事会的COM港口)),然后打开, 董事会的COM港口),
+//   工具, 序列监视器, 并设置为115200桶。 新的“ 哈罗, 幸运! ” 线应该每秒出现一次。
+//   如果无发现任何情况:检查下巴率,并使用 USB- 带数据的电缆(有些仅装电)。
+//
+// 每一 Arduino 草图有两个函数:在电源启动时运行一次设置(),循环(),然后反复运行。
+
+// 开始 USB 连接序列, 使计算机能够读取信件。
+void setup() { // 当董事会授权
+  // 115200 = 连接速度(投出率);串行监视器必须使用相同数字
   Serial.begin(115200);
 }
 
-// Repeat the message so it is visible even if the monitor opens late.
-void loop() {
-  Serial.println("Hello, Lucky!");
-  delay(1000);
+// 重复此信件, 使显示器打开较晚时也可见。
+void loop() { // 设置后, 永远、 一遍又一遍地运行()
+  Serial.println("Hello, Lucky!"); // println = 打印文本并开始新行
+  delay(1000);                     // 下一轮前等待 1000 毫秒(1秒)
 }

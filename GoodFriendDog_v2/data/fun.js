@@ -1,81 +1,81 @@
-// data/fun.js — the playful part of Good Friend Dog
-// Plain JavaScript (Weeks 1–3): objects, arrays, Math, map/filter/find.
+// data/fun.js 玩乐部分 Good Friend Dog
+// 平平面 JavaScript (Weeks 1-3): 对象、阵列、数学、地图/过滤器/查找。
 //
-// What this file is for: small game-like extras. The Friendship Puzzle (components/PuzzleBoard.js)
-// uses PUZZLE_SIZE. The rest (sniffMatch / matchLine, BARKS, badges) belonged to features the
-// team removed from the screens (Dec 2026: Sniff Match, Barks...). No screen imports them now,
-// but the code is kept here in case the team brings them back.
+// 此文件用于什么: 类似游戏的小游戏外加。 友谊谜题( Friend Fuster ) (N)components/PuzzleBoard.js)
+// 用途用途 PUZZLE_SIZE其余()()()()()()()()()sniffMatch / matchLine、BARKS、徽章)属于,
+// 从屏幕上删除的团队( Dec 2026: Sniff 匹配, barks...)。 现在没有屏幕导入它们,
+// 但密码是在这里保存的 以防小组把他们带回来,我帮你拿,我帮你拿
 //
-// Key ideas for beginners:
-// - These are "pure" functions: they only read what you give them and return an answer.
-//   They never change the tag, so they are safe to call anywhere.
-// - "export" lets other files import them: import { badges } from "../data/fun";
+// 给初学者的要点：
+// - 这些是“纯”功能: 它们只读取你给它们的东西, 并返回一个答案。
+//   他们从来不换狗牌 所以他们可以安全地打电话到任何地方,我叫他们去
+// - “出口”让其他文件进口:从“./数据/fun”进口{徽章};;;;;;
 
-// Each dog's personality: used for the Sniff Match
-// The keys 1, 2, 3, 4 are dog ids (same as in mock.js). Numbers are a 1–5 scale.
-export const PERSONALITY = {
-  1: { energy: 5, size: 2, play: "chase", nose: 5 }, // Lucky
-  2: { energy: 4, size: 1, play: "chase", nose: 4 }, // Mochi
-  3: { energy: 3, size: 1, play: "fetch", nose: 3 }, // Bobo
-  4: { energy: 2, size: 3, play: "fetch", nose: 4 }, // Coco
+// 每只狗的个性: 用于史密夫比赛
+// 钥匙1、2、3、3、4是狗的ID(与当时相同) mock.js数字为 1-5 级。, 数字是 1-5 级。
+export const PERSONALITY = { // junj id - > 个性分数
+  1: { energy: 5, size: 2, play: "chase", nose: 5 }, // 幸运
+  2: { energy: 4, size: 1, play: "chase", nose: 4 }, // 莫原
+  3: { energy: 3, size: 1, play: "fetch", nose: 3 }, // 波波
+  4: { energy: 2, size: 3, play: "fetch", nose: 4 }, // 可可可可
 };
 
-// Sniff Match: how well two dogs get along, 0–100 (closer numbers = better match)
-// In: two dog ids. Out: a score number from 20 to 100.
-export function sniffMatch(idA, idB) {
-  const a = PERSONALITY[idA];
-  const b = PERSONALITY[idB];
-  // Start at 100 and take points off for every difference.
-  // Math.abs makes the difference positive (5 - 2 and 2 - 5 both count as 3).
-  let score = 100;
-  score -= Math.abs(a.energy - b.energy) * 9;
-  score -= Math.abs(a.size - b.size) * 6;
-  score -= Math.abs(a.nose - b.nose) * 4;
-  if (a.play !== b.play) score -= 10;
-  // Math.max(20, score): never go below 20, so no pair of dogs looks like a total failure
+// 闻到:两只狗相处的很好,0-100(关闭数=更匹配), 黑白狗
+// 加入:两个狗ID。退出:得分数从20到100。
+export function sniffMatch(idA, idB) { // 两只狗的得分有多高
+  const a = PERSONALITY[idA]; // 第一狗的个性
+  const b = PERSONALITY[idB]; // 第二只狗的个性
+  // 从100开始, 并取分 在所有差。
+  // Math.abs 使差值为正数(5-2和2-5两个数字都算为3)。
+  let score = 100; // 开始于一个完美的得分
+  score -= Math.abs(a.energy - b.energy) * 9; // 能量差距:每步9个百分点
+  score -= Math.abs(a.size - b.size) * 6; // 差差大小: - 每步6点
+  score -= Math.abs(a.nose - b.nose) * 4; // 鼻顶间距: - 4 点/ 步
+  if (a.play !== b.play) score -= 10; // 不同最喜欢的游戏: -10
+  // Math.max20分:永远不要低于20分,所以没有一对狗看起来完全失败,我...,我...,我...,我...
   return Math.max(20, score);
 }
 
-// A short line about the match
-// In: a score from sniffMatch. Out: a sentence. The first `if` that is true returns, so order matters.
-export function matchLine(score) {
-  if (score >= 85) return "Same energy, same nose. Born to be friends.";
-  if (score >= 65) return "Great walking buddies.";
-  return "Opposites attract: one runs, one sniffs.";
+// 比赛短短的一行
+// 中:得分 sniffMatch输出:一句 `if` 也就是真正的回报,所以顺序很重要,你这人,
+export function matchLine(score) { // 得分的句子
+  if (score >= 85) return "Same energy, same nose. Born to be friends."; // 一场非常棒的比赛
+  if (score >= 65) return "Great walking buddies."; // 相配的好
+  return "Opposites attract: one runs, one sniffs."; // 低任何
 }
 
-// Pieces of the Friendship Puzzle: 1 per meeting, 4 = Best Friends
+// 《友谊谜题》:每次会议1次,4=最好的朋友
 export const PUZZLE_SIZE = 4;
 
-// Barks: short messages one dog's tag can send to a friend's tag
-// label: the button text in the app; screen: the words shown on the friend's tag
-export const BARKS = [
-  { id: "hi", label: "Woof! 👋", screen: "WOOF! HI FRIEND!" },
-  { id: "play", label: "Play? 🎾", screen: "WANNA PLAY BALL?" },
-  { id: "walk", label: "Walk? 🐾", screen: "WALK TOGETHER TODAY?" },
-  { id: "treat", label: "Treat 🦴", screen: "I SAVED YOU A TREAT" },
+// 条框:一条狗狗牌可以发送到朋友狗牌的短信息
+// 狗牌: 应用程序中的按钮文本; 屏幕: 朋友狗牌上显示的字
+export const BARKS = [ // 树皮选择
+  { id: "hi", label: "Woof! 👋", screen: "WOOF! HI FRIEND!" }, // 问好打招呼打招呼
+  { id: "play", label: "Play? 🎾", screen: "WANNA PLAY BALL?" }, // 要求播放
+  { id: "walk", label: "Walk? 🐾", screen: "WALK TOGETHER TODAY?" }, // 要求散步
+  { id: "treat", label: "Treat 🦴", screen: "I SAVED YOU A TREAT" }, // 提供优惠
 ];
 
-// Badges: unlocked by what happened with the tag
-// In:  the tag object (from tagSimulator.js).
-// Out: a list of 6 badges; each has `on: true` (unlocked) or `on: false` (still locked).
-export function badges(tag) {
-  // tag.meets is { 2: 3, 3: 2, 4: 1 }. Object.keys gives the ids ["2", "3", "4"];
-  // reduce adds up the meetings of every friend, starting from 0 → total meetings
+// 徽章: 被狗牌上发生的事情打开
+// 中:狗牌对象(来自 tagSimulator.js).
+// 出:6个徽章清单;每个 `on: true` (不锁)或 `on: false` (仍然锁定)。
+export function badges(tag) { // 哪些徽章被解锁
+  // tag.meets is { 2: 3, 3: 2, 4: 1 }. Object.keys 给出 ids [“2”、“3”、“4”];
+  // 减少每个朋友会议加加,从会议总数0 开始
   const totalMeets = Object.keys(tag.meets).reduce((sum, id) => sum + tag.meets[id], 0);
-  // How many friends were met 4 or more times (a finished puzzle). .length counts the items.
+  // 有多少朋友被约见了4次或4次以上(一个完成的拼图)。
   const bestFriends = Object.keys(tag.meets).filter((id) => tag.meets[id] >= PUZZLE_SIZE).length;
-  // How many walk check-ins there are
+  // 有多少人步行报到
   const walks = tag.checkins.filter((c) => c.type === "walk").length;
-  // true if any log line contains the word "found" (indexOf gives -1 when the word is missing)
+  // 如果任何日志行包含“找到”一词, 则该日志行为真实( ưμ㼯A)indexOf 给 -1 当单词缺少时)
   const found = tag.log.filter((l) => l.text.indexOf("found") >= 0).length > 0;
-  // Each `on:` is a true/false test, e.g. totalMeets >= 8 is true after 8 meetings
-  return [
-    { id: "sniff", icon: "👃", name: "First Sniff", how: "Meet a dog", on: totalMeets >= 1 },
-    { id: "social", icon: "🦋", name: "Social Butterfly", how: "8 meetings", on: totalMeets >= 8 },
-    { id: "best", icon: "🧩", name: "Best Friends", how: "Finish a puzzle", on: bestFriends >= 1 },
-    { id: "park", icon: "🌳", name: "Park Explorer", how: "3 walk check-ins", on: walks >= 3 },
-    { id: "home", icon: "🏠", name: "Home Safe", how: "Found after lost", on: found },
-    { id: "bark", icon: "📣", name: "Chatterbox", how: "Send a bark", on: tag.barks.length >= 1 },
+  // 每一 `on:` 那是真实的/虚伪的考验, 和 愚昧 的 考验 、 和 愚昧 的 e.g. totalMeets 8次会议后为8次8次
+  return [ // 6个警徽,顺序
+    { id: "sniff", icon: "👃", name: "First Sniff", how: "Meet a dog", on: totalMeets >= 1 }, // 第一次会议后解锁
+    { id: "social", icon: "🦋", name: "Social Butterfly", how: "8 meetings", on: totalMeets >= 8 }, // 8次会议后解锁
+    { id: "best", icon: "🧩", name: "Best Friends", how: "Finish a puzzle", on: bestFriends >= 1 }, // 朋友认识4次
+    { id: "park", icon: "🌳", name: "Park Explorer", how: "3 walk check-ins", on: walks >= 3 }, // 3个步行报到
+    { id: "home", icon: "🏠", name: "Home Safe", how: "Found after lost", on: found }, // 狗在迷路后被发现
+    { id: "bark", icon: "📣", name: "Chatterbox", how: "Send a bark", on: tag.barks.length >= 1 }, // 至少发送了一只树皮
   ];
 }

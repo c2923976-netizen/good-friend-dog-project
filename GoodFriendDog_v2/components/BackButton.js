@@ -1,32 +1,32 @@
-// components/BackButton.js — the iOS "‹ Back" link: goes back with navigation.goBack() (W6S1, E1)
+// components/BackButton.js 至 iOS "后"链接: 与 navigation.goBack() (W6S1, E1)
 //
-// WHERE IT APPEARS: at the top left of screens you reach by tapping into something
-// (a friend's page, Edit profile, the Lost screen...). It looks like the iPhone's blue back button:
-// a chevron "‹" and the name of the screen you go back to.
+// 屏幕左上方的屏幕 被某些东西
+// (朋友的页面, 编辑、 失落屏幕、 剪贴、 失落屏幕) iPhone蓝后按钮 : : 花生酱 : 花生酱 :
+// 和您返回的屏幕名称。
 //
-// KEY IDEAS FOR A BEGINNER
-// - A component is a function that returns what to draw. Other files use it like a tag: <BackButton ... />.
-// - Props are its inputs. This button does not know how to go back by itself: the screen passes
-//   onPress (usually () => navigation.goBack()), so the same button works on every screen.
-// - Pressable = anything you can tap. Its style can be a function of { pressed }: iOS links fade a little
-//   while your finger is on them (opacity 0.3).
-import { Pressable, StyleSheet, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-// The app's shared colours (theme.link is the iOS blue).
+// 给初学者的要点
+// - 组件是一个函数,它返回要绘制什么。其他文件将它作为狗牌: < backButton.../ > 使用。
+// Props 即它输入的输入。 这个按钮不知道如何自己返回: 屏幕通行证
+//   onPress (中 ()= >) navigation.goBack因此每个屏幕上都使用同一个按钮。
+// - 压力 = 任何你能调用的东西。 它的风格可以是 { 按住 } 的函数 : : : iOS 链接稍稍淡淡 淡化
+//   指甲在它的上面,汁在它的上面。
+import { Pressable, StyleSheet, Text } from "react-native"; // React Native 构建构件
+import { Ionicons } from "@expo/vector-icons"; // 现有和现有的 iOS- 风格图标( 切换)
+// 应用程序的共享颜色( 共) 豆腐 豆腐 豆theme.link 是 iOS 蓝色)蓝色)蓝色
 import { theme } from "../theme";
 
-// Props: label = the name of the screen we go back to (e.g. "Friends"), onPress = what happens on tap,
-// dark: on a black screen (Lost) the link is the brighter iOS dark-mode blue,
-// light: on top of a photo the link is white.
+// Props: 标签 = 我们返回到的屏幕名称 () ()e.g. "朋友", onPress 拍拍时会发生什么
+// 暗: 在黑屏幕上(LOS) 链接是亮亮的 iOS 蓝色深色,蓝,蓝,蓝,蓝,蓝,蓝, 蓝蓝色,
+// 光线:在照片上方,链接为白色。
 export default function BackButton({ label, onPress, dark, light }) {
-  // The colour: white on a photo, the dark-mode blue on black, the normal iOS blue otherwise.
+  // 颜色: 照片上白色, 黑色上黑色的深色模式蓝色, 普通 iOS 否则,为蓝色。
   const color = light ? "#FFFFFF" : dark ? "#0A84FF" : theme.link;
-  return (
+  return ( // 绘制什么画
     <Pressable
-      style={({ pressed }) => [styles.button, { opacity: pressed ? 0.3 : 1 }]}
-      onPress={onPress}
-      accessibilityLabel={"Back to " + label}
-      hitSlop={8}
+      style={({ pressed }) => [styles.button, { opacity: pressed ? 0.3 : 1 }]} // 手指在它上面, 慢慢淡到 30 英里, 类似 iOS
+      onPress={onPress} // 屏幕决定了什么是敲敲
+      accessibilityLabel={"Back to " + label} // 屏幕阅读器说什么
+      hitSlop={8} // 使每侧的龙头区域 8 px 更大
     >
       <Ionicons name="chevron-back" size={26} color={color} style={styles.chevron} />
       <Text style={[styles.text, { color: color }]}>{label}</Text>
@@ -34,9 +34,9 @@ export default function BackButton({ label, onPress, dark, light }) {
   );
 }
 
-const styles = StyleSheet.create({
-  // 44 high: big enough to tap with a finger (W6S1, slide 28). marginLeft -8: like iOS, the chevron
-  // sits a little closer to the screen edge than the text below it.
+const styles = StyleSheet.create({ // 按钮的外观
+  // 44高:足够大,用手指敲 (W6S1, slide 28). marginLeft - 8: 类似 iOS, 切入,
+  // 坐在屏幕边缘的距离比屏幕边缘下面的文字更近一点。
   button: { height: 44, flexDirection: "row", alignItems: "center", alignSelf: "flex-start", marginLeft: -8 },
   chevron: { marginRight: -2 },
   text: { fontSize: 17 },

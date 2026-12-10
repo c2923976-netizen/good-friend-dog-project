@@ -1,4 +1,4 @@
-// screens/CheckInListScreen.js — Tab "Check-ins", first screen of the stack
+// screens/CheckInListScreen.js - 标签“检查入监”,堆叠的第一屏幕
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "../theme";
 import { CHECKINS } from "../data/mock";
@@ -25,7 +25,7 @@ export default function CheckInListScreen({ navigation }) {
             onPress={() => navigation.navigate("CheckInDetail", { id: item.id })}
             accessibilityLabel={"Open check-in at " + item.place}
           >
-            {/* Icon by type: ternary (W4S1) */}
+            {/* 图标类型: 双年 (W4S1) */}
             <Text style={styles.icon}>{item.type === "walk" ? "🐾" : "🏥"}</Text>
             <View style={styles.info}>
               <Text style={styles.place}>{item.place}</Text>

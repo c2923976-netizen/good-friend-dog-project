@@ -1,48 +1,48 @@
-// theme.js — colours and spacing in one place (W6S1, slide 26)
-// Same colours as the canvas design (Apple-inspired: light grey, near black, one blue).
+// theme.js - 同一地点的颜色和间距 (W6S1, slide 26)
+// 与画布设计相同的颜色(受苹果启发的:浅灰色,接近黑色,一个蓝色)。
 //
-// What it is for: instead of typing "#F5F5F7" in twenty screens, every screen writes
-// theme.background. If the team wants a new colour later, it is changed here once and the
-// whole app follows. Screens and components bring it in with:
-//   import { theme } from "../theme";
+// 而不是在20个屏幕中输入“#F5F5F7”,每个屏幕都写着:
+// theme.background如果团队以后想要一个新的颜色,它会在这里改变一次,
+// 整个应用程序如下。 屏幕和组件将它带来:
+//   {主题} 从“./主题”导入 {主题} ;
 //
-// Key ideas for beginners:
-// - "export" makes something in this file available to other files (they "import" it).
-// - "const" makes a name that always points to the same thing (here: the theme object).
-// - An object { key: value, ... } is a set of labelled values. theme.primary reads one of them.
-// - Colours are written as hex codes: "#" + red, green, blue in two letters/numbers each
-//   (00 = none, FF = full). "#FFFFFF" is white, "#000000" is black.
+// 给初学者的要点：
+// - "出口"将档案中的东西 提供给其他文件(它们"进口"它)
+// - “常态” 造一个总是指向相同事物的名称( 这里: 主题对象 )。
+// - 对象 {关键: 值,...} 是一组标签值。 theme.primary 读其中之一。
+// - 颜色以十六字码写成: "#"+红色、绿色、蓝色,每个字母/数字为两个字母/数字
+//   (00=无,FF=满) "#FF/ 6"是白色, "#000"是黑色。
 
-// The theme object: colour names (what they are used for) → colour codes
-// iOS style (Dec 2026, team request): the colours below are Apple's own iOS system colours (light mode),
-// so every screen looks like a real iPhone app. The app's one accent ("tint") is the brand orange.
-export const theme = {
-  tint: "#E8782F", // the app's accent colour (iOS "tint"): filled buttons, icons, chosen tab, switches
-  tintLight: "#FDEBDD", // the tint on a very light background (iOS "tinted" buttons)
-  primary: "#007AFF", // iOS system blue: text links, "Back", "Edit" / "Done"
-  link: "#007AFF", // iOS system blue: links (phone numbers, emails)
-  background: "#F2F2F7", // iOS grouped background: the light grey behind the white lists
-  card: "#FFFFFF", // white: list groups and cards
-  text: "#000000", // iOS label: titles and text
-  muted: "#8A8A8E", // iOS secondary label: subtitles, hints
-  line: "#E5E5EA", // grey: thin lines and empty tracks
-  separator: "#C6C6C8", // iOS separator: the hairline between list rows
-  fill: "#E3E3E8", // iOS fill: search fields, grey buttons, segmented control track
-  chevron: "#C4C4C7", // the "›" at the end of a tappable row
-  dark: "#1D1D1F", // dark cards
-  darkCard: "#1C1C1E", // cards on a black screen
-  darkMuted: "#A1A1A6", // grey text on dark
-  black: "#000000", // black screens (Lost, Tap)
-  danger: "#FF3B30", // iOS system red: LOST, delete
-  dangerLight: "#FF3B30", // red dot and LOST switch
-  success: "#248A3D", // green text: vaccine, walks
-  successLight: "#34C759", // iOS system green: dots, switches
-  successBg: "#E8F5EC", // light green icon box
-  infoBg: "#E5F0FC", // light blue icon box
-  tagScreen: "#EDEBE3", // the e-paper screen of the tag
-  // Sizes (numbers, not colours). In React Native a plain number means "points",
-  // a size that looks the same on every phone screen.
-  space: 16, // iOS side margin: the usual gap / padding around things
-  radius: 12, // iOS inset-grouped list corners (borderRadius)
-  radiusLarge: 16, // rounder corners for bigger cards
+// 主题对象:颜色名称(它们用于什么) $ $ $ $ $ $ $ $ $ $ $ $ $
+// iOS 样式 (Dec 2026, 团队请求) : 下面的颜色是苹果自己的 iOS 系统颜色( 光模式), 花粉
+// 所以每个屏幕看起来都像真的 iPhone 应用软件的单一口音(“tint”)是品牌橙色。,请查看InfoFinland上的。
+export const theme = { // 一个共享对象: 每一个屏幕都在这里读取颜色和大小
+  tint: "#E8782F", // 应用程序的口音颜色 ()iOS “ tint” : 填充按钮、 图标、 选中的标签、 开关
+  tintLight: "#FDEBDD", // 光线背景上的色( ) 、 和 树枝 )iOS “ 点” 按钮) Name Name, Name, Name,
+  primary: "#007AFF", // iOS 系统蓝色: 文本链接, “ 后”, “ 编辑” / “ 完成 ”
+  link: "#007AFF", // iOS 系统蓝色:链接(电话号码、电子邮件)
+  background: "#F2F2F7", // iOS 组合背景背景: 白色列表后面的浅灰色
+  card: "#FFFFFF", // 白: 列表组和卡片
+  text: "#000000", // iOS 标签:标题和文本
+  muted: "#8A8A8E", // iOS 二级标签:字幕、提示
+  line: "#E5E5EA", // 灰色: 细线和空轨道
+  separator: "#C6C6C8", // iOS separatrator: 列表行之间的线条
+  fill: "#E3E3E8", // iOS 填充: 搜索字段、 灰色按钮、 分割控件跟踪
+  chevron: "#C4C4C7", // 相容行末的“,”
+  dark: "#1D1D1F", // 黑卡卡卡
+  darkCard: "#1C1C1E", // 黑屏幕上的卡片
+  darkMuted: "#A1A1A6", // 深色时灰色文字
+  black: "#000000", // 黑屏幕( LST, 塔布)
+  danger: "#FF3B30", // iOS 系统红色:LOST,删除
+  dangerLight: "#FF3B30", // 红色点和 LOST 开关
+  success: "#248A3D", // 绿色文字:疫苗、行走
+  successLight: "#34C759", // iOS 绿色系统系统:点、开关, 绿色: 点
+  successBg: "#E8F5EC", // 绿绿光图标框绿色绿绿图标框
+  infoBg: "#E5F0FC", // 光蓝图标框
+  tagScreen: "#EDEBE3", // 狗牌的电子纸张屏幕
+  // 大小(数字,不是颜色),不是颜色 React Native a 直径表示“点”, 意思是“点”, 意思是“点”, 意思
+  // 大小在每部电话屏幕上都一样。
+  space: 16, // iOS 边边边差:通常的差/围绕事物的草草草/:
+  radius: 12, // iOS 集成群的列表角()borderRadius)
+  radiusLarge: 16, // 大牌圆圆角
 };

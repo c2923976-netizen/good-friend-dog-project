@@ -1,95 +1,95 @@
-// screens/GalleryScreen.js — a dog's photos: a grid; tap one to see it big (like it, or remove your own).
-//   My dog: the owner adds photos (components/pickPhoto). A friend's dog: browse what its owner shared.
-// Gets only the dog's id (W6S1, slide 9) and finds the photos in one data source (dogGallery).
+// screens/GalleryScreen.js - 狗的照片:网格;用鼠标看大狗的照片(如狗的照片,或取走自己的照片)。
+//   我的狗: 主人加照片( 组件/ 组件/ 部件/ 部件/ 部件)pickPhoto朋友的狗:浏览其主人共享的东西。
+// 狗只拿到狗的ID狗的ID狗的ID狗的ID狗的ID狗的ID狗的ID狗的ID狗的ID狗的ID狗 (W6S1, slide 9) 并在一个数据源中找到照片()dogGallery).
 //
-// HOW YOU GET HERE: My Dog › the photo strip ("Photos"), or a friend's page › Photos. Both call
-// navigation.navigate("Gallery", { id, back }). The screen exists in the My Dog stack AND the Friends stack.
-// Params: id = which dog; back = the word on the back button ("My Dog" or the friend's name).
-// DATA: reads the photos with dogGallery(tag, id) and the likes in tag.likes. Changes them with
-// addGalleryPhoto, removeGalleryPhoto and toggleLike (all in data/tagSimulator.js).
-// KEY IDEAS:
-// - Route params + find: decide whose dog this is (one of mine, or a friend's).
-// - State: `tag` (live copy of the virtual tag) and `openId` (which photo is open big, or null).
-// - map over the photos array to draw the grid; ternaries and && to show/hide parts.
-// - The big viewer is drawn ON TOP of the grid (position "absolute"), not as a new screen.
-// - Grid cells squeeze a little when tapped (PressScale). The viewer's white icon buttons are Pressables
-//   that fade (opacity 0.6) while pressed, like iOS buttons; ViewerButton below draws one of them.
-// - StyleSheet: looks at the bottom (iOS style, Dec 2026); the grid uses flexWrap to make rows of 3.
-import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { theme } from "../theme";
-import { FRIENDS } from "../data/mock";
-import { getTag, onTagChange, dogGallery, addGalleryPhoto, removeGalleryPhoto, toggleLike } from "../data/tagSimulator";
-import BackButton from "../components/BackButton";
-import PillButton from "../components/PillButton";
-import { PopIn, PressScale } from "../components/Motion";
-// buzz = a short vibration on the phone (nothing on the web), used by the viewer's buttons.
+// 你怎么到这里的:,你怎么到这儿来的?,你怎么到这儿来?,你怎么到 My Dog ,照片条(“照片”),或朋友的页面“照片”。,
+// navigation.navigate("Gallery",{id, back}) 屏幕存在于 My Dog 和朋友堆叠。
+// 参数: id = 哪个狗; 返回 = 后按钮上的单词(")My Dog或朋友的名字))
+// DATA:读取照片 dogGallery和类似 tag.likes修改它们修改它们
+// addGalleryPhoto, removeGalleryPhoto 和 toggleLike (全部在 data/tagSimulator.js).
+// 入门要点：
+// - 路标+发现:决定这是谁的狗(我的一个或朋友的狗)。
+// - 国家: `tag` (虚拟狗牌的实时副本)和 (虚拟狗牌的实时副本)和 `openId` 照片是张大或空的。
+// - 在照片阵列上绘制地图,以绘制网格; 年限和 & 显示/ 隐藏部件。
+// - 大观众在网格的TOP上(位置为“绝对”),而不是作为新屏幕。
+// - 网格细胞在被利用时挤压一点()PressScale)查看者的白色图标按钮是按键
+//   ,在按下时淡化(不透明 0.6),就像 iOS 按钮; 下面的查看按钮绘制其中之一。
+// - 样式页:看底部( 底部) (S) ) 、iOS 样式, 2026年12月; 网格使用, Name, Dec 2026 flexWrap 将行数改为 3。
+import { useEffect, useState } from "react"; // 反应钩: 绘制后运行代码, 记住状态
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"; // 屏幕内嵌的构件
+import { Ionicons } from "@expo/vector-icons"; // 预制图标
+import { theme } from "../theme"; // 应用程序的共享颜色
+import { FRIENDS } from "../data/mock"; // 朋友的狗(模拟数据)
+import { getTag, onTagChange, dogGallery, addGalleryPhoto, removeGalleryPhoto, toggleLike } from "../data/tagSimulator"; // 读取和修改照片的标记符
+import BackButton from "../components/BackButton"; // 蓝色后向链接
+import PillButton from "../components/PillButton"; // 较大 iOS 按钮
+import { PopIn, PressScale } from "../components/Motion"; // 动画: 出现, 点击挤压
+// 嗡嗡声=用户按钮使用的手机短短振动(网络上没有动静)。
 import { buzz } from "../components/Haptics";
-// pickPhoto opens the photo picker (browser file picker on the web, photo library on the phone).
+// pickPhoto 打开照相采集器(浏览器文件采集器在网上,照片库在电话上)。
 import pickPhoto from "../components/pickPhoto";
 
-// One round-touch icon button of the black photo viewer (close, previous, like, remove, next).
-// Props: onPress (what the tap does), accessibilityLabel (what a screen reader says), children (the icon).
-// A light tap on the phone, and the icon fades to 60 % while the finger is on it (the iOS highlight).
-function ViewerButton({ onPress, accessibilityLabel, children }) {
-  return (
+// 黑色照片查看器的一个圆触点图标按钮( 关闭、 之前的、 如删除、 下一个)。
+// 方案 : 好吃 : 好吃 onPress (掌声), 玉米, accessibilityLabel 儿童(图标),。
+// 手机上的小小窃听器,图标在手指上时,会逐渐淡化到60 百分之60 iOS (着重)), 草 草 草 草 草 草 草 草 草 草 草 草 草 草 草 草 草
+function ViewerButton({ onPress, accessibilityLabel, children }) { // 组件:查看器的一个图标按钮
+  return ( // 按钮的外观
     <Pressable
-      onPress={() => {
-        buzz("light");
-        onPress();
+      onPress={() => { // 点击:
+        buzz("light"); // 小振动
+        onPress(); // 然后执行按钮自己的动作
       }}
-      accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [styles.viewerButton, { opacity: pressed ? 0.6 : 1 }]}
+      accessibilityLabel={accessibilityLabel} // 屏幕阅读器的单词
+      style={({ pressed }) => [styles.viewerButton, { opacity: pressed ? 0.6 : 1 }]} // 被按下时淡化时淡化
     >
       {children}
     </Pressable>
   );
 }
 
-export default function GalleryScreen({ route, navigation }) {
-  // Live copy of the virtual tag: a new photo or like redraws the screen.
-  const [tag, setTag] = useState(getTag());
-  useEffect(() => {
-    onTagChange(setTag);
-  }, []);
-  const [openId, setOpenId] = useState(null); // the photo shown big, or null
+export default function GalleryScreen({ route, navigation }) { // 屏幕,导出为,导出为 App.js 能够使用
+  // 虚拟狗牌的真版:新照片或类似照片重画屏幕。
+  const [tag, setTag] = useState(getTag()); // 狗牌副本, 保存在状态
+  useEffect(() => { // 第一次抽取后运行
+    onTagChange(setTag); // 在每个狗牌更改上重新拖过
+  }, []); // [ ] = 仅运行一次
+  const [openId, setOpenId] = useState(null); // 显示大或空照片
 
-  // Values worked out from the params and the tag every time the screen draws:
-  const dogId = route.params.id;
-  const mine = tag.dogs.find((d) => d.id === dogId); // one of my dogs → I can add and remove photos
-  // `mine || ...`: use my dog if found, otherwise look in the friends list.
+  // 屏幕每次绘制时, 参数和标记的值都得到验证 :
+  const dogId = route.params.id; // 皮拉图的狗id
+  const mine = tag.dogs.find((d) => d.id === dogId); // 一只狗 我可以加和删除照片
+  // `mine || ...`:找到狗就用我的狗,否则就看看朋友名单。
   const dog = mine || FRIENDS.find((f) => f.id === dogId);
-  const photos = dogGallery(tag, dogId);
-  // Position of the open photo in the list (-1 if no photo is open). Needed for previous / next.
+  const photos = dogGallery(tag, dogId); // 此狗的照片( 阵列)
+  // 列表中的开放照片位置( 没有打开照片 ) ( - )。 需要为上一张/ 下一张。
   const index = photos.findIndex((p) => p.id === openId);
-  // The open photo object, or null when the viewer is closed.
+  // 开放的相片对象,或当查看者关闭时为无效。
   const open = index >= 0 ? photos[index] : null;
 
-  // "Add" tile: wait for the user to pick a photo, then add it to this dog's gallery.
-  async function addPhoto() {
-    const photo = await pickPhoto();
-    if (photo) addGalleryPhoto(photo, dogId);
+  // 添加牌:等待用户取照片, 然后添加到狗的画廊。
+  async function addPhoto() { // async = 此函数可以等待拾取器
+    const photo = await pickPhoto(); // 等待所选照片( 或 null)
+    if (photo) addGalleryPhoto(photo, dogId); // 仅选择照片时添加
   }
-  // Trash button in the viewer: remove the open photo, then show the next one
-  // (or the previous one if it was the last). If none are left, close the viewer (null).
-  function removeOpen() {
-    const after = photos[index + 1] || photos[index - 1];
-    removeGalleryPhoto(open.id, dogId);
-    setOpenId(after ? after.id : null);
+  // 查看器中的垃圾按钮 : 删除打开的照片, 然后显示下一个
+  // 或上一个。如果剩下的一文,你应当关闭观众。
+  function removeOpen() { // 被垃圾按钮调用按钮
+    const after = photos[index + 1] || photos[index - 1]; // 下一张照片,或上一张照片
+    removeGalleryPhoto(open.id, dogId); // 删除此狗的公开照片
+    setOpenId(after ? after.id : null); // 显示该照片,如果未剩下照片则关闭
   }
 
-  // LAYOUT:
-  // A. The page (scrollable): back button, "<Dog>'s photos" + count, empty message, the grid of
-  //    photos (my dog: an "Add" tile first), and an "Add a photo" button when my gallery is empty.
-  // B. The viewer, only while a photo is open: a black layer over everything with
-  //    close · date at the top, the big photo, and previous · like · remove · next at the bottom.
-  return (
+  // 莱尤特:,
+  // A 页面(可滚动):后按钮、“< dog>照片”+计数、空信息、
+  //    照片(我的狗:先填一个“添加”牌), 以及当我画廊空的时候“添加” 按钮。
+  // B. 查看器,仅在照片打开时才使用:
+  //    · 最上层的日期、大照片和前层日期,例如 · 清除 · 下层。
+  return ( // 绘制整个屏幕
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        {/* `route.params.back || "Back"`: use the given word, or "Back" if none was passed */}
+        {/* `route.params.back || "Back"`:使用给定单词,或“如果未通过则返回” */}
         <BackButton label={route.params.back || "Back"} onPress={() => navigation.goBack()} />
-        {/* Title and "n photos" (+ "shared by <owner>" for a friend's dog) */}
+        {/* 标题和“n照片”(+“由朋友狗的“所有者”共享”) */}
         <PopIn>
           <Text style={styles.title}>{dog.name}'s photos</Text>
           <Text style={styles.sub}>
@@ -98,37 +98,37 @@ export default function GalleryScreen({ route, navigation }) {
           </Text>
         </PopIn>
 
-        {/* Empty state (W6S1, slide 27) */}
-        {/* Only for a friend's dog (for my dog the Add tile and button are shown instead) */}
+        {/* 空状态 (W6S1, slide 27) */}
+        {/* 只为朋友的狗(我的狗用添加牌和按钮代替了我的狗) */}
         {photos.length === 0 && !mine ? <Text style={styles.empty}>No photos yet</Text> : null}
 
-        {/* The grid: 3 photos a row (flexWrap); my dog starts with an "Add" tile */}
+        {/* 网格:一行3张照片()flexWrap; 我的狗开始用一个“添加”瓷砖 */}
         <View style={styles.grid}>
-          {mine ? (
+          {mine ? ( // 只会为我自己的狗添加瓷砖
             <PressScale outerStyle={styles.cell} onPress={addPhoto} accessibilityLabel="Add a photo" scaleTo={0.94} style={styles.addTile}>
               <Ionicons name="camera" size={28} color={theme.tint} />
               <Text style={styles.addText}>Add</Text>
             </PressScale>
           ) : null}
-          {/* One tile per photo (p). Tapping it stores its id in openId, which opens the viewer.
-              A small white heart shows on photos I have liked. */}
-          {photos.map((p) => (
+          {/* 每张照片一张牌(p), 插在 openId,打开查看器。
+              白色的小心在照片上展示我很喜欢。 */}
+          {photos.map((p) => ( // 每张照片一张一张
             <PressScale key={p.id} outerStyle={styles.cell} onPress={() => setOpenId(p.id)} accessibilityLabel={"Open photo from " + p.date} scaleTo={0.96} style={styles.tile}>
               <Image source={p.photo} style={styles.photo} />
               {tag.likes[p.id] ? <Ionicons name="heart" size={18} color="#FFFFFF" style={styles.tileHeart} /> : null}
             </PressScale>
           ))}
         </View>
-        {/* My dog with no photos yet: a big "Add a photo" button too */}
+        {/* 我的狗还没有照片, 还有一个大“ 添加照片” 按钮 */}
         {mine && photos.length === 0 ? <PillButton title="Add a photo" onPress={addPhoto} /> : null}
       </ScrollView>
 
-      {/* One photo, big, on black: close · date · like · remove (mine) · previous / next */}
-      {/* Drawn only when a photo is open. It comes after the ScrollView, so it sits on top. */}
-      {open ? (
+      {/* 一张大、黑色的相片: 近 近 日期 象 移除(地雷) 之前 / 下一张 */}
+      {/* 只有在照片打开时才画。 它出现在滚动视图之后, 所以它就坐在上面。 */}
+      {open ? ( // 仅在照片打开时查看
         <View style={styles.viewer}>
-          {/* Top bar: close (sets openId back to null), the date, and an empty box of the same
-              size on the right so the date stays exactly in the middle */}
+          {/* 顶部栏:关闭( 设置) openId 返回到 无效的一页)、日期、以及相同日期的空框
+              右侧的大小,使日期完全保持在中间 */}
           <View style={styles.viewerBar}>
             <ViewerButton onPress={() => setOpenId(null)} accessibilityLabel="Close photo">
               <Ionicons name="close" size={26} color="#FFFFFF" />
@@ -136,35 +136,35 @@ export default function GalleryScreen({ route, navigation }) {
             <Text style={styles.viewerDate}>{open.date}</Text>
             <View style={styles.viewerButton} />
           </View>
-          {/* resizeMode "contain" = show the whole photo without cropping */}
+          {/* resizeMode “ 容器” = 显示整张照片, 不作裁剪 */}
           <Image source={open.photo} style={styles.viewerPhoto} resizeMode="contain" />
-          {/* Bottom bar. Previous only if this is not the first photo; next only if not the last.
-              When a button is missing, an empty box keeps the layout from jumping.
-              Heart: filled pink when liked, outline when not; toggleLike switches it.
-              Trash: only on my own dog's photos. */}
+          {/* 下巴。如果这不是第一张照片,则仅上一个。
+              当缺少按钮时, 空框可以防止布局跳动。
+              心: 喜欢时填满粉红色, 不喜欢时提纲; toggleLike 开关。
+              垃圾:只在我的狗的照片上。 */}
           <View style={styles.viewerBar}>
-            {index > 0 ? (
+            {index > 0 ? ( // 而非第一张照片:显示上一张
               <ViewerButton onPress={() => setOpenId(photos[index - 1].id)} accessibilityLabel="Previous photo">
                 <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
               </ViewerButton>
-            ) : (
+            ) : ( // 第一张照片:一个空框,代替
               <View style={styles.viewerButton} />
             )}
             <View style={styles.viewerMiddle}>
               <ViewerButton onPress={() => toggleLike(open.id)} accessibilityLabel={tag.likes[open.id] ? "Unlike" : "Like"}>
                 <Ionicons name={tag.likes[open.id] ? "heart" : "heart-outline"} size={28} color={tag.likes[open.id] ? "#FF375F" : "#FFFFFF"} />
               </ViewerButton>
-              {mine ? (
+              {mine ? ( // 垃圾垃圾只在我的狗的照片上
                 <ViewerButton onPress={removeOpen} accessibilityLabel="Remove this photo">
                   <Ionicons name="trash-outline" size={25} color="#FFFFFF" />
                 </ViewerButton>
               ) : null}
             </View>
-            {index < photos.length - 1 ? (
+            {index < photos.length - 1 ? ( // 上一张不是上一张照片:显示下一张
               <ViewerButton onPress={() => setOpenId(photos[index + 1].id)} accessibilityLabel="Next photo">
                 <Ionicons name="chevron-forward" size={26} color="#FFFFFF" />
               </ViewerButton>
-            ) : (
+            ) : ( // 最后一张照片: 空框, 代替
               <View style={styles.viewerButton} />
             )}
           </View>
@@ -174,30 +174,30 @@ export default function GalleryScreen({ route, navigation }) {
   );
 }
 
-// STYLES.
-const styles = StyleSheet.create({
-  // Page, title and empty message.
+// 性爱。
+const styles = StyleSheet.create({ // 立即创建所有样式
+  // 页面、标题和空白信息。
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: theme.space, paddingTop: 44, gap: 12, paddingBottom: 30 },
   title: { fontSize: 34, fontWeight: "bold", color: theme.text },
   sub: { fontSize: 15, color: theme.muted, marginTop: 4 },
   empty: { color: theme.muted, fontSize: 16, textAlign: "center", marginTop: 30 },
-  // 3 a row: each cell is a third of the width, with a small gap made by padding
-  // flexWrap "wrap" moves the 4th tile to a new line; aspectRatio 1 makes each cell square.
-  // The negative margin cancels the outer padding of the edge cells so the grid lines up with the title.
+  // 3行:每个单元格为宽度的三分之一,用草签打上一个小空格
+  // flexWrap “ 换行” 将第四张牌移到新线上; : : ; aspectRatio 每个牢房1个方格 来 給我
+  // 负差取消边缘单元格的外边垫,使网格与标题排队。
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -3 },
   cell: { width: "33.333%", aspectRatio: 1, padding: 3 },
-  // Small rounded corners (6) and a grey placeholder colour while a photo loads, like the iOS Photos grid.
+  // 小型圆角角(6)和灰色占位符颜色,照片上载,如 iOS 照片网格 照片网格
   tile: { flex: 1, borderRadius: 6, overflow: "hidden", backgroundColor: theme.line },
   photo: { width: "100%", height: "100%" },
-  // The little heart is pinned to the tile's bottom-right corner.
+  // 小心被钉在瓷砖的右下角
   tileHeart: { position: "absolute", right: 6, bottom: 6 },
-  // "Add" tile: a flat light-orange square (iOS "tinted" look) with an orange camera and label.
+  // “添加”瓷砖:平面光- 平面平面()iOS 橙色相机和标签 来 来
   addTile: { flex: 1, borderRadius: 6, backgroundColor: theme.tintLight, alignItems: "center", justifyContent: "center", gap: 2 },
   addText: { fontSize: 15, fontWeight: "600", color: theme.tint },
-  // The viewer (black, like the iOS Photos viewer, with white icons):
-  // "absolute" with left/right/top/bottom 0 = cover the whole screen in black.
-  // viewerPhoto has flex: 1 so the photo takes all the height between the two bars.
+  // 观众(黑色,像 iOS 图片查看器, 带有白色图标 :
+  // 以左/右/上/下巴0 = 覆盖整个屏幕的黑色“绝对”表示。
+  // viewerPhoto 具有弹性:1, 因此照片会显示两个条之间的所有高度。
   viewer: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#000000", paddingTop: 50, paddingBottom: 24 },
   viewerBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
   viewerMiddle: { flexDirection: "row", gap: 18 },

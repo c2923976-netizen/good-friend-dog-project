@@ -1,65 +1,66 @@
-// components/PhoneFrame.js — makes the web preview look like the phone app.
-// On a wide browser window (laptop, projector) the app is drawn inside an iPhone-sized frame
-// with a status bar, the Dynamic Island and the home indicator, so it never stretches like a website.
-// On a real phone (Expo Go, or a phone browser narrower than 500 px) it does nothing: full screen.
+// components/PhoneFrame.js - 让网络预览看起来像电话应用程序
+// 在宽浏览器窗口(笔记本、投影机)上,应用程序被画入 iPhone- 大小框架形
+// 具有状态栏、动态岛和主标, 所以它从来没有像网站那样延伸。
+// 电话(用真电话)Expo 要么去,或者一个小于500 px的电话浏览器)它什么都不用:全屏。
 //
-// WHERE IT APPEARS: App.js wraps the WHOLE app in it: <PhoneFrame ...>{the app}</PhoneFrame>.
+// 声明: 说 App.js 将全能应用包包在其中 : <PhoneFrame... >{the app} </PhoneFrame>。
 //
-// KEY IDEAS FOR A BEGINNER
-// - Props:
-//     children   = the entire app (whatever App.js puts inside <PhoneFrame>)
-//     darkStatus = true on dark screens (e.g. Lost): status bar text turns white, the band black
-//     band       = true to draw a solid strip behind the status bar, so scrolled content
-//                  does not run under the clock and battery icons
-// - Platform.OS says where we run ("web", "ios", "android"). useWindowDimensions() gives the window's
-//   width and height and makes the component redraw when the window is resized.
-// - The status bar, Dynamic Island and home bar drawn here are FAKE (just shapes and text) — they only
-//   exist to make the web demo look like an iPhone. "9:41" is the time Apple always shows in its pictures.
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
-// The "safe area" = the part of a real phone screen not covered by the notch / status bar.
+// 给初学者的要点
+// - 方案:
+//     儿童=整个应用程序(不管) App.js 将 < PhoneFrame > 安装在内部)
+//     darkStatus = 暗屏上的真(在暗屏上) (= 真实) = 暗屏上的真 (在暗屏上) (在暗屏上) (在暗屏上) (e.g:状态栏文字变白, 黑带
+//     选项卡 = 真正在状态栏后面绘制一条实条,因此包含滚动内容
+//                  时钟和电池图标下不运行
+// - Platform.OS 表示我们运行的地方 (“网 ”, “ios”, “and middroid” )。 useWindowDimensions给窗口的
+//   和宽度和高度,并在窗口调整大小时使组件重拖。
+// - 状态栏、动态岛和家用栏是FAKE(仅形状和文字)——它们只是
+//   使网络演示看起来像 iPhone9: 41 表示苹果总是在图片中显示的时间。
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native"; // React Native 积积积块+窗口大小
+import { LinearGradient } from "expo-linear-gradient"; // 颜色淡化的框(橙色页)
+import { Ionicons } from "@expo/vector-icons"; // 现制图标(信号、wifi、电池)
+// “安全区域” = 真正的电话屏幕上没有被Notch/status 栏覆盖的部分。
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DogLogo } from "./Brand";
+import { DogLogo } from "./Brand"; // 我们的应用程序标识
 
-// iPhone 15 screen size in points
-// (BEZEL = the black border around the screen; all four are used to size the frame in the styles below)
-const SCREEN_W = 393;
-const SCREEN_H = 852;
-const BEZEL = 12;
-const HOME_STRIP = 24; // the bar under the app with the home indicator
+// iPhone 点数15 屏幕大小
+// (BEZEL = 屏幕周围的黑边;所有四个都用于以下面样式大小框架)
+const SCREEN_W = 393; // 屏幕宽度( 点)
+const SCREEN_H = 852; // 点中的屏幕高度
+const BEZEL = 12; // 黑色边框的厚度
+const HOME_STRIP = 24; // 与主指标指示
 
-export default function PhoneFrame({ children, darkStatus, band }) {
-  // { width, height } = destructuring: take these two values out of the object useWindowDimensions() returns.
+export default function PhoneFrame({ children, darkStatus, band }) { // 输入,以名称拆包
+  // {宽度、高度}=破坏:将这两个值从对象中除去 useWindowDimensions(b) 返回。
   const { width, height } = useWindowDimensions();
 
-  // A real phone: no frame, only the top band (as high as the phone's status bar)
-  // (|| means "or": not on the web, OR a narrow browser window like a phone's)
-  // `band ? <TopBand /> : null` = draw the band only when App.js asks for it.
-  if (Platform.OS !== "web" || width < 500) {
-    return (
+  // 真正的电话:没有框架,只有顶级乐队(与电话状态栏一样高)
+  // (指“或”:不是在网上,或像电话一样狭窄的浏览器窗口)
+  // `band ? <TopBand /> : null` = 仅在 App.js 要求它。
+  if (Platform.OS !== "web" || width < 500) { // 实际电话应用程序, 或窄浏览器 :
+    return ( // 绘制应用程序全屏幕,无假 iPhone
       <View style={styles.full}>
         {children}
+        {/* 仅在 App.js 要求它 */}
         {band ? <TopBand dark={darkStatus} /> : null}
       </View>
     );
   }
 
-  // Shrink the whole phone when the window is short (e.g. a laptop screen)
-  // Math.min picks the smallest of: 1 (never bigger than real size), the fit for the height,
-  // and the fit for the width (each leaves a 40 px margin). The result is used as a zoom factor.
-  const scale = Math.min(1, (height - 40) / (SCREEN_H + BEZEL * 2), (width - 40) / (SCREEN_W + BEZEL * 2));
-  // "ink" = the colour of the status bar text and icons: white on dark screens, near-black otherwise.
-  const ink = darkStatus ? "#FFFFFF" : "#1D1D1F";
+  // 窗口短时, 整个手机都会缩小( 时间短时) (S): 时间短时,e.g. 笔记本电脑屏幕)
+  // Math.min 选择最小的:1( 不超过实际大小), 适合高度, 和
+  // 和宽度的合适性( 每一差值为40 px差)。 结果被用作缩放系数。
+  const scale = Math.min(1, (height - 40) / (SCREEN_H + BEZEL * 2), (width - 40) / (SCREEN_W + BEZEL * 2)); // 缩放因数: 缩放手机, 使其与窗口相匹配
+  // “ink” =状态栏文字和图标的颜色: 黑屏幕上的白色, 否则是近黑。
+  const ink = darkStatus ? "#FFFFFF" : "#1D1D1F"; // 黑屏幕上的白文字, 近黑色, 否则
 
-  // The web version: an orange gradient page with (on wide windows) the brand text on the left and
-  // the phone on the right. The phone is a black rounded box (bezel) holding the screen; inside the screen,
-  // the app is drawn first and the band / status bar are drawn AFTER it with position "absolute",
-  // so they float on top. pointerEvents "none" on them lets taps pass through to the app underneath.
-  return (
+  // 网络版本:橙色梯度页面,左侧有(宽窗上的)品牌文字,
+  // 电话是黑圆箱, 屏内,里,里,里,里,里,里,里,里,
+  // 应用先绘制,然后在带/状态栏绘制后,以“绝对”的位置绘制, 请您先绘制应用程序,然后绘制带/状态栏,然后绘制带/状态栏,并绘制“
+  // 所以它们浮在上面 pointerEvents 上面没有"" 水龙头通过下面的应用程序,我用它,我
+  return ( // 宽窗口: 绘制假 iPhone
     <LinearGradient colors={["#FFF4E6", "#FFE0B8", "#F7C08A"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.page}>
-      {/* Brand on the left of the phone (only when there is room: a window wider than 900 px) */}
-      {width > 900 ? (
+      {/* 电话左侧的牌(只有当有房间:一个宽于900 px的窗口) Name */}
+      {width > 900 ? ( // 只有在窗口宽度时才绘制品牌
         <View style={styles.side}>
           <DogLogo size={64} />
           <Text style={styles.sideTitle}>Good Friend Dog</Text>
@@ -67,17 +68,19 @@ export default function PhoneFrame({ children, darkStatus, band }) {
         </View>
       ) : null}
 
+      {/* 电话,按上面的尺寸放大 */}
       <View style={[styles.phone, { transform: [{ scale: scale }] }]}>
         <View style={styles.screen}>
-          {/* The app itself, between the status bar overlay and the home strip */}
+          {/* 应用程序本身,在状态栏覆盖和主机带之间 */}
           <View style={styles.app}>{children}</View>
 
-          {/* Top band behind the status bar, the same colour as the tab bar at the bottom (team review):
-              content scrolls under it, so the time and battery stay readable */}
+          {/* 状态栏后面的顶端带, 与底部的制表符栏相同颜色( 团队审查) :
+              其下的内容内容滚动卷, 时间和电池电池组可以读取 */}
           {band ? <View pointerEvents="none" style={[styles.band, darkStatus ? styles.bandDark : null]} /> : null}
 
-          {/* Status bar: time on the left, signal / wifi / battery on the right */}
+          {/* 状态栏: 左侧时间, 右侧信号/ wifi / 电池电池 */}
           <View pointerEvents="none" style={styles.statusBar}>
+            {/* 语体颜色跟随墨水 */}
             <Text style={[styles.time, { color: ink }]}>9:41</Text>
             <View style={styles.island} />
             <View style={styles.icons}>
@@ -87,7 +90,7 @@ export default function PhoneFrame({ children, darkStatus, band }) {
             </View>
           </View>
 
-          {/* Home indicator */}
+          {/* 家庭主指标 */}
           <View style={[styles.homeStrip, { backgroundColor: darkStatus ? "#000000" : "#FFFFFF" }]}>
             <View style={[styles.homeBar, { backgroundColor: ink }]} />
           </View>
@@ -97,41 +100,41 @@ export default function PhoneFrame({ children, darkStatus, band }) {
   );
 }
 
-// On a real phone: the band is as tall as the status bar (safe-area inset; 0 in a phone browser)
-// A small helper component, only used above. Prop: dark = black band instead of white.
-// It is its own component because useSafeAreaInsets is a hook, and hooks must be called at the top
-// of a component (not inside an if), so it cannot sit inside PhoneFrame's phone-only branch.
-function TopBand({ dark }) {
-  // insets.top = how many points the status bar / notch covers at the top of this phone.
-  const insets = useSafeAreaInsets();
-  // Nothing covers the top (e.g. a phone browser): no band needed.
-  if (insets.top === 0) return null;
-  return <View pointerEvents="none" style={[styles.band, { height: insets.top }, dark ? styles.bandDark : null]} />;
+// 使用真电话:乐队与状态栏一样高(安全区内置;电话浏览器中为0) == = = = = = = = =
+// 小型辅助组件, 仅在上面使用。 Prop: dark = 黑带, 而不是白色。
+// 因为它是其本身的组成部分,因为,它是它自己的组成部分,因为 useSafeAreaInsets 钩子是钩子,钩子必须放在顶端,
+// 部件(如果不是在某一部件内),不能放在PhoneFrame的专有电话分支内。
+function TopBand({ dark }) { // 暗 = 黑带,而不是白
+  // insets.top = 状态栏/注点覆盖此电话顶部的几点。
+  const insets = useSafeAreaInsets(); // 问电话,电话的状态栏有多高
+  // 上面没有覆盖( 上面没有覆盖) (N) ) 、e.g电话浏览器:不需要带子。
+  if (insets.top === 0) return null; // 上面没有覆盖任何内容:没有画
+  return <View pointerEvents="none" style={[styles.band, { height: insets.top }, dark ? styles.bandDark : null]} />; // 与状态栏一样高的带宽
 }
 
-// The looks (StyleSheet.create works like CSS).
-const styles = StyleSheet.create({
-  // flex 1 = fill the whole screen
+// 外观(StyleSheet.create 类似工作 CSS).
+const styles = StyleSheet.create({ // 框架框架的外观
+  // 弹性1=填满整个屏幕
   full: { flex: 1 },
-  // The strip behind the status bar, floating on top of the app (position absolute, pinned to the top).
+  // 状态栏后面的条形,漂浮在应用软件上(位置绝对, 固定在顶部)。
   band: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     height: 50,
-    zIndex: 10, // under the notification banner (zIndex 50)
-    backgroundColor: "#F9F9F9", // the same light grey as the iOS tab bar at the bottom
+    zIndex: 10, // 以(通知)旗下()()()zIndex 50)
+    backgroundColor: "#F9F9F9", // 灰色与 iOS 底部的 选项栏栏栏栏底底
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "rgba(0,0,0,0.06)",
   },
   bandDark: { backgroundColor: "#000000", borderBottomColor: "rgba(255,255,255,0.08)" },
-  // Web page around the phone: brand text and phone side by side, centred, 70 px apart.
+  // 电话周围的网页:品牌文字和电话并排,以中心为中心,70 px分开。
   page: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 70, overflow: "hidden" },
   side: { width: 260, gap: 12 },
   sideTitle: { fontSize: 34, fontWeight: "bold", color: "#3A1F0B" },
   sideSub: { fontSize: 16, lineHeight: 24, color: "#7A4524" },
-  // The phone body: screen size + the bezel on both sides, dark grey, very rounded, with a big soft shadow.
+  // 电话机身:屏幕大小+双侧的贝泽,深灰色,四面环绕,有软阴影。
   phone: {
     width: SCREEN_W + BEZEL * 2,
     height: SCREEN_H + BEZEL * 2,
@@ -145,11 +148,11 @@ const styles = StyleSheet.create({
     shadowRadius: 40,
     shadowOffset: { width: 0, height: 24 },
   },
-  // The glass: overflow "hidden" cuts the app to the rounded screen corners.
+  // 玻璃:溢出“隐藏”将应用程序切至圆形屏幕角。
   screen: { flex: 1, borderRadius: 52, overflow: "hidden", backgroundColor: "#F5F5F7" },
-  // The app gets the screen height minus the home strip at the bottom.
+  // 应用程序在底部将屏幕高度减主带条。
   app: { height: SCREEN_H - HOME_STRIP },
-  // Fake status bar: time | Dynamic Island | icons, spread across the top.
+  // 假状态栏:时间、动态岛、图标、分布在顶部。
   statusBar: {
     position: "absolute",
     top: 0,
@@ -162,7 +165,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
   },
   time: { fontSize: 16, fontWeight: "bold", width: 70 },
-  // The Dynamic Island: a black pill shape in the middle of the status bar.
+  // 动态岛:在状态栏中间的黑药丸形状。
   island: { width: 120, height: 34, borderRadius: 17, backgroundColor: "#000000", marginTop: 4 },
   icons: { flexDirection: "row", alignItems: "center", gap: 5, width: 70, justifyContent: "flex-end" },
   homeStrip: { height: HOME_STRIP, alignItems: "center", justifyContent: "center" },
