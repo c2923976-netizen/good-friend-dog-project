@@ -338,6 +338,7 @@ export default function SettingsScreen({ navigation }) { // 屏幕,导出为,导
           <Row icon="notifications" color="#FF3B30" label="Test notification" onPress={friendMeetsLucky} />
           {/* 手机收到警报 手机收到警报 */}
           <Row icon="alert" color="#FF3B30" label="Test lost alert" onPress={friendGoesLost} last />
+          {tag.lostTestMessage ? <Text accessibilityRole="alert" style={{ padding: 16, color: "#8A8A8E", fontSize: 14 }}>{tag.lostTestMessage}</Text> : null}
         </View>
       </View>
     </ScrollView>

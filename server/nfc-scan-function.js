@@ -14,12 +14,15 @@ const other = dogs.find(d => d.tagId === body.scannedTagId);
 if (!mine) return fail(403, 'This dog is not registered for the selected demo identity.');
 if (!other) return fail(404, 'This NFC tag is not registered.');
 if (mine.ownerId === other.ownerId) return fail(409, 'This is your own dog tag.');
+// W7: the existing mode endpoint is also the source of the latest Lost/Normal status.
+const savedTag = (global.get('tags') || {})[other.tagId];
+const currentStatus = savedTag ? (savedTag.mode === 'lost' ? 'lost' : 'normal') : other.status;
 const state = global.get('nfcState') || { requests: {}, pairs: {}, next: 1 };
 const requestKey = body.me + ':' + body.requestId;
 const previous = state.requests[requestKey];
 if (previous) {
   if (previous.myDogId !== mine.id || previous.tagId !== other.tagId) return fail(409, 'Request ID was already used for another scan.');
-  msg.payload = { ...previous.result, duplicate: true }; return msg;
+  msg.payload = { ...previous.result, dog: { ...previous.result.dog, status: currentStatus }, duplicate: true }; return msg;
 }
 const now = Date.now();
 const pairKey = [mine.id, other.id].sort((a, b) => a - b).join(':');
@@ -31,7 +34,8 @@ if (!duplicate) {
   state.pairs[pairKey] = pair;
 }
 // Explicit public fields: never send private configuration or credentials.
-const { id, name, breed, age, tagId, ownerName, status, vaccineValidUntil } = other;
+const { id, name, breed, age, tagId, ownerName, vaccineValidUntil } = other;
+const status = currentStatus;
 const result = { dog: { id, name, breed, age, tagId, ownerName, status, vaccineValidUntil },
   interactionId: pair.id, meetCount: pair.count, duplicate };
 state.requests[requestKey] = { myDogId: mine.id, tagId: other.tagId, result };

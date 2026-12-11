@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react"; // useState =屏幕的内�
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"; // 构建构件
 import { theme } from "../theme"; // 共享颜色和间距
 import { FRIENDS } from "../data/mock"; // 朋友狗(寻找扫描狗的名字和照片)
-import { getTag, activeDog, applyNfcMeeting } from "../data/tagSimulator"; // 假装读取附近狗牌
+import { getTag, activeDog, applyNfcMeeting, applyNfcStatus, onTagChange } from "../data/tagSimulator";
 import PillButton from "../components/PillButton"; // 大圆四重键
 import { PuzzleDogs } from "../components/Brand"; // 两只狗一起点击两只狗两只狗一起点击两
 // 脉冲 = 长长和长长和长发的雷达状环, 一遍又一遍。
@@ -29,13 +29,15 @@ import { buzz } from "../components/Haptics";
 
 import { AppState } from "react-native";
 import { readDogTag, cancelNfcScan } from "../services/nfcService";
-import { postNfcScan } from "../services/server";
+import { postNfcScan, postNfcFound } from "../services/server";
 
 export default function TapScreen({ navigation }) { // 屏幕; 导航打开其他屏幕
   // 空: 准备扫描; 对象 {id, { interactionId }}: 找到了狗牌
   const [scan, setScan] = useState(null);
   const [phase, setPhase] = useState("ready");
   const [error, setError] = useState("");
+  const [, refresh] = useState(0);
+  useEffect(() => onTagChange(() => refresh(n => n + 1)), []);
   const operation = useRef(0);
   const busy = useRef(false);
   const stop = () => {
@@ -88,6 +90,21 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
   // 找到的狗,在扫描之前,我们还需要一个狗物件,我们用第一朋友,我们用一个狗物件
   // 是一个无害占位符( 找不到任何占位符, 则不显示)。
   const dog = found ? FRIENDS.find((f) => f.id === scan.id) : FRIENDS[0];
+  const lost = found && dog.status === "lost";
+  async function markScannedFound() {
+    if (busy.current || !lost) return;
+    busy.current = true;
+    setError(""); setPhase("savingFound");
+    try {
+      const { server } = getTag();
+      const result = await postNfcFound(server.url, { me: server.me, dogId: dog.id, interactionId: scan.interactionId });
+      if (result.dogId !== dog.id || result.status !== "normal") throw new Error("Could not confirm Found status.");
+      applyNfcStatus(result);
+      setPhase("found"); buzz("success");
+    } catch (e) {
+      setError(e.message || "Could not sync Found. Please try again."); setPhase("found");
+    } finally { busy.current = false; }
+  }
 
   // 劳尤特,从上到下:,
   // 1. 标题大标题“标记狗牌”(左对齐,例如 iOS).
@@ -107,7 +124,7 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
         <View style={styles.circleArea}>
           <View style={styles.ringsLayer}>
             {/* #30D158 = iOS 绿色深色;绿色;绿色;绿色;绿色; 绿色; 绿色; 绿色; 绿色; 绿色; theme.tint 品牌橙色 */}
-            <PulseRings color={found ? "#30D158" : theme.tint} size={250} fast={!found} />
+            <PulseRings color={lost ? "#FF453A" : found ? "#30D158" : theme.tint} size={250} fast={!found} />
           </View>
           <View style={styles.orb}>
             {/* 输入={found}:只发现狗牌后狗才会一起点击 */}
@@ -116,7 +133,14 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
         </View>
 
         {/* 状态线条: 找到绿狗名时, 灰色“ 准备”, 否则 */}
-        <Text style={found ? styles.statusFound : styles.statusReady}>
+        {lost ? <View style={styles.lostCard}>
+          <Text accessibilityRole="alert" style={styles.lostTitle}>! {dog.name} is lost</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Mark scanned dog Found"
+            disabled={phase === "savingFound"} onPress={markScannedFound} style={styles.foundButton}>
+            <Text style={styles.foundButtonText}>{phase === "savingFound" ? "Syncing…" : "✓ Found"}</Text>
+          </Pressable>
+        </View> : null}
+        <Text style={lost ? styles.statusLost : found ? styles.statusFound : styles.statusReady}>
           {found ? "✓ " + dog.name : phase === "scanning" ? "Hold your phone near the NFC tag" : phase === "loading" ? "Loading dog profile…" : "Ready"}
         </Text>
 
@@ -138,6 +162,7 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
             <Image source={dog.photo} style={styles.resultPhoto} />
             <View style={styles.resultInfo}>
               <Text style={styles.resultName}>{dog.name}</Text>
+              {lost ? <Text style={styles.statusLost}>● Lost</Text> : null}
               <Text style={styles.resultSub}>{dog.breed}</Text>
             </View>
             <Text style={styles.arrow}>›</Text>
@@ -150,6 +175,7 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
         {error ? <Text accessibilityRole="alert" style={styles.statusReady}>{error}</Text> : null}
         {phase === "scanning" ? <PillButton title="Cancel" kind="outlineDark" onPress={stop} />
           : phase === "loading" ? <Text style={styles.statusReady}>Saving the meeting…</Text>
+          : phase === "savingFound" ? null
           : <>
               {found ? <PillButton title="Scan again" kind="outlineDark" onPress={() => { setScan(null); setPhase("ready"); setError(""); }} />
                 : <PillButton title="Scan" onPress={() => startScan()} />}
@@ -162,6 +188,10 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
 
 // STYLES( 雷达屏幕, 屏幕) iOS 色色)。
 const styles = StyleSheet.create({
+  lostCard: { backgroundColor: "#FF3B30", padding: 18, borderRadius: 14, gap: 14 },
+  lostTitle: { color: "white", fontSize: 20, fontWeight: "700" },
+  foundButton: { backgroundColor: "white", borderRadius: 24, paddingVertical: 10, paddingHorizontal: 22, alignSelf: "flex-start" },
+  foundButtonText: { color: "#FF3B30", fontSize: 17, fontWeight: "600" },
   screen: { flex: 1, backgroundColor: theme.black },
   // paddingTop 50 = 与其他屏幕的大标题相同的顶部空间。
   content: { padding: theme.space, paddingTop: 50, gap: 14 },
@@ -183,6 +213,7 @@ const styles = StyleSheet.create({
   // 状态文字 : iOS 准备时暗灰色 iOS 发现时暗色绿色色色
   statusReady: { textAlign: "center", fontSize: 15, color: "#8E8E93" },
   statusFound: { textAlign: "center", fontSize: 15, fontWeight: "600", color: "#30D158" },
+  statusLost: { textAlign: "center", fontSize: 15, fontWeight: "600", color: "#FF453A" },
   // 结果一行:照片、姓名/印记(缩写:1取中间间距)和一行“,”切换。
   // #1C1C1E = the iOS 黑色- 模式对卡卡的组式色; 半径 12 和 12 一样 iOS 组。
   resultCard: {

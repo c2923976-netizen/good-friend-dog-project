@@ -136,7 +136,7 @@
     "type": "function",
     "z": "gfd_tab",
     "name": "New messages for me + who is online",
-    "func": "// The app asks every 2 seconds: /gfd/messages?me=1&since=1733580000000\n// me = my dog's id; since = the time of the newest message it already has (0 = all).\nconst me = Number(msg.req.query.me);\nconst since = Number(msg.req.query.since || 0);\n// Remember that this owner just asked: that is how we know who is online.\nconst seen = global.get(\"seen\") || {};\nseen[me] = Date.now();\nglobal.set(\"seen\", seen);\n// filter = keep only messages sent by me or to me, newer than \"since\".\nconst messages = (global.get(\"messages\") || []).filter((x) => (x.to === me || x.from === me) && x.ts > since);\n// online = the owners who asked in the last 10 seconds (their app is open), except me.\nconst online = Object.keys(seen).map(Number).filter((id) => id !== me && Date.now() - seen[id] < 10000);\nmsg.payload = { messages: messages, online: online, time: Date.now() };\nreturn msg;",
+    "func": "// The app asks every 2 seconds: /gfd/messages?me=1&since=1733580000000\n// me = my dog's id; since = the time of the newest message it already has (0 = all).\nconst me = Number(msg.req.query.me);\nconst since = Number(msg.req.query.since || 0);\n// Remember that this owner just asked: that is how we know who is online.\nconst seen = global.get(\"seen\") || {};\nseen[me] = Date.now();\nglobal.set(\"seen\", seen);\n// filter = keep only messages sent by me or to me, newer than \"since\".\nconst messages = (global.get(\"messages\") || []).filter((x) => (x.to === me || x.from === me) && x.ts > since);\n// online = the owners who asked in the last 10 seconds (their app is open), except me.\nconst online = Object.keys(seen).map(Number).filter((id) => id !== me && Date.now() - seen[id] < 10000);\nmsg.payload = { messages: messages, online: online, time: Date.now() };\nmsg.payload.dogStatuses = (global.get('nfcProfiles') || []).map(d => ({ dogId: d.id, tagId: d.tagId, status: d.status }));\nreturn msg;",
     "outputs": 1,
     "noerr": 0,
     "x": 420,
@@ -190,7 +190,7 @@
     "type": "function",
     "z": "gfd_tab",
     "name": "Save the tag's mode",
-    "func": "// The app sends { mode } for one tag; :tagId in the address (e.g. GFD-3F9C) says which tag.\nconst tagId = msg.req.params.tagId;\nconst mode = (msg.payload || {}).mode;\n// Only the four real modes are accepted.\nif ([\"friend\", \"identity\", \"lost\", \"checkin\"].indexOf(mode) === -1) {\n  msg.statusCode = 400;\n  msg.payload = { error: \"mode must be friend, identity, lost or checkin\" };\n  return msg;\n}\nconst tags = global.get(\"tags\") || {};\n// ...tags[tagId] keeps what we knew (e.g. battery), then the new mode and when it changed.\ntags[tagId] = { ...(tags[tagId] || {}), tagId: tagId, mode: mode, updated: Date.now() };\nglobal.set(\"tags\", tags);\nmsg.payload = tags[tagId];\nreturn msg;",
+    "func": "// The app sends { mode } for one tag; :tagId in the address (e.g. GFD-3F9C) says which tag.\nconst tagId = msg.req.params.tagId;\nconst mode = (msg.payload || {}).mode;\n// Only the four real modes are accepted.\nif ([\"friend\", \"identity\", \"lost\", \"checkin\"].indexOf(mode) === -1) {\n  msg.statusCode = 400;\n  msg.payload = { error: \"mode must be friend, identity, lost or checkin\" };\n  return msg;\n}\nconst tags = global.get(\"tags\") || {};\n// ...tags[tagId] keeps what we knew (e.g. battery), then the new mode and when it changed.\ntags[tagId] = { ...(tags[tagId] || {}), tagId: tagId, mode: mode, updated: Date.now() };\nglobal.set(\"tags\", tags);\nconst profiles = global.get('nfcProfiles') || [];\nglobal.set('nfcProfiles', profiles.map(d => d.tagId === tagId ? { ...d, status: mode === 'lost' ? 'lost' : 'normal' } : d));\nmsg.payload = tags[tagId];\nreturn msg;",
     "outputs": 1,
     "noerr": 0,
     "x": 420,
@@ -354,7 +354,7 @@
     "type": "function",
     "z": "gfd_nfc_tab",
     "name": "Look up tag and record one meeting",
-    "func": "// Source of the Function node in flows.json. Keep the exported flow in sync.\n// Classroom LAN demo: \"me\" is a selected demo identity, NOT authenticated login.\nconst body = msg.payload || {};\nconst fail = (status, error) => { msg.statusCode = status; msg.payload = { error }; return msg; };\nif (!Number.isInteger(body.me) || !Number.isInteger(body.myDogId) ||\n    typeof body.scannedTagId !== 'string' || !/^GFD-[A-Z0-9]{4,32}$/.test(body.scannedTagId) ||\n    typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,100}$/.test(body.requestId)) {\n  return fail(400, 'Invalid scan request.');\n}\n// Seed profiles are installed by the Inject node; unknown tags are never invented.\nconst dogs = global.get('nfcProfiles') || [];\nconst mine = dogs.find(d => d.id === body.myDogId && d.ownerId === body.me);\nconst other = dogs.find(d => d.tagId === body.scannedTagId);\nif (!mine) return fail(403, 'This dog is not registered for the selected demo identity.');\nif (!other) return fail(404, 'This NFC tag is not registered.');\nif (mine.ownerId === other.ownerId) return fail(409, 'This is your own dog tag.');\nconst state = global.get('nfcState') || { requests: {}, pairs: {}, next: 1 };\nconst requestKey = body.me + ':' + body.requestId;\nconst previous = state.requests[requestKey];\nif (previous) {\n  if (previous.myDogId !== mine.id || previous.tagId !== other.tagId) return fail(409, 'Request ID was already used for another scan.');\n  msg.payload = { ...previous.result, duplicate: true }; return msg;\n}\nconst now = Date.now();\nconst pairKey = [mine.id, other.id].sort((a, b) => a - b).join(':');\nconst pair = state.pairs[pairKey] || { count: 0, at: 0 };\n// Reading the same pair again within 30 seconds returns the existing meeting.\nconst duplicate = now - pair.at < 30000;\nif (!duplicate) {\n  pair.count += 1; pair.at = now; pair.id = 'NFC-' + now + '-' + state.next++;\n  state.pairs[pairKey] = pair;\n}\n// Explicit public fields: never send private configuration or credentials.\nconst { id, name, breed, age, tagId, ownerName, status, vaccineValidUntil } = other;\nconst result = { dog: { id, name, breed, age, tagId, ownerName, status, vaccineValidUntil },\n  interactionId: pair.id, meetCount: pair.count, duplicate };\nstate.requests[requestKey] = { myDogId: mine.id, tagId: other.tagId, result };\n// Keep a bounded retry ledger for the classroom prototype.\nconst keys = Object.keys(state.requests);\nkeys.slice(0, Math.max(0, keys.length - 1000)).forEach(k => delete state.requests[k]);\nglobal.set('nfcState', state);\nif (!duplicate) {\n  const messages = global.get('messages') || [];\n  messages.push({ id: pair.id, kind: 'meet', from: mine.ownerId, to: other.ownerId,\n    dogIds: [mine.id, other.id], meetCount: pair.count,\n    text: mine.name + ' met ' + other.name + ' · puzzle ' + Math.min(pair.count, 4) + '/4',\n    ts: now, time: new Date(now).toTimeString().slice(0, 5) });\n  global.set('messages', messages.slice(-500));\n}\nmsg.payload = result;\nreturn msg;\n",
+    "func": "// Source of the Function node in flows.json. Keep the exported flow in sync.\n// Classroom LAN demo: \"me\" is a selected demo identity, NOT authenticated login.\nconst body = msg.payload || {};\nconst fail = (status, error) => { msg.statusCode = status; msg.payload = { error }; return msg; };\nif (!Number.isInteger(body.me) || !Number.isInteger(body.myDogId) ||\n    typeof body.scannedTagId !== 'string' || !/^GFD-[A-Z0-9]{4,32}$/.test(body.scannedTagId) ||\n    typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,100}$/.test(body.requestId)) {\n  return fail(400, 'Invalid scan request.');\n}\n// Seed profiles are installed by the Inject node; unknown tags are never invented.\nconst dogs = global.get('nfcProfiles') || [];\nconst mine = dogs.find(d => d.id === body.myDogId && d.ownerId === body.me);\nconst other = dogs.find(d => d.tagId === body.scannedTagId);\nif (!mine) return fail(403, 'This dog is not registered for the selected demo identity.');\nif (!other) return fail(404, 'This NFC tag is not registered.');\nif (mine.ownerId === other.ownerId) return fail(409, 'This is your own dog tag.');\n// W7: the existing mode endpoint is also the source of the latest Lost/Normal status.\nconst savedTag = (global.get('tags') || {})[other.tagId];\nconst currentStatus = savedTag ? (savedTag.mode === 'lost' ? 'lost' : 'normal') : other.status;\nconst state = global.get('nfcState') || { requests: {}, pairs: {}, next: 1 };\nconst requestKey = body.me + ':' + body.requestId;\nconst previous = state.requests[requestKey];\nif (previous) {\n  if (previous.myDogId !== mine.id || previous.tagId !== other.tagId) return fail(409, 'Request ID was already used for another scan.');\n  msg.payload = { ...previous.result, dog: { ...previous.result.dog, status: currentStatus }, duplicate: true }; return msg;\n}\nconst now = Date.now();\nconst pairKey = [mine.id, other.id].sort((a, b) => a - b).join(':');\nconst pair = state.pairs[pairKey] || { count: 0, at: 0 };\n// Reading the same pair again within 30 seconds returns the existing meeting.\nconst duplicate = now - pair.at < 30000;\nif (!duplicate) {\n  pair.count += 1; pair.at = now; pair.id = 'NFC-' + now + '-' + state.next++;\n  state.pairs[pairKey] = pair;\n}\n// Explicit public fields: never send private configuration or credentials.\nconst { id, name, breed, age, tagId, ownerName, vaccineValidUntil } = other;\nconst status = currentStatus;\nconst result = { dog: { id, name, breed, age, tagId, ownerName, status, vaccineValidUntil },\n  interactionId: pair.id, meetCount: pair.count, duplicate };\nstate.requests[requestKey] = { myDogId: mine.id, tagId: other.tagId, result };\n// Keep a bounded retry ledger for the classroom prototype.\nconst keys = Object.keys(state.requests);\nkeys.slice(0, Math.max(0, keys.length - 1000)).forEach(k => delete state.requests[k]);\nglobal.set('nfcState', state);\nif (!duplicate) {\n  const messages = global.get('messages') || [];\n  messages.push({ id: pair.id, kind: 'meet', from: mine.ownerId, to: other.ownerId,\n    dogIds: [mine.id, other.id], meetCount: pair.count,\n    text: mine.name + ' met ' + other.name + ' · puzzle ' + Math.min(pair.count, 4) + '/4',\n    ts: now, time: new Date(now).toTimeString().slice(0, 5) });\n  global.set('messages', messages.slice(-500));\n}\nmsg.payload = result;\nreturn msg;\n",
     "outputs": 1,
     "x": 550,
     "y": 180,
@@ -371,6 +371,45 @@
     "name": "JSON result",
     "x": 850,
     "y": 180,
+    "wires": []
+  },
+  {
+    "id": "gfd_found_in",
+    "type": "http in",
+    "z": "gfd_nfc_tab",
+    "name": "Mark scanned dog Found",
+    "url": "/gfd/interactions/found",
+    "method": "post",
+    "x": 150,
+    "y": 320,
+    "wires": [
+      [
+        "gfd_found_fn"
+      ]
+    ]
+  },
+  {
+    "id": "gfd_found_fn",
+    "type": "function",
+    "z": "gfd_nfc_tab",
+    "name": "Sync Found status",
+    "func": "// W7: validate a server-confirmed scan before marking the scanned dog Found.\n// Demo identities are not production authentication.\nconst b = msg.payload || {};\nconst fail = (code, error) => { msg.statusCode = code; msg.payload = { error }; return msg; };\nconst dogs = global.get('nfcProfiles') || [];\nconst dog = dogs.find(d => d.id === b.dogId);\nconst requests = (global.get('nfcState') || {}).requests || {};\nconst scan = Object.entries(requests).find(([key, value]) => key.startsWith(b.me + ':') &&\n  value.result.interactionId === b.interactionId && value.result.dog.id === b.dogId);\nif (!Number.isInteger(b.me) || !dog || !scan) return fail(403, 'Scan this dog tag before marking it Found.');\nconst tags = global.get('tags') || {};\nconst previous = tags[dog.tagId];\nconst wasLost = previous ? previous.mode === 'lost' : dog.status === 'lost';\nif (wasLost) {\n  tags[dog.tagId] = { ...previous, tagId: dog.tagId, mode: 'identity', updated: Date.now() };\n  global.set('tags', tags);\n  const messages = global.get('messages') || [];\n  const ts = Date.now();\n  messages.push({ id: 'FOUND-' + dog.id + '-' + ts, kind: 'found', from: b.me, to: dog.ownerId,\n    text: dog.name + ' was marked Found', ts, time: new Date(ts).toTimeString().slice(0, 5) });\n  global.set('messages', messages.slice(-500));\n}\nglobal.set('nfcProfiles', dogs.map(d => d.id === dog.id ? { ...d, status: 'normal' } : d));\nmsg.payload = { dogId: dog.id, tagId: dog.tagId, status: 'normal' };\nreturn msg;\n",
+    "outputs": 1,
+    "x": 400,
+    "y": 320,
+    "wires": [
+      [
+        "gfd_found_out"
+      ]
+    ]
+  },
+  {
+    "id": "gfd_found_out",
+    "type": "http response",
+    "z": "gfd_nfc_tab",
+    "name": "Found response",
+    "x": 650,
+    "y": 320,
     "wires": []
   }
 ]

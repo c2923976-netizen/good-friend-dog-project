@@ -68,6 +68,25 @@ signing and an NFC-capable physical iPhone.
 
 ## Scope and privacy
 
+Tap displays a red Lost card only for a scanned dog whose status is lost. Its only
+action is Found: POST `/gfd/interactions/found` validates the caller's recorded
+scan, then changes the registry and tag mode to normal/identity. A failed request
+leaves the card visible. Inbox polling includes current dog statuses so the owner
+and other connected clients update their cached profiles and active dog mode.
+Found notifications use the existing owner inbox; repeated Found calls while
+already normal do not create another notification. This remains a classroom demo,
+not proof of physical recovery or authenticated ownership. Restart Node-RED.
+
+Lost/Normal status now follows the existing tag-mode endpoint. Setting Lost or
+Normal in My Dog updates the server's NFC registry; each scan also checks the
+latest saved mode (including duplicate scans). Tap shows a red Lost notice and
+red rings; the result detail retains its Lost badge. No NFC tag rewrite is needed.
+My Dog displays Status synced only after the mode request succeeds. Failed/offline
+changes retry while this App session is alive after reconnecting to the same server
+and identity. Pending changes do not survive closing/reloading the App; select the
+desired status again after reopening. Existing mode endpoints remain classroom
+demo APIs, not authenticated owner-only controls. Restart Node-RED for this update.
+
 This is a classroom LAN prototype. Existing "I am" selection is NOT authentication;
 do not expose these APIs or the editor directly to the public internet. The scan
 endpoint has no profile-edit operation and returns only selected public fields.

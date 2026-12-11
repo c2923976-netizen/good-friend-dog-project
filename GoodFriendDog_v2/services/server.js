@@ -85,3 +85,6 @@ export function postTagMode(base, tagId, mode) { // 告诉服务器狗牌模式
 export function postNfcScan(base, body) {
   return post(base + "/gfd/interactions/scan", body);
 }
+export function postNfcFound(base, body) {
+  return post(base + "/gfd/interactions/found", body);
+}

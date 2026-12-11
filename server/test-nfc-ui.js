@@ -10,6 +10,7 @@ const poll = source.slice(source.indexOf('async function pollServer()'), source.
 const dog = { id: 2, name: 'Mochi', ownerName: 'Ma Wenjun' };
 const result = { dog, interactionId: 'NFC-test', meetCount: 1 };
 const context = vm.createContext({
+    syncPendingModes: () => {},
   tag: { activeDogId: 1, meets: {}, chats: {}, unread: {}, alerts: [], recent: [], lastMet: {}, server: { me: 1, status: 'online', online: [] } },
   openChatId: null, serverSince: 1,
   cacheNfcDog: value => value, getMyDog: () => ({ name: 'Lucky' }), now: () => '12:00',
@@ -18,6 +19,46 @@ const context = vm.createContext({
 });
 vm.runInContext('function update(changes) { tag = { ...tag, ...changes }; } function withAlert(alert) { return [alert, ...tag.alerts]; }\n' + apply + '\n' + poll, context);
 async function main() {
+  let rejectLostTest = false;
+  const lostRequests = [];
+  const lostContext = vm.createContext({
+    tag: { server: { status: 'online', url: 'http://server' }, alerts: [] },
+    FRIENDS: [{ id: 2, name: 'Mochi', tagId: 'GFD-7A21', ownerName: 'Ma Wenjun', status: 'normal' }],
+    now: () => '12:00',
+    postTagMode: async (...args) => { lostRequests.push(args); if (rejectLostTest) throw Error('network'); },
+  });
+  vm.runInContext('function update(x) { tag = {...tag, ...x}; } function withAlert(x) { return [x, ...tag.alerts]; } function cacheNfcDog(x) { FRIENDS[0] = x; }\n' +
+    source.slice(source.indexOf('let lostTestRunning ='), source.indexOf('export function friendFound')).replace('export async function', 'async function'), lostContext);
+  await lostContext.friendGoesLost();
+  assert.deepEqual(lostRequests[0], ['http://server', 'GFD-7A21', 'lost']);
+  assert.equal(lostContext.FRIENDS[0].status, 'lost');
+  assert.match(lostContext.tag.lostTestMessage, /Mochi.*synced.*GFD-7A21/);
+  rejectLostTest = true;
+  await lostContext.friendGoesLost();
+  assert.equal(lostContext.tag.alerts.length, 1);
+  assert.match(lostContext.tag.lostTestMessage, /Could not sync/);
+  lostContext.tag.server.status = 'off';
+  await lostContext.friendGoesLost();
+  assert.equal(lostRequests.length, 2);
+  assert.match(lostContext.tag.lostTestMessage, /Connect the server/);
+  console.log('PASS: Settings Lost test syncs selected tag before alert; failed/offline tests do not claim success.');
+  let failMode = true;
+  const sentModes = [];
+  const modeContext = vm.createContext({ tag: { tagId: 'GFD-7A21', server: { url: 'http://server', me: 2, status: 'offline' } },
+    postTagMode: async (base, id, mode) => { sentModes.push(mode); if (failMode) throw Error('offline'); } });
+  vm.runInContext('function update(changes) { tag = { ...tag, ...changes }; }\n' +
+    source.slice(source.indexOf('const pendingModes ='), source.indexOf('function applyMode(')), modeContext);
+  vm.runInContext('pendingModes.set("2:GFD-7A21", {base:"http://server",me:2,tagId:"GFD-7A21",mode:"lost"})', modeContext);
+  await modeContext.syncPendingModes();
+  assert.equal(sentModes.length, 0);
+  modeContext.tag.server.status = 'online';
+  await modeContext.syncPendingModes();
+  assert.equal(modeContext.tag.statusSync, 'pending');
+  failMode = false;
+  await modeContext.syncPendingModes();
+  assert.equal(modeContext.tag.statusSync, 'synced');
+  assert.equal(vm.runInContext('pendingModes.size', modeContext), 0);
+  console.log('PASS: offline status queue, failed sync retention and reconnect retry.');
   assert.equal(context.applyNfcMeeting(result, 1).id, 2);
   assert.equal(context.tag.alerts[0].kind, 'meet');
   assert.equal(context.tag.justMet, 2);
@@ -104,6 +145,20 @@ async function main() {
   await nodes(tree).find(n => n.props?.title === 'Scan').props.onPress();
   assert.equal(scans, 3); // Failure recovery reads NFC again, never resubmits the old tag.
   assert.equal(nodes(render()).find(n => n.type === 'PuzzleDogs').props.joined, true);
+  dog.status = 'lost';
+  tree = render();
+  assert.equal(nodes(tree).find(n => n.type === 'PulseRings').props.color, '#FF453A');
+  assert.ok(nodes(tree).find(n => n.props?.accessibilityLabel === 'Mark scanned dog Found'));
+  modules['../services/server'].postNfcFound = async () => { throw Error('Network unavailable'); };
+  await nodes(tree).find(n => n.props?.accessibilityLabel === 'Mark scanned dog Found').props.onPress();
+  assert.equal(dog.status, 'lost');
+  modules['../services/server'].postNfcFound = async () => ({ dogId: 2, status: 'normal' });
+  modules['../data/tagSimulator'].applyNfcStatus = status => { dog.status = status.status; };
+  await nodes(render()).find(n => n.props?.accessibilityLabel === 'Mark scanned dog Found').props.onPress();
+  assert.equal(dog.status, 'normal');
+  dog.status = 'normal';
+  assert.equal(nodes(render()).some(n => n.props?.accessibilityLabel === 'Mark scanned dog Found'), false);
+  assert.equal(nodes(render()).find(n => n.type === 'PulseRings').props.color, '#30D158');
   console.log('PASS: NFC reader mode, decoded tag, cleanup, meeting banner/chat/unread/puzzle, retry and inbox deduplication.');
   console.log('PASS: actual TapScreen asynchronous success rendering, green rings, joined puzzle, dog-card navigation and Scan again reset.');
 }

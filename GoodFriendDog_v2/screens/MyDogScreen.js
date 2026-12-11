@@ -249,6 +249,9 @@ export default function MyDogScreen({ navigation }) { // 整个 My Dog 页 次 �
         <PopIn delay={100}>
           {/* 开关丢失, 调用 changeStatus 敲敲敲 */}
           <StatusSwitch lost={lost} onChange={changeStatus} />
+          {tag.statusSyncTagId === tag.tagId && tag.statusSync ? <Text style={{ color: tag.statusSync === "synced" ? "#248A3D" : "#8A8A8E", textAlign: "center" }}>
+            {tag.statusSync === "synced" ? "Status synced" : "Status not synced yet — connect to server"}
+          </Text> : null}
           {/* 狗迷路了,豆豆豆腐 My Dog 红色明显保持红色( 团队反馈, 2026年12月: 离开红色 Lost)
               屏幕, My Dog 不再丢失。 打开 = = 返回到丢失屏幕, 找到 = 离开 丢失。 */}
           {lost ? ( // 此红卡仅在丢失时绘制
