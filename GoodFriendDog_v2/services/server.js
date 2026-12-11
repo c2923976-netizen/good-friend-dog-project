@@ -42,7 +42,10 @@ async function call(url, options, ms) { // 带时间限制的调取
   try { // 最下面的,总是清理干净
     const response = await fetch(url, { ...options, signal: controller.signal }); // 发送请求,与取消开关连接
     // OK = 状态 200-299。 任何其他(或)其他(或)任何(或)其他(或)其他(或)其他(或)其他(或)其他(或)其他(或)其他(e.g400"错误请求",404"未找到") 算作失败,我...,我...,我...,我...,我...,我
-    if (!response.ok) throw new Error("Server answered " + response.status);
+    if (!response.ok) {
+      const problem = await response.json().catch(() => ({}));
+      throw new Error(problem.error || "Server answered " + response.status);
+    }
     return await response.json(); // 将回答文本转换为对象
   } finally {
     // 在每个情况中最后运行 最终运行( 成功或错误): 停止计时器, 以便它以后不开火
@@ -76,4 +79,12 @@ export function fetchInbox(base, me, since) { // 收到我的新留言
 // encodeURIComponent 使狗牌标识在地址内的安全标识。
 export function postTagMode(base, tagId, mode) { // 告诉服务器狗牌模式
   return post(base + "/gfd/tag/" + encodeURIComponent(tagId) + "/mode", { mode: mode }); // POST { 模式} 到该狗牌地址
+}
+
+// W7: POST JSON, then await the server's confirmed meeting.
+export function postNfcScan(base, body) {
+  return post(base + "/gfd/interactions/scan", body);
+}
+export function postNfcFound(base, body) {
+  return post(base + "/gfd/interactions/found", body);
 }

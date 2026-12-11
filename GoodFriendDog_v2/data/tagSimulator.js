@@ -1,3 +1,4 @@
+import { cacheNfcDog } from "./mock";
 // data/tagSimulator.js — 实体狗牌就绪前使用的虚拟狗牌。
 //
 // App 通过这些函数与虚拟狗牌交互，将来会沿用这些接口连接 Node-RED（W7）：
@@ -188,6 +189,7 @@ export function getTag() { // 屏幕调用此屏幕读取狗牌
 // 演示文稿,但这意味着关闭的屏幕留在列表中。
 export function onTagChange(callback) { // 屏幕标记上显示更改
   listeners.push(callback); // 记住屏幕的函数屏幕
+  return () => { const index = listeners.indexOf(callback); if (index >= 0) listeners.splice(index, 1); };
 }
 
 // 将当前时间格式化为 "HH:MM"
@@ -258,6 +260,28 @@ export function moveDog(seconds) { // 幸运的一步步
 // 发送模式到标记处: 其光( 和丢失的单词) 更改真实标记
 // 模式代号( 朋友 身份 失踪 检查 )。 出去 : 什么都没有。
 // 私人助手( 无导出): 它不检查丢失规则 ; setMode / setStatus 这样做。
+const pendingModes = new Map();
+let syncingModes = false;
+// W7: serialize writes, retain failed changes, and retry when the server reconnects.
+async function syncPendingModes() {
+  if (syncingModes || tag.server.status !== "online") return;
+  syncingModes = true;
+  try {
+    for (const [key, change] of pendingModes) {
+      if (change.base && change.base !== tag.server.url || change.me !== tag.server.me) continue;
+      const base = change.base || tag.server.url;
+      change.base = base;
+      try {
+        await postTagMode(base, change.tagId, change.mode);
+        if (pendingModes.get(key) === change) pendingModes.delete(key);
+        if (tag.tagId === change.tagId) update({ statusSync: pendingModes.has(key) ? "pending" : "synced" });
+      } catch {
+        if (tag.tagId === change.tagId) update({ statusSync: "pending" }, "Status not synced yet; reconnect to retry");
+        break;
+      }
+    }
+  } finally { syncingModes = false; }
+}
 function applyMode(modeId) { // 将狗牌的外观更改为模式
   // 查找模式的标签和单词 TAG_MODES (mock.js和它的光芒, MODE_LOOK
   const mode = TAG_MODES.find((m) => m.id === modeId); // 模式的狗牌和狗牌单词
@@ -268,10 +292,10 @@ function applyMode(modeId) { // 将狗牌的外观更改为模式
   );
   // 服务器 : 也告诉服务器, 因此真实狗牌 (ESP32C3) 可以从服务器上读取它的新模式。
   // tag.tagId 狗的狗牌显示(每只狗都有自己的狗牌). 抓获 = 如果它失败了, 只需登录它。
-  if (tag.server.status === "online") { // 仅在服务器连接时
-    const tagId = tag.tagId; // 显示中的狗狗牌
-    postTagMode(tag.server.url, tagId, modeId).catch(() => update({}, "Server did not get the mode for " + tagId)); // 发送模式; 失败时写入日志行
-  }
+  const key = tag.server.me + ":" + tag.tagId;
+  pendingModes.set(key, { base: tag.server.url, me: tag.server.me, tagId: tag.tagId, mode: modeId });
+  update({ statusSync: "pending", statusSyncTagId: tag.tagId });
+  syncPendingModes();
 }
 
 // 将标记置于四个模式中( 四个模式中) 的一个( )My Dog ),标记,标记演示,会议,报到),我问,我问,你问,你问,我问,你问,你问,我问,你问,
@@ -639,6 +663,7 @@ async function pollServer() { // 任何消息吗? 请求服务器
   const firstLoad = serverSince === 0; // = 古老历史:没有旗帜
   try { // 请求可能失败(无网络)
     const answer = await fetchInbox(s.url, s.me, serverSince); // 等待服务器的回复服务器的答案
+    (answer.dogStatuses || []).forEach(applyNfcStatus);
     // 从当前值开始, 并为每次变化( 位置上不改变) 创建新对象( 从未改变) Name Name
     let chats = tag.chats; // 当前聊天
     let unread = tag.unread; // 当前未读计数
@@ -651,13 +676,22 @@ async function pollServer() { // 任何消息吗? 请求服务器
       const other = mine ? m.to : m.from; // 聊天的另一方的人
       const person = chatPerson(other); // 发现谁,物,
       if (!person) return; // 此应用程序不知道的人: 跳过
+      // Both phones derive puzzle progress from the server's meeting event.
+      if (m.kind === "meet" && Array.isArray(m.dogIds) && m.dogIds.includes(tag.activeDogId)) {
+        const friendDogId = m.dogIds.find(id => id !== tag.activeDogId);
+        if (friendDogId != null) tag = { ...tag, meets: { ...tag.meets, [friendDogId]: m.meetCount } };
+        changed = true;
+      }
       const list = chats[other] || []; // 聊天的留言到现在为止
       if (list.some((x) => x.id === m.id)) return; // 已在聊天中( 我自己的留言会回) 汤 汤 汤 汤 汤
-      chats = { ...chats, [other]: [...list, { id: m.id, from: mine ? "me" : "them", text: m.text, time: m.time }] }; // 添加信件到该聊天点(新对象)
+      chats = { ...chats, [other]: [...list, { id: m.id, from: m.kind === "meet" ? "event" : mine ? "me" : "them", text: m.text, time: m.time }] }; // 添加信件到该聊天点(新对象)
       // 他们的讯息和聊天内容不在屏幕上:未读+1, 以及标语(并非为旧历史)
       if (!mine && openChatId !== other) {
         unread = { ...unread, [other]: (unread[other] || 0) + 1 }; // 聊天中未读的一则
-        if (!firstLoad) alerts = [{ id: Date.now() + Math.random(), kind: "chat", friendId: other, title: person.ownerName, text: m.text, time: m.time }, ...alerts]; // 横幅, 仅用于真正新消息
+        if (!firstLoad) alerts = [{ id: m.id, kind: m.kind === "meet" ? "meet" : "chat", friendId: other,
+          title: m.kind === "meet" ? m.text.split(" · puzzle ")[0] + " 🐾" : person.ownerName,
+          text: m.kind === "meet" ? "Meeting saved · puzzle " + Math.min(m.meetCount, 4) + "/4" : m.text,
+          time: m.time }, ...alerts]; // W7: show real meeting events on the other phone too.
       }
       recent = [other, ...recent.filter((id) => id !== other)]; // 此聊天会向上移动
       changed = true; // 记得重拖
@@ -668,6 +702,7 @@ async function pollServer() { // 任何消息吗? 请求服务器
     if (changed || onlineChanged || s.status !== "online") {
       update({ chats, unread, alerts, recent, server: { ...tag.server, status: "online", online: answer.online } }, s.status !== "online" ? "Server back online" : undefined); // 全部保存; 只在重新上网时才登录
     }
+    syncPendingModes();
   } catch (e) { // 请求失败请求请求失败
     // 无答复()Wi-Fi 下楼,笔记本电脑睡觉... : 显示“ 离线” 一次; 计时器一直在尝试
     if (tag.server.status === "online") update({ server: { ...tag.server, status: "offline", online: [] } }, "Server not reachable");
@@ -765,8 +800,20 @@ export function someoneTapsLostTag() { // 样表:陌生人发现,幸运
 
 // 朋友的狗不见了, 主人报告, 每一个朋友都得到警告, 朋友的狗不见了, 朋友的狗不见了,
 // (如信息通知;设置, 丢失狗可以关闭它) W7 中 Node-RED 发送它。
-export function friendGoesLost() { // 演示文: 朋友的狗丢失
+let lostTestRunning = false;
+export async function friendGoesLost() { // W7: test the same server status that NFC reads.
+  if (lostTestRunning) return;
+  if (tag.server.status !== "online") {
+    update({ lostTestMessage: "Connect the server before testing Lost with NFC." });
+    return;
+  }
   const friend = FRIENDS[Math.floor(Math.random() * FRIENDS.length)]; // 随机选择朋友
+  if (!friend) return;
+  lostTestRunning = true;
+  update({ lostTestMessage: "Syncing " + friend.name + " to Lost…" });
+  try {
+    await postTagMode(tag.server.url, friend.tagId, "lost");
+    cacheNfcDog({ ...friend, status: "lost" });
   const alert = { // 红色的迷路狗旗帜
     id: Date.now(), // 独独id id id
     kind: "lost", // 迷路狗警报
@@ -775,7 +822,11 @@ export function friendGoesLost() { // 演示文: 朋友的狗丢失
     text: friend.ownerName + ": last seen near Parco Sempione. Please keep an eye out!", // 主人的消息
     time: now(), // 发生时
   };
-  update({ lostFriend: friend.id, alerts: withAlert(alert) }, friend.name + " reported lost (alert received)"); // 记得丢失的狗 + 显示横幅
+  update({ lostFriend: friend.id, alerts: withAlert(alert),
+    lostTestMessage: friend.name + " is Lost — synced. Scan " + friend.tagId + "." }, friend.name + " Lost test synced");
+  } catch {
+    update({ lostTestMessage: "Could not sync Lost. Check the server and try again." });
+  } finally { lostTestRunning = false; }
 }
 
 // 发现朋友的狗(我从红牌上找到的X丢失牌牌):卡片消失,
@@ -810,3 +861,52 @@ export function setBattery(level) { // 狗牌报告电池级
 // 启动: 如果在.env 中设置地址( 地址)EXPO_PUBLIC_SERVER_URL),即时连接到服务器。
 // connectServer 自动:应用程序即时打开,聊天时间稍晚一点。
 if (DEFAULT_SERVER) connectServer(DEFAULT_SERVER, DEFAULT_ME);
+
+// Only server-confirmed scans update the UI; no random dog and no hardware command.
+export function applyNfcStatus(result) {
+  // W7: update shared data without sending another mode request back to the server.
+  if (!result || !["lost", "normal"].includes(result.status)) return;
+  if ([...pendingModes.values()].some(change => change.tagId === result.tagId && change.me === tag.server.me)) return;
+  const friend = FRIENDS.find(d => d.id === result.dogId);
+  if (friend && friend.status !== result.status) cacheNfcDog({ ...friend, status: result.status });
+  const owned = tag.dogs.find(d => d.id === result.dogId && d.tagId === result.tagId);
+  const nextMode = result.status === "lost" ? "lost" : "identity";
+  const modeState = { mode: nextMode, screen: TAG_MODES.find(m => m.id === nextMode).screen, ...MODE_LOOK[nextMode] };
+  const changes = { dogs: tag.dogs.map(d => d === owned && d.status !== result.status ? { ...d, status: result.status,
+    state: d.state ? { ...d.state, ...modeState, lostTaps: result.status === "normal" ? [] : d.state.lostTaps } : d.state } : d) };
+  if (owned && tag.activeDogId === owned.id && owned.status !== result.status) {
+    const mode = result.status === "lost" ? "lost" : "identity";
+    Object.assign(changes, { mode, screen: TAG_MODES.find(m => m.id === mode).screen,
+      ...MODE_LOOK[mode], lostTaps: result.status === "normal" ? [] : tag.lostTaps });
+  }
+  if (tag.lostFriend === result.dogId && result.status === "normal") changes.lostFriend = null;
+  if (friend?.status !== result.status || owned?.status !== result.status || changes.lostFriend === null) update(changes);
+}
+export function applyNfcMeeting(result, scanningDogId) {
+  if (!result?.dog || !Number.isInteger(result.dog.id) || !result.interactionId || !Number.isInteger(result.meetCount)) {
+    throw new Error("The server returned an invalid meeting. Please restart the updated Node-RED server.");
+  }
+  const dog = cacheNfcDog(result.dog);
+  if (tag.activeDogId !== scanningDogId) throw new Error("Your active dog changed. Please scan again.");
+  const seen = tag.nfcInteractions || [];
+  if (seen.includes(result.interactionId)) return dog;
+  const meets = { ...tag.meets, [dog.id]: result.meetCount };
+  // W7: use the server interaction ID for both the immediate UI and inbox replay.
+  const text = getMyDog().name + " met " + dog.name + " · puzzle " + Math.min(result.meetCount, 4) + "/4";
+  const list = tag.chats[dog.id] || [];
+  const alreadyReceived = list.some(message => message.id === result.interactionId);
+  const chats = alreadyReceived ? tag.chats : { ...tag.chats, [dog.id]: [...list,
+    { id: result.interactionId, from: "event", text, time: now() }] };
+  const unread = alreadyReceived || openChatId === dog.id ? tag.unread :
+    { ...tag.unread, [dog.id]: (tag.unread[dog.id] || 0) + 1 };
+  const alert = { id: result.interactionId, kind: "meet", friendId: dog.id,
+    title: getMyDog().name + " met " + dog.name + " 🐾",
+    text: "Meeting saved · puzzle " + Math.min(result.meetCount, 4) + "/4", time: now() };
+  update({ meets, nfcInteractions: [...seen, result.interactionId].slice(-100),
+    chats, unread, justMet: dog.id,
+    alerts: tag.alerts.some(item => item.id === result.interactionId) ? tag.alerts : withAlert(alert),
+    lastMet: { ...tag.lastMet, [dog.id]: "today " + now() },
+    recent: [dog.id, ...tag.recent.filter(id => id !== dog.id)]
+  }, "NFC meeting saved: " + result.interactionId);
+  return dog;
+}

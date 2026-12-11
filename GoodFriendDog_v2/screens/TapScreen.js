@@ -15,11 +15,11 @@
 // iOS STYLE (Dec 2026, 团队请求) : 此屏幕保持黑色( 黑色) 如 iOS 暗模式:纯黑页, 黑白模式: 纯黑页, 黑白模式: 纯黑页, 黑 模式: 纯黑 黑 模式:
 // 结果是的暗灰色 (# 1C1C1E) 组列, 白色文本, 灰色 (# 8E8E93) 次要文本。
 // 圆形圆形为平坦的橙色圆形(无梯度,无发光)。
-import { useState } from "react"; // useState =屏幕的内存
+import { useEffect, useRef, useState } from "react"; // useState =屏幕的内存
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"; // 构建构件
 import { theme } from "../theme"; // 共享颜色和间距
 import { FRIENDS } from "../data/mock"; // 朋友狗(寻找扫描狗的名字和照片)
-import { scanNearbyTag } from "../data/tagSimulator"; // 假装读取附近狗牌
+import { getTag, activeDog, applyNfcMeeting, applyNfcStatus, onTagChange } from "../data/tagSimulator";
 import PillButton from "../components/PillButton"; // 大圆四重键
 import { PuzzleDogs } from "../components/Brand"; // 两只狗一起点击两只狗两只狗一起点击两
 // 脉冲 = 长长和长长和长发的雷达状环, 一遍又一遍。
@@ -27,15 +27,84 @@ import { PulseRings } from "../components/Motion";
 // 嗡嗡=使电话振动(在网上什么也不做)。
 import { buzz } from "../components/Haptics";
 
+import { AppState } from "react-native";
+import { readDogTag, cancelNfcScan } from "../services/nfcService";
+import { postNfcScan, postNfcFound } from "../services/server";
+
 export default function TapScreen({ navigation }) { // 屏幕; 导航打开其他屏幕
   // 空: 准备扫描; 对象 {id, { interactionId }}: 找到了狗牌
   const [scan, setScan] = useState(null);
+  const [phase, setPhase] = useState("ready");
+  const [error, setError] = useState("");
+  const [, refresh] = useState(0);
+  useEffect(() => onTagChange(() => refresh(n => n + 1)), []);
+  const operation = useRef(0);
+  const busy = useRef(false);
+  const stop = () => {
+    operation.current += 1;
+    cancelNfcScan();
+    setPhase("ready");
+  };
+  useEffect(() => {
+    const blur = navigation.addListener("blur", stop);
+    const state = AppState.addEventListener("change", value => { if (value === "background") stop(); });
+    return () => { blur(); state.remove(); operation.current += 1; cancelNfcScan(); };
+  }, [navigation]);
+
+  // W7: loading/error/data. Each press reads a fresh NFC tag before saving.
+  async function startScan() {
+    if (busy.current) return;
+    busy.current = true;
+    const token = ++operation.current;
+    setError(""); setScan(null);
+    try {
+      const state = getTag();
+      if (state.server.status !== "online") throw new Error("Connect the server in Settings first.");
+      const dogId = activeDog(state).id;
+      setPhase("scanning");
+      const origins = [new URL(state.server.url).origin];
+      const publicOrigin = process.env.EXPO_PUBLIC_NFC_ORIGIN;
+      if (publicOrigin) origins.push(new URL(publicOrigin).origin);
+      const scannedTagId = await readDogTag(origins);
+      if (token !== operation.current) return;
+      const currentState = getTag();
+      if (activeDog(currentState).id !== dogId || currentState.server.me !== state.server.me || currentState.server.url !== state.server.url) {
+        throw new Error("Your dog or server changed. Please scan again.");
+      }
+      setPhase("loading");
+      const result = await postNfcScan(state.server.url, {
+        myDogId: dogId, me: state.server.me, scannedTagId,
+        requestId: "scan-" + Date.now() + "-" + Math.random().toString(36).slice(2),
+      });
+      if (token !== operation.current) return;
+      const confirmedDog = applyNfcMeeting(result, dogId);
+      setScan({ id: confirmedDog.id, interactionId: result.interactionId });
+      setPhase("found"); buzz("success");
+    } catch (e) {
+      if (token === operation.current) { setError(e.message || "Could not scan this tag. Please try again."); setPhase("error"); }
+    } finally { busy.current = false; }
+  }
 
   // 一旦找到狗牌, 就会是真实的。
   const found = scan !== null;
   // 找到的狗,在扫描之前,我们还需要一个狗物件,我们用第一朋友,我们用一个狗物件
   // 是一个无害占位符( 找不到任何占位符, 则不显示)。
   const dog = found ? FRIENDS.find((f) => f.id === scan.id) : FRIENDS[0];
+  const lost = found && dog.status === "lost";
+  async function markScannedFound() {
+    if (busy.current || !lost) return;
+    busy.current = true;
+    setError(""); setPhase("savingFound");
+    try {
+      const { server } = getTag();
+      const result = await postNfcFound(server.url, { me: server.me, dogId: dog.id, interactionId: scan.interactionId });
+      if (result.dogId !== dog.id || result.status !== "normal") throw new Error("Could not confirm Found status.");
+      applyNfcStatus(result);
+      setPhase("found"); buzz("success");
+    } catch (e) {
+      setError(e.message || "Could not sync Found. Please try again."); setPhase("found");
+    } finally { busy.current = false; }
+  }
 
   // 劳尤特,从上到下:,
   // 1. 标题大标题“标记狗牌”(左对齐,例如 iOS).
@@ -55,7 +124,7 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
         <View style={styles.circleArea}>
           <View style={styles.ringsLayer}>
             {/* #30D158 = iOS 绿色深色;绿色;绿色;绿色;绿色; 绿色; 绿色; 绿色; 绿色; 绿色; theme.tint 品牌橙色 */}
-            <PulseRings color={found ? "#30D158" : theme.tint} size={250} fast={!found} />
+            <PulseRings color={lost ? "#FF453A" : found ? "#30D158" : theme.tint} size={250} fast={!found} />
           </View>
           <View style={styles.orb}>
             {/* 输入={found}:只发现狗牌后狗才会一起点击 */}
@@ -64,8 +133,15 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
         </View>
 
         {/* 状态线条: 找到绿狗名时, 灰色“ 准备”, 否则 */}
-        <Text style={found ? styles.statusFound : styles.statusReady}>
-          {found ? "✓ " + dog.name : "Ready"}
+        {lost ? <View style={styles.lostCard}>
+          <Text accessibilityRole="alert" style={styles.lostTitle}>! {dog.name} is lost</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Mark scanned dog Found"
+            disabled={phase === "savingFound"} onPress={markScannedFound} style={styles.foundButton}>
+            <Text style={styles.foundButtonText}>{phase === "savingFound" ? "Syncing…" : "✓ Found"}</Text>
+          </Pressable>
+        </View> : null}
+        <Text style={lost ? styles.statusLost : found ? styles.statusFound : styles.statusReady}>
+          {found ? "✓ " + dog.name : phase === "scanning" ? "Hold your phone near the NFC tag" : phase === "loading" ? "Loading dog profile…" : "Ready"}
         </Text>
 
         {/* 结果行, 仅当找到时 (“: null” = 表示没有其它的绘制 )。
@@ -86,6 +162,7 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
             <Image source={dog.photo} style={styles.resultPhoto} />
             <View style={styles.resultInfo}>
               <Text style={styles.resultName}>{dog.name}</Text>
+              {lost ? <Text style={styles.statusLost}>● Lost</Text> : null}
               <Text style={styles.resultSub}>{dog.breed}</Text>
             </View>
             <Text style={styles.arrow}>›</Text>
@@ -95,17 +172,15 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
         {/* 按钮。
             "Scan"问了附近狗的虚拟狗牌 并储存了答案在州,
             重新画出屏幕的“发现”外观,我看,我看 */}
-        {found ? ( // 找到 %“ 再次扫描” ; 尚未找到 %“ 扫描”
-          <PillButton title="Scan again" kind="outlineDark" onPress={() => setScan(null)} />
-        ) : (
-          <PillButton
-            title="Scan"
-            onPress={() => { // 扫描按钮被窃听
-              setScan(scanNearbyTag()); // 阅读附近狗牌并保持回答状态
-              buzz("success"); // 拼图狗一起点击:“成功”振动
-            }}
-          />
-        )}
+        {error ? <Text accessibilityRole="alert" style={styles.statusReady}>{error}</Text> : null}
+        {phase === "scanning" ? <PillButton title="Cancel" kind="outlineDark" onPress={stop} />
+          : phase === "loading" ? <Text style={styles.statusReady}>Saving the meeting…</Text>
+          : phase === "savingFound" ? null
+          : <>
+              {found ? <PillButton title="Scan again" kind="outlineDark" onPress={() => { setScan(null); setPhase("ready"); setError(""); }} />
+                : <PillButton title="Scan" onPress={() => startScan()} />}
+            </>}
+
       </View>
     </ScrollView>
   );
@@ -113,6 +188,10 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
 
 // STYLES( 雷达屏幕, 屏幕) iOS 色色)。
 const styles = StyleSheet.create({
+  lostCard: { backgroundColor: "#FF3B30", padding: 18, borderRadius: 14, gap: 14 },
+  lostTitle: { color: "white", fontSize: 20, fontWeight: "700" },
+  foundButton: { backgroundColor: "white", borderRadius: 24, paddingVertical: 10, paddingHorizontal: 22, alignSelf: "flex-start" },
+  foundButtonText: { color: "#FF3B30", fontSize: 17, fontWeight: "600" },
   screen: { flex: 1, backgroundColor: theme.black },
   // paddingTop 50 = 与其他屏幕的大标题相同的顶部空间。
   content: { padding: theme.space, paddingTop: 50, gap: 14 },
@@ -134,6 +213,7 @@ const styles = StyleSheet.create({
   // 状态文字 : iOS 准备时暗灰色 iOS 发现时暗色绿色色色
   statusReady: { textAlign: "center", fontSize: 15, color: "#8E8E93" },
   statusFound: { textAlign: "center", fontSize: 15, fontWeight: "600", color: "#30D158" },
+  statusLost: { textAlign: "center", fontSize: 15, fontWeight: "600", color: "#FF453A" },
   // 结果一行:照片、姓名/印记(缩写:1取中间间距)和一行“,”切换。
   // #1C1C1E = the iOS 黑色- 模式对卡卡的组式色; 半径 12 和 12 一样 iOS 组。
   resultCard: {

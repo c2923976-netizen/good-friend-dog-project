@@ -61,7 +61,7 @@ export const SYNC_RESULT = "synced"; // "synced"（已同步）或 "failed"（�
 // 朋友:狗碰到狗牌
 // 狗对象列表。 屏幕通过 ID 查找一个, e.g. FRIENDS.find((f) => f.id === 2) → Mochi.
 // 编号2、33、4 匹配键 tagSimulator.js (小吃,聊天, 玉米, lastMet...).
-export const FRIENDS = [ // 幸运的狗相遇
+export let FRIENDS = [ // 幸运的狗相遇
   {
     id: 2, // 摩知的身份证
     name: "Mochi", // 狗的名字狗的名字
@@ -140,7 +140,7 @@ export function addChatPerson(person) { // 记住新联系人新联系人
 // 以 id 查找聊天伙伴( 如果没有人有该 ID, 则返回未定义 )。
 // 首先是内置的人,然后是附加的接触。
 export function chatPerson(id) { // 由ID查寻某人
-  return CHAT_PEOPLE.find((p) => p.id === id) || addedPeople.find((p) => p.id === id);
+  return addedPeople.find((p) => p.id === id) || CHAT_PEOPLE.find((p) => p.id === id);
 }
 
 // 在线网络用户网络的聊天者图片(团队反馈,2026年12月:联系人必须显示所有者,而不是
@@ -176,3 +176,12 @@ export const CHECKINS = [ // 开始报到
   { id: 2, type: "vet", place: "Clinica Veterinaria Città Studi", sub: "Vet check-up · 20 Nov, 15:00", url: VET_URL }, // 兽医访问,有预订链接
   { id: 3, type: "walk", place: "Parco Lambro", sub: "Walk with Bobo · 15 Nov, 18:10", photos: [require("../assets/dogs/bobo.jpg")] }, // 和波波散步,一张照片,我拍了
 ];
+
+// Shared data source (W6S1): screens pass IDs, never whole profile objects.
+export function cacheNfcDog(profile) {
+  const old = FRIENDS.find(d => d.id === profile.id);
+  const dog = { ...old, ...profile, photo: old?.photo || require("../assets/dogs/new-dog.png"), gallery: old?.gallery || [] };
+  FRIENDS = [...FRIENDS.filter(d => d.id !== dog.id), dog];
+  addedPeople = [...addedPeople.filter(p => p.id !== dog.id), dog];
+  return dog;
+}
