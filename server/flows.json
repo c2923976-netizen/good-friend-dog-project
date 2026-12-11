@@ -16,7 +16,6 @@
     "y": 40,
     "wires": []
   },
-
   {
     "id": "gfd_ping_in",
     "type": "http in",
@@ -28,7 +27,11 @@
     "swaggerDoc": "",
     "x": 140,
     "y": 100,
-    "wires": [["gfd_ping_fn"]]
+    "wires": [
+      [
+        "gfd_ping_fn"
+      ]
+    ]
   },
   {
     "id": "gfd_ping_fn",
@@ -40,7 +43,11 @@
     "noerr": 0,
     "x": 390,
     "y": 100,
-    "wires": [["gfd_ping_out"]]
+    "wires": [
+      [
+        "gfd_ping_out"
+      ]
+    ]
   },
   {
     "id": "gfd_ping_out",
@@ -53,7 +60,6 @@
     "y": 100,
     "wires": []
   },
-
   {
     "id": "gfd_note_chat",
     "type": "comment",
@@ -75,7 +81,11 @@
     "swaggerDoc": "",
     "x": 150,
     "y": 200,
-    "wires": [["gfd_send_fn"]]
+    "wires": [
+      [
+        "gfd_send_fn"
+      ]
+    ]
   },
   {
     "id": "gfd_send_fn",
@@ -87,7 +97,11 @@
     "noerr": 0,
     "x": 390,
     "y": 200,
-    "wires": [["gfd_send_out"]]
+    "wires": [
+      [
+        "gfd_send_out"
+      ]
+    ]
   },
   {
     "id": "gfd_send_out",
@@ -111,7 +125,11 @@
     "swaggerDoc": "",
     "x": 150,
     "y": 260,
-    "wires": [["gfd_inbox_fn"]]
+    "wires": [
+      [
+        "gfd_inbox_fn"
+      ]
+    ]
   },
   {
     "id": "gfd_inbox_fn",
@@ -123,7 +141,11 @@
     "noerr": 0,
     "x": 420,
     "y": 260,
-    "wires": [["gfd_inbox_out"]]
+    "wires": [
+      [
+        "gfd_inbox_out"
+      ]
+    ]
   },
   {
     "id": "gfd_inbox_out",
@@ -136,7 +158,6 @@
     "y": 260,
     "wires": []
   },
-
   {
     "id": "gfd_note_tag",
     "type": "comment",
@@ -158,7 +179,11 @@
     "swaggerDoc": "",
     "x": 170,
     "y": 360,
-    "wires": [["gfd_mode_fn"]]
+    "wires": [
+      [
+        "gfd_mode_fn"
+      ]
+    ]
   },
   {
     "id": "gfd_mode_fn",
@@ -170,7 +195,11 @@
     "noerr": 0,
     "x": 420,
     "y": 360,
-    "wires": [["gfd_mode_out"]]
+    "wires": [
+      [
+        "gfd_mode_out"
+      ]
+    ]
   },
   {
     "id": "gfd_mode_out",
@@ -194,7 +223,11 @@
     "swaggerDoc": "",
     "x": 150,
     "y": 420,
-    "wires": [["gfd_tagget_fn"]]
+    "wires": [
+      [
+        "gfd_tagget_fn"
+      ]
+    ]
   },
   {
     "id": "gfd_tagget_fn",
@@ -206,7 +239,11 @@
     "noerr": 0,
     "x": 420,
     "y": 420,
-    "wires": [["gfd_tagget_out"]]
+    "wires": [
+      [
+        "gfd_tagget_out"
+      ]
+    ]
   },
   {
     "id": "gfd_tagget_out",
@@ -230,7 +267,11 @@
     "swaggerDoc": "",
     "x": 170,
     "y": 480,
-    "wires": [["gfd_batt_fn"]]
+    "wires": [
+      [
+        "gfd_batt_fn"
+      ]
+    ]
   },
   {
     "id": "gfd_batt_fn",
@@ -242,7 +283,11 @@
     "noerr": 0,
     "x": 440,
     "y": 480,
-    "wires": [["gfd_batt_out"]]
+    "wires": [
+      [
+        "gfd_batt_out"
+      ]
+    ]
   },
   {
     "id": "gfd_batt_out",
@@ -253,6 +298,79 @@
     "headers": {},
     "x": 690,
     "y": 480,
+    "wires": []
+  },
+  {
+    "id": "gfd_nfc_tab",
+    "type": "tab",
+    "label": "NFC Scan - W7 HTTP and JSON"
+  },
+  {
+    "id": "gfd_nfc_seed_in",
+    "type": "inject",
+    "z": "gfd_nfc_tab",
+    "name": "Initialise demo dog profiles (once)",
+    "props": [],
+    "once": true,
+    "onceDelay": 0.2,
+    "x": 200,
+    "y": 80,
+    "wires": [
+      [
+        "gfd_nfc_seed"
+      ]
+    ]
+  },
+  {
+    "id": "gfd_nfc_seed",
+    "type": "function",
+    "z": "gfd_nfc_tab",
+    "name": "Seed only when no profiles exist",
+    "func": "// Server-owned registry; edit here for classroom tags. No public write endpoint.\nif (!global.get(\"nfcProfiles\")) global.set(\"nfcProfiles\", [\n  {\n    \"id\": 1,\n    \"ownerId\": 1,\n    \"name\": \"Lucky\",\n    \"breed\": \"Shiba Inu\",\n    \"age\": \"3\",\n    \"tagId\": \"GFD-3F9C\",\n    \"ownerName\": \"Huanxu An\",\n    \"status\": \"normal\",\n    \"vaccineValidUntil\": \"Mar 2027\"\n  },\n  {\n    \"id\": 2,\n    \"ownerId\": 2,\n    \"name\": \"Mochi\",\n    \"breed\": \"Corgi\",\n    \"age\": 4,\n    \"tagId\": \"GFD-7A21\",\n    \"ownerName\": \"Ma Wenjun\",\n    \"status\": \"normal\",\n    \"vaccineValidUntil\": \"Jun 2027\"\n  },\n  {\n    \"id\": 3,\n    \"ownerId\": 3,\n    \"name\": \"Bobo\",\n    \"breed\": \"Poodle\",\n    \"age\": 2,\n    \"tagId\": \"GFD-2C08\",\n    \"ownerName\": \"Yu Haoyang\",\n    \"status\": \"normal\",\n    \"vaccineValidUntil\": \"Jan 2027\"\n  },\n  {\n    \"id\": 4,\n    \"ownerId\": 4,\n    \"name\": \"Coco\",\n    \"breed\": \"Golden Retriever\",\n    \"age\": 6,\n    \"tagId\": \"GFD-9B55\",\n    \"ownerName\": \"Peng Yanqiao\",\n    \"status\": \"normal\",\n    \"vaccineValidUntil\": \"Sep 2027\"\n  }\n]);\nreturn null;",
+    "outputs": 1,
+    "x": 550,
+    "y": 80,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "gfd_nfc_scan_in",
+    "type": "http in",
+    "z": "gfd_nfc_tab",
+    "name": "POST /gfd/interactions/scan",
+    "url": "/gfd/interactions/scan",
+    "method": "post",
+    "x": 200,
+    "y": 180,
+    "wires": [
+      [
+        "gfd_nfc_scan_fn"
+      ]
+    ]
+  },
+  {
+    "id": "gfd_nfc_scan_fn",
+    "type": "function",
+    "z": "gfd_nfc_tab",
+    "name": "Look up tag and record one meeting",
+    "func": "// Source of the Function node in flows.json. Keep the exported flow in sync.\n// Classroom LAN demo: \"me\" is a selected demo identity, NOT authenticated login.\nconst body = msg.payload || {};\nconst fail = (status, error) => { msg.statusCode = status; msg.payload = { error }; return msg; };\nif (!Number.isInteger(body.me) || !Number.isInteger(body.myDogId) ||\n    typeof body.scannedTagId !== 'string' || !/^GFD-[A-Z0-9]{4,32}$/.test(body.scannedTagId) ||\n    typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,100}$/.test(body.requestId)) {\n  return fail(400, 'Invalid scan request.');\n}\n// Seed profiles are installed by the Inject node; unknown tags are never invented.\nconst dogs = global.get('nfcProfiles') || [];\nconst mine = dogs.find(d => d.id === body.myDogId && d.ownerId === body.me);\nconst other = dogs.find(d => d.tagId === body.scannedTagId);\nif (!mine) return fail(403, 'This dog is not registered for the selected demo identity.');\nif (!other) return fail(404, 'This NFC tag is not registered.');\nif (mine.ownerId === other.ownerId) return fail(409, 'This is your own dog tag.');\nconst state = global.get('nfcState') || { requests: {}, pairs: {}, next: 1 };\nconst requestKey = body.me + ':' + body.requestId;\nconst previous = state.requests[requestKey];\nif (previous) {\n  if (previous.myDogId !== mine.id || previous.tagId !== other.tagId) return fail(409, 'Request ID was already used for another scan.');\n  msg.payload = { ...previous.result, duplicate: true }; return msg;\n}\nconst now = Date.now();\nconst pairKey = [mine.id, other.id].sort((a, b) => a - b).join(':');\nconst pair = state.pairs[pairKey] || { count: 0, at: 0 };\n// Reading the same pair again within 30 seconds returns the existing meeting.\nconst duplicate = now - pair.at < 30000;\nif (!duplicate) {\n  pair.count += 1; pair.at = now; pair.id = 'NFC-' + now + '-' + state.next++;\n  state.pairs[pairKey] = pair;\n}\n// Explicit public fields: never send private configuration or credentials.\nconst { id, name, breed, age, tagId, ownerName, status, vaccineValidUntil } = other;\nconst result = { dog: { id, name, breed, age, tagId, ownerName, status, vaccineValidUntil },\n  interactionId: pair.id, meetCount: pair.count, duplicate };\nstate.requests[requestKey] = { myDogId: mine.id, tagId: other.tagId, result };\n// Keep a bounded retry ledger for the classroom prototype.\nconst keys = Object.keys(state.requests);\nkeys.slice(0, Math.max(0, keys.length - 1000)).forEach(k => delete state.requests[k]);\nglobal.set('nfcState', state);\nif (!duplicate) {\n  const messages = global.get('messages') || [];\n  messages.push({ id: pair.id, kind: 'meet', from: mine.ownerId, to: other.ownerId,\n    dogIds: [mine.id, other.id], meetCount: pair.count,\n    text: mine.name + ' met ' + other.name + ' · puzzle ' + Math.min(pair.count, 4) + '/4',\n    ts: now, time: new Date(now).toTimeString().slice(0, 5) });\n  global.set('messages', messages.slice(-500));\n}\nmsg.payload = result;\nreturn msg;\n",
+    "outputs": 1,
+    "x": 550,
+    "y": 180,
+    "wires": [
+      [
+        "gfd_nfc_scan_out"
+      ]
+    ]
+  },
+  {
+    "id": "gfd_nfc_scan_out",
+    "type": "http response",
+    "z": "gfd_nfc_tab",
+    "name": "JSON result",
+    "x": 850,
+    "y": 180,
     "wires": []
   }
 ]

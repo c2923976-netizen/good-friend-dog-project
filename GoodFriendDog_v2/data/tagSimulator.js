@@ -1,3 +1,4 @@
+import { cacheNfcDog } from "./mock";
 // data/tagSimulator.js — 实体狗牌就绪前使用的虚拟狗牌。
 //
 // App 通过这些函数与虚拟狗牌交互，将来会沿用这些接口连接 Node-RED（W7）：
@@ -651,13 +652,22 @@ async function pollServer() { // 任何消息吗? 请求服务器
       const other = mine ? m.to : m.from; // 聊天的另一方的人
       const person = chatPerson(other); // 发现谁,物,
       if (!person) return; // 此应用程序不知道的人: 跳过
+      // Both phones derive puzzle progress from the server's meeting event.
+      if (m.kind === "meet" && Array.isArray(m.dogIds) && m.dogIds.includes(tag.activeDogId)) {
+        const friendDogId = m.dogIds.find(id => id !== tag.activeDogId);
+        if (friendDogId != null) tag = { ...tag, meets: { ...tag.meets, [friendDogId]: m.meetCount } };
+        changed = true;
+      }
       const list = chats[other] || []; // 聊天的留言到现在为止
       if (list.some((x) => x.id === m.id)) return; // 已在聊天中( 我自己的留言会回) 汤 汤 汤 汤 汤
-      chats = { ...chats, [other]: [...list, { id: m.id, from: mine ? "me" : "them", text: m.text, time: m.time }] }; // 添加信件到该聊天点(新对象)
+      chats = { ...chats, [other]: [...list, { id: m.id, from: m.kind === "meet" ? "event" : mine ? "me" : "them", text: m.text, time: m.time }] }; // 添加信件到该聊天点(新对象)
       // 他们的讯息和聊天内容不在屏幕上:未读+1, 以及标语(并非为旧历史)
       if (!mine && openChatId !== other) {
         unread = { ...unread, [other]: (unread[other] || 0) + 1 }; // 聊天中未读的一则
-        if (!firstLoad) alerts = [{ id: Date.now() + Math.random(), kind: "chat", friendId: other, title: person.ownerName, text: m.text, time: m.time }, ...alerts]; // 横幅, 仅用于真正新消息
+        if (!firstLoad) alerts = [{ id: m.id, kind: m.kind === "meet" ? "meet" : "chat", friendId: other,
+          title: m.kind === "meet" ? m.text.split(" · puzzle ")[0] + " 🐾" : person.ownerName,
+          text: m.kind === "meet" ? "Meeting saved · puzzle " + Math.min(m.meetCount, 4) + "/4" : m.text,
+          time: m.time }, ...alerts]; // W7: show real meeting events on the other phone too.
       }
       recent = [other, ...recent.filter((id) => id !== other)]; // 此聊天会向上移动
       changed = true; // 记得重拖
@@ -810,3 +820,33 @@ export function setBattery(level) { // 狗牌报告电池级
 // 启动: 如果在.env 中设置地址( 地址)EXPO_PUBLIC_SERVER_URL),即时连接到服务器。
 // connectServer 自动:应用程序即时打开,聊天时间稍晚一点。
 if (DEFAULT_SERVER) connectServer(DEFAULT_SERVER, DEFAULT_ME);
+
+// Only server-confirmed scans update the UI; no random dog and no hardware command.
+export function applyNfcMeeting(result, scanningDogId) {
+  if (!result?.dog || !Number.isInteger(result.dog.id) || !result.interactionId || !Number.isInteger(result.meetCount)) {
+    throw new Error("The server returned an invalid meeting. Please restart the updated Node-RED server.");
+  }
+  const dog = cacheNfcDog(result.dog);
+  if (tag.activeDogId !== scanningDogId) throw new Error("Your active dog changed. Please scan again.");
+  const seen = tag.nfcInteractions || [];
+  if (seen.includes(result.interactionId)) return dog;
+  const meets = { ...tag.meets, [dog.id]: result.meetCount };
+  // W7: use the server interaction ID for both the immediate UI and inbox replay.
+  const text = getMyDog().name + " met " + dog.name + " · puzzle " + Math.min(result.meetCount, 4) + "/4";
+  const list = tag.chats[dog.id] || [];
+  const alreadyReceived = list.some(message => message.id === result.interactionId);
+  const chats = alreadyReceived ? tag.chats : { ...tag.chats, [dog.id]: [...list,
+    { id: result.interactionId, from: "event", text, time: now() }] };
+  const unread = alreadyReceived || openChatId === dog.id ? tag.unread :
+    { ...tag.unread, [dog.id]: (tag.unread[dog.id] || 0) + 1 };
+  const alert = { id: result.interactionId, kind: "meet", friendId: dog.id,
+    title: getMyDog().name + " met " + dog.name + " 🐾",
+    text: "Meeting saved · puzzle " + Math.min(result.meetCount, 4) + "/4", time: now() };
+  update({ meets, nfcInteractions: [...seen, result.interactionId].slice(-100),
+    chats, unread, justMet: dog.id,
+    alerts: tag.alerts.some(item => item.id === result.interactionId) ? tag.alerts : withAlert(alert),
+    lastMet: { ...tag.lastMet, [dog.id]: "today " + now() },
+    recent: [dog.id, ...tag.recent.filter(id => id !== dog.id)]
+  }, "NFC meeting saved: " + result.interactionId);
+  return dog;
+}

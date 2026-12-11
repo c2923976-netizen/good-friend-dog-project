@@ -15,11 +15,11 @@
 // iOS STYLE (Dec 2026, 团队请求) : 此屏幕保持黑色( 黑色) 如 iOS 暗模式:纯黑页, 黑白模式: 纯黑页, 黑白模式: 纯黑页, 黑 模式: 纯黑 黑 模式:
 // 结果是的暗灰色 (# 1C1C1E) 组列, 白色文本, 灰色 (# 8E8E93) 次要文本。
 // 圆形圆形为平坦的橙色圆形(无梯度,无发光)。
-import { useState } from "react"; // useState =屏幕的内存
+import { useEffect, useRef, useState } from "react"; // useState =屏幕的内存
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"; // 构建构件
 import { theme } from "../theme"; // 共享颜色和间距
 import { FRIENDS } from "../data/mock"; // 朋友狗(寻找扫描狗的名字和照片)
-import { scanNearbyTag } from "../data/tagSimulator"; // 假装读取附近狗牌
+import { getTag, activeDog, applyNfcMeeting } from "../data/tagSimulator"; // 假装读取附近狗牌
 import PillButton from "../components/PillButton"; // 大圆四重键
 import { PuzzleDogs } from "../components/Brand"; // 两只狗一起点击两只狗两只狗一起点击两
 // 脉冲 = 长长和长长和长发的雷达状环, 一遍又一遍。
@@ -27,9 +27,61 @@ import { PulseRings } from "../components/Motion";
 // 嗡嗡=使电话振动(在网上什么也不做)。
 import { buzz } from "../components/Haptics";
 
+import { AppState } from "react-native";
+import { readDogTag, cancelNfcScan } from "../services/nfcService";
+import { postNfcScan } from "../services/server";
+
 export default function TapScreen({ navigation }) { // 屏幕; 导航打开其他屏幕
   // 空: 准备扫描; 对象 {id, { interactionId }}: 找到了狗牌
   const [scan, setScan] = useState(null);
+  const [phase, setPhase] = useState("ready");
+  const [error, setError] = useState("");
+  const operation = useRef(0);
+  const busy = useRef(false);
+  const stop = () => {
+    operation.current += 1;
+    cancelNfcScan();
+    setPhase("ready");
+  };
+  useEffect(() => {
+    const blur = navigation.addListener("blur", stop);
+    const state = AppState.addEventListener("change", value => { if (value === "background") stop(); });
+    return () => { blur(); state.remove(); operation.current += 1; cancelNfcScan(); };
+  }, [navigation]);
+
+  // W7: loading/error/data. Each press reads a fresh NFC tag before saving.
+  async function startScan() {
+    if (busy.current) return;
+    busy.current = true;
+    const token = ++operation.current;
+    setError(""); setScan(null);
+    try {
+      const state = getTag();
+      if (state.server.status !== "online") throw new Error("Connect the server in Settings first.");
+      const dogId = activeDog(state).id;
+      setPhase("scanning");
+      const origins = [new URL(state.server.url).origin];
+      const publicOrigin = process.env.EXPO_PUBLIC_NFC_ORIGIN;
+      if (publicOrigin) origins.push(new URL(publicOrigin).origin);
+      const scannedTagId = await readDogTag(origins);
+      if (token !== operation.current) return;
+      const currentState = getTag();
+      if (activeDog(currentState).id !== dogId || currentState.server.me !== state.server.me || currentState.server.url !== state.server.url) {
+        throw new Error("Your dog or server changed. Please scan again.");
+      }
+      setPhase("loading");
+      const result = await postNfcScan(state.server.url, {
+        myDogId: dogId, me: state.server.me, scannedTagId,
+        requestId: "scan-" + Date.now() + "-" + Math.random().toString(36).slice(2),
+      });
+      if (token !== operation.current) return;
+      const confirmedDog = applyNfcMeeting(result, dogId);
+      setScan({ id: confirmedDog.id, interactionId: result.interactionId });
+      setPhase("found"); buzz("success");
+    } catch (e) {
+      if (token === operation.current) { setError(e.message || "Could not scan this tag. Please try again."); setPhase("error"); }
+    } finally { busy.current = false; }
+  }
 
   // 一旦找到狗牌, 就会是真实的。
   const found = scan !== null;
@@ -65,7 +117,7 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
 
         {/* 状态线条: 找到绿狗名时, 灰色“ 准备”, 否则 */}
         <Text style={found ? styles.statusFound : styles.statusReady}>
-          {found ? "✓ " + dog.name : "Ready"}
+          {found ? "✓ " + dog.name : phase === "scanning" ? "Hold your phone near the NFC tag" : phase === "loading" ? "Loading dog profile…" : "Ready"}
         </Text>
 
         {/* 结果行, 仅当找到时 (“: null” = 表示没有其它的绘制 )。
@@ -95,17 +147,14 @@ export default function TapScreen({ navigation }) { // 屏幕; 导航打开其�
         {/* 按钮。
             "Scan"问了附近狗的虚拟狗牌 并储存了答案在州,
             重新画出屏幕的“发现”外观,我看,我看 */}
-        {found ? ( // 找到 %“ 再次扫描” ; 尚未找到 %“ 扫描”
-          <PillButton title="Scan again" kind="outlineDark" onPress={() => setScan(null)} />
-        ) : (
-          <PillButton
-            title="Scan"
-            onPress={() => { // 扫描按钮被窃听
-              setScan(scanNearbyTag()); // 阅读附近狗牌并保持回答状态
-              buzz("success"); // 拼图狗一起点击:“成功”振动
-            }}
-          />
-        )}
+        {error ? <Text accessibilityRole="alert" style={styles.statusReady}>{error}</Text> : null}
+        {phase === "scanning" ? <PillButton title="Cancel" kind="outlineDark" onPress={stop} />
+          : phase === "loading" ? <Text style={styles.statusReady}>Saving the meeting…</Text>
+          : <>
+              {found ? <PillButton title="Scan again" kind="outlineDark" onPress={() => { setScan(null); setPhase("ready"); setError(""); }} />
+                : <PillButton title="Scan" onPress={() => startScan()} />}
+            </>}
+
       </View>
     </ScrollView>
   );

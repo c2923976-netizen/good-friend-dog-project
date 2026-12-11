@@ -1,7 +1,9 @@
 {
   "expo": {
-    "experiments": { "baseUrl": "/good-friend-dog" },
-    "name": "cpd-starter",
+    "experiments": {
+      "baseUrl": "/good-friend-dog"
+    },
+    "name": "Good Friend Dog NFC",
     "slug": "cpd-starter",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,7 +13,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "cn.edu.xjtu.cpd",
+      "package": "com.goodfrienddog.nfc",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -23,7 +25,18 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      ["expo-image-picker", { "photosPermission": "Good Friend Dog uses your photos for your dog's profile picture and gallery." }]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Good Friend Dog uses your photos for your dog's profile picture and gallery."
+        }
+      ],
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "Scan a dog tag to view its profile and record a meeting."
+        }
+      ]
     ]
   }
 }
